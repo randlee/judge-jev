@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: A *record* is one REQ, NFR or ADR record in the Raptor index. The *comparison subcommand* is the `jev_judge.py` subcommand that ADR-JEV-0010 names. *Record A* is the one record that the comparison subcommand is asked to compare. A *record B* is each record that A is compared with. A *comparison request* is one request that the comparison subcommand sends to Jev. A comparison request's *state* is its `state` field. A record's *text* is its statements as the Raptor index gives them. A record B's *questions* are the two questions a comparison request asks about it: one about overlap and one about conflict.
+Definitions: A *record* is one REQ, NFR or ADR record in the Raptor index. The *comparison subcommand* is the `jev_judge.py` subcommand that ADR-JEV-0010 names. *Record A* is the one record that the comparison subcommand is asked to compare. A *record B* is each whole record, or each single statement of a record, that A is compared with. A *comparison request* is one request that the comparison subcommand sends to Jev. A comparison request's *state* is its `state` field. A record's *text* is its statements as the Raptor index gives them. A record B's *questions* are the two questions a comparison request asks about it: one about restatement and one about how the two relate.
 
 **MUST statements:**
 
