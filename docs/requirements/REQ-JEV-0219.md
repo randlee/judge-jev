@@ -1,6 +1,6 @@
 # Requirement: The comparison subcommand reports an overlap score and a conflict answer for each pair
 
-**Status:** Proposed  
+**Status:** Approved
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0219: The comparison subcommand reports an overlap score and a conflict answer for each pair
 
-**Status:** Proposed  
+**Status:** Approved
 
 ### Requirement Statement
 

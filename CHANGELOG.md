@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.10.0 — 2026-11-28
+
+- Add `crosscheck` (#38, ADR-JEV-0010): compare one record with whole records or MUST/MUST NOT statements, packing two calibrated questions per partner under count and byte limits. Report overlap and directional relation probabilities without a class or threshold.
+- Support dry-run counts and requests, question-template overrides, offline answer fixtures, and project forwarding. Approve ADR-JEV-0010 and REQ-JEV-0218/0219/0220 as directed by the owner.
+
 ## 0.9.1 — 2026-11-27
 
 - Fix #133: every live subcommand accepts `--project` and carries it to decidr. An omitted or empty flag leaves resolution to sc-agent. Stop on its first `config.missing_project` refusal with an actionable `DECIDR.CONFIG` error and exit 2; cancel pending requests for that id without treating all config errors as fatal. Offline dry runs and answers files remain usable without a project.
