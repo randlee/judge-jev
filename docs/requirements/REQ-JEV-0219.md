@@ -1,4 +1,4 @@
-# Requirement: compare reports an overlap score and a conflict answer for each pair
+# Requirement: The comparison subcommand reports an overlap score and a conflict answer for each pair
 
 **Status:** Proposed  
 **Version:** 0.1.0  
@@ -8,13 +8,13 @@
 
 ---
 
-## REQ-JEV-0219: compare reports an overlap score and a conflict answer for each pair
+## REQ-JEV-0219: The comparison subcommand reports an overlap score and a conflict answer for each pair
 
 **Status:** Proposed  
 
 ### Requirement Statement
 
-Definitions: *Record A* and a *record B* are as in REQ-JEV-0218. A *pair* is record A with one record B. A pair's *overlap score* is Jev's probability of the answer yes to the pair's overlap question, from 0 to 1. A pair's *conflict answer* is the choice Jev gives to the pair's conflict question (none, A restricts B, B restricts A, or both) with that choice's probability. The *result* is the JSON that `jev_judge.py compare` prints. A pair's *entry* is the object in the result that names the pair's record B and holds the pair's overlap score.
+Definitions: The *comparison subcommand*, *record A* and a *record B* are as in REQ-JEV-0218. A *pair* is record A with one record B. A pair's *overlap score* is Jev's probability of the answer yes to the pair's overlap question, from 0 to 1. A pair's *conflict answer* is the choice Jev gives to the pair's conflict question (none, A restricts B, B restricts A, or both) with that choice's probability. The *result* is the JSON that the comparison subcommand prints. A pair's *entry* is the object in the result that names the pair's record B and holds the pair's overlap score.
 
 **MUST statements:**
 
@@ -29,7 +29,7 @@ The owner asked for an overlap flag with a score and a conflict flag. A score le
 
 **Acceptance Criteria:**
 
-- [ ] A `compare` run on answer fixtures for one record A and two records B prints two entries, each with an overlap score between 0 and 1 and a conflict answer with its probability.
+- [ ] A run of the comparison subcommand on answer fixtures for one record A and two records B prints two entries, each with an overlap score between 0 and 1 and a conflict answer with its probability.
 
 ### Related Documents
 
