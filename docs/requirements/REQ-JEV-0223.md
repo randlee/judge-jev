@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: A restriction sum is an entry's `A restricts B` probability plus its `B restricts A` probability plus its `both` probability. The restriction reading list contains entries whose restriction sum is at least `--restriction-cutoff` (default 0.6), sorted by descending sum. The overlap reading list contains entries whose `overlap_p` is at least `--overlap-cutoff` (default 0.9), sorted by descending overlap_p. Both cutoffs are in [0,1]; ties use item id, partner id and statement index. These are display cutoffs, not judgments of correctness. A panel's context text is A's whole text and B's selected statement text, or whole text for a whole-record B. Header totals are the count of distinct record ids across all entries, total entries, sum of the input files' request counts, and entries shown in each reading list.
+Definitions: Both cutoffs are in [0,1]; ties use item id, partner id and statement index. These are display cutoffs, not judgments of correctness. A panel's context text is A's whole text and B's selected statement text, or whole text for a whole-record B. Header totals are the count of distinct record ids across all entries, total entries, sum of the input files' request counts, and entries shown in each reading list.
 
 **MUST statements:**
 
@@ -23,9 +23,11 @@ Definitions: A restriction sum is an entry's `A restricts B` probability plus it
 - Each panel MUST show its entry's context text.
 - Each panel MUST show its entry's unchanged `overlap_p`.
 - Each panel MUST show its entry's five unchanged relation probabilities.
+- Each entry shown in a reading list MUST have a separate panel.
 - Each panel MUST provide a Copy JSON button for its panel data.
 - Each panel MUST provide a Copy Context button for its context text.
 - The report page's header MUST show its title.
+- The report page's header MUST state that entries are directed.
 - The report page's header MUST identify the values Jev supplied.
 - The report page's header MUST identify the values the script computed.
 - The report page's header MUST show the UTC generation time.

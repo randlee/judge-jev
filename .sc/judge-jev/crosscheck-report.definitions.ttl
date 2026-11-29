@@ -77,3 +77,94 @@ d:crosscheck-report-term-5 a jj:Definition ; jj:term "class" ;
     jj:attachedTo a:crosscheck-report-term-5-0219, a:crosscheck-report-term-5-0223 .
 a:crosscheck-report-term-5-0219 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0219> .
 a:crosscheck-report-term-5-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-0 a jj:Definition ; jj:term "settings command" ;
+    jj:text "The judge_jev_settings.py command-line script that reads or changes .sc/judge-jev/settings.yaml. The invocation judge_jev_settings.py set reports_dir <folder> records <folder> as the reports_dir setting." ;
+    jj:source "docs/requirements/REQ-JEV-0221.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-0-0221 .
+a:crosscheck-report-phrase-0-0221 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0221> .
+
+d:crosscheck-report-phrase-1 a jj:Definition ; jj:term "render" ;
+    jj:text "Converting one template and its variables into one output file with sc-compose: either one XHTML panel (a panel render) or the complete HTML page (the page render)." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-1-0222 .
+a:crosscheck-report-phrase-1-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-2 a jj:Definition ; jj:term "sc-compose render call" ;
+    jj:text "One invocation of the sc-compose render command, supplying a template and variables and writing its rendered output." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-2-0222 .
+a:crosscheck-report-phrase-2-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-3 a jj:Definition ; jj:term ".xhtml.j2 template" ;
+    jj:text "A Jinja2 template file whose output is an XHTML fragment for one report panel." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-3-0222 .
+a:crosscheck-report-phrase-3-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-4 a jj:Definition ; jj:term ".html.j2 template" ;
+    jj:text "A Jinja2 template file whose output is the complete HTML report page." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-4-0222 .
+a:crosscheck-report-phrase-4-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-5 a jj:Definition ; jj:term "--strict" ;
+    jj:text "The sc-compose render option that treats undeclared referenced variables as errors." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-5-0222 .
+a:crosscheck-report-phrase-5-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-6 a jj:Definition ; jj:term "--check-render" ;
+    jj:text "The sc-compose render option that checks rendered output before emitting it or writing a file." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-6-0222 .
+a:crosscheck-report-phrase-6-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-phrase-7 a jj:Definition ; jj:term "restriction sum" ;
+    jj:text "an entry's A restricts B probability plus its B restricts A probability plus its both probability." ;
+    jj:source "docs/requirements/REQ-JEV-0223.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-7-0223 .
+a:crosscheck-report-phrase-7-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-8 a jj:Definition ; jj:term "restriction reading list" ;
+    jj:text "Contains entries whose restriction sum is at least --restriction-cutoff (default 0.6), sorted by descending sum." ;
+    jj:source "docs/requirements/REQ-JEV-0223.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-8-0223 .
+a:crosscheck-report-phrase-8-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-9 a jj:Definition ; jj:term "overlap reading list" ;
+    jj:text "Contains entries whose overlap_p is at least --overlap-cutoff (default 0.9), sorted by descending overlap_p." ;
+    jj:source "docs/requirements/REQ-JEV-0223.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-9-0223 .
+a:crosscheck-report-phrase-9-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-10 a jj:Definition ; jj:term "relation probabilities" ;
+    jj:text "The probabilities for all five choices of the crosscheck relation question: unrelated, compatible, A restricts B, B restricts A, and both. Showing them unchanged means showing the same numeric values as the input entry." ;
+    jj:source "docs/requirements/REQ-JEV-0219.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-10-0219, a:crosscheck-report-phrase-10-0223 .
+a:crosscheck-report-phrase-10-0219 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0219> .
+a:crosscheck-report-phrase-10-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-11 a jj:Definition ; jj:term "script computed" ;
+    jj:text "Calculated by crosscheck_report.py from the saved input results: restriction sums, list ordering and header counts. Jev supplies the underlying raw probabilities." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-11-0223 .
+a:crosscheck-report-phrase-11-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-12 a jj:Definition ; jj:term "restriction display cutoff" ;
+    jj:text "The numeric --restriction-cutoff value used to choose entries for the restriction reading list; its default is 0.6." ;
+    jj:source "docs/requirements/REQ-JEV-0223.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-12-0223 .
+a:crosscheck-report-phrase-12-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-13 a jj:Definition ; jj:term "reading aid" ;
+    jj:text "A way to choose which entries to read first. Display cutoffs determine list membership, not correctness or pass/fail." ;
+    jj:source "docs/requirements/REQ-JEV-0223.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-13-0223 .
+a:crosscheck-report-phrase-13-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-phrase-14 a jj:Definition ; jj:term "directed entry" ;
+    jj:text "A crosscheck entry whose item is A and partner is B. An entry for A versus B and an entry for B versus A remain separate entries, each with its own probabilities." ;
+    jj:source "docs/requirements/REQ-JEV-0219.md" ;
+    jj:attachedTo a:crosscheck-report-phrase-14-0223 .
+a:crosscheck-report-phrase-14-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .

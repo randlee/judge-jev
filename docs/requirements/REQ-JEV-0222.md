@@ -23,17 +23,15 @@ Definitions: Rebuild sources are the supplied `xc-*.json` result files and the R
 - The report command MUST save the index identity with the rebuild sources.
 - The report command MUST save the whole report data model in the report bundle's JSON sidecar.
 - The report command MUST choose a report name as defined in this record.
-- The report command MUST build each panel with exactly one `sc-compose render` call.
 - Each panel render MUST use an `.xhtml.j2` template.
-- Each panel render MUST pass `--strict`.
-- Each panel render MUST pass `--check-render`.
-- The report command MUST build its page with exactly one `sc-compose render` call.
 - The page render MUST use an `.html.j2` template.
-- The page render MUST pass `--strict`.
-- The page render MUST pass `--check-render`.
+- Every render MUST use exactly one `sc-compose render` call.
+- Every render MUST pass `--strict`.
+- Every render MUST pass `--check-render`.
 - The page template MUST receive only top-level arrays and rendered panels as its content variables.
 - The report command MUST emit a command response.
-- The example at `site/examples/crosscheck-report/` MUST rebuild offline with the single command documented in its README.
+- The example at `site/examples/crosscheck-report/` MUST rebuild offline.
+- Its README MUST document one command that rebuilds the example.
 
 **MUST NOT statements:**
 
