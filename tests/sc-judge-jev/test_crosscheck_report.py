@@ -9,7 +9,7 @@ import importlib.util
 import os
 import sys
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import subprocess
 import tempfile
 import unittest
@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 from jev_support import SKILL
 import crosscheck_report as report
 import judge_jev_settings as settings
+import judge_jev_paths as paths
 
 A, B, D = 'REQ-T-0001', 'REQ-T-0002', 'ADR-T-0001'
 NOW = dt.datetime(2026, 11, 28, 20, 30, 40, tzinfo=dt.timezone.utc)
@@ -240,6 +241,14 @@ class CrosscheckReports(unittest.TestCase):
         self.assertEqual(report.location(args, NOW).value[0], self.root / 'owner-named')
         for invalid in ('', ' /absolute', '/absolute', 'C:\\reports', '\\server\\reports', 'bad\npath'):
             self.assertEqual(settings.set_value(child, 'reports_dir', invalid).error.code, 'VALIDATION.INPUT')
+
+    def test_reports_folder_is_relative_under_both_path_flavours(self):
+        for flavour in (PurePosixPath, PureWindowsPath):
+            with self.subTest(flavour=flavour.__name__), mock.patch.object(paths, 'Path', flavour):
+                for value in ('/absolute', '\\absolute', 'C:\\reports', 'C:reports', '//server/share', '\\\\server\\share'):
+                    self.assertIsNotNone(paths.reports_dir_problem(value), value)
+                for value in ('site/reports', 'site/custom reports', 'reports'):
+                    self.assertIsNone(paths.reports_dir_problem(value), value)
 
     @unittest.skipUnless(HAS_YAML and HAS_COMPOSE_WHEEL,
                          'the offline example installer needs both PyYAML and the sc-compose Python wheel')
