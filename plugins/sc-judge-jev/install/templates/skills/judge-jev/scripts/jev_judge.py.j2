@@ -2428,7 +2428,7 @@ def crosscheck_request(a: dict, partners: list, template: CrosscheckQuestions) -
                                   lambda match: label if match[1] == "id" else text, question.instructions)
             questions[f"b{i}_{name}"] = {"type": "choice", "instructions": instructions,
                                         "criteria": dict(question.criteria)}
-    return {"state": {"a": a}, "questions": questions}
+    return {"model": DEFAULT_MODEL, "state": {"a": a}, "questions": questions}
 
 
 def crosscheck_packs(a: dict, partners: list, template: CrosscheckQuestions, per_request: int, cap: int) -> Result[list, ClientError]:
@@ -2532,7 +2532,6 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
             error = None if receipt["ok"] else missing_project_error(receipt["error"]) or receipt["error"]
             logged = raw if fixture["value"] is not None else receipt if receipt["ok"] else None
             line = decidr_client.result_line(job, settings, logged, [], error, False)
-            line.pop("threshold", None)
             log_result_line(log.value, line, {"run": run_name, "command": "crosscheck"})
             if error is not None:
                 if error.code == "CANCELED":

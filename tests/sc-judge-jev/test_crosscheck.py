@@ -137,13 +137,35 @@ class Crosscheck(unittest.TestCase):
         self.assertEqual(code, 0, out)
         self.assertEqual(out["data"]["model"], "fixture")
         self.assertEqual([e["statement_index"] for e in out["data"]["entries"]], [1, 2, 3, 4])
-        self.assertNotIn("threshold", logged.call_args.args[1])
+        self.assertEqual(logged.call_args.args[1]["threshold"], jj.quality_settings(False).threshold)
+        self.assertIsNone(logged.call_args.args[1]["verdict"])
         for entry in out["data"]["entries"]:
             self.assertEqual(set(entry), {"item", "partner", "statement_index", "statement", "overlap_p", "relation"})
             self.assertEqual((entry["item"], entry["partner"], entry["overlap_p"]), (A, B, .25))
             self.assertEqual(entry["relation"]["A restricts B"], .4)
             self.assertEqual(set(entry["relation"]), set(jj.CROSSCHECK_RELATIONS))
             self.assertNotIn("Its record defines", entry["statement"])
+
+    def test_success_and_refusal_log_lines_match_the_declared_schema(self):
+        try:
+            import jsonschema
+        except ImportError:
+            self.skipTest("jsonschema is not installed")
+        schema = json.loads((SKILL / "assets/schemas/jev-batch-result.schema.json").read_text(encoding="utf-8"))
+        validator = jsonschema.Draft202012Validator(schema)
+        for refused in (False, True):
+            def transport(body, **kwargs):
+                self.assertEqual(body["model"], jj.DEFAULT_MODEL)
+                if refused:
+                    return {"ok": False, "error": jj.ClientError("DECIDR.CONFIG", "controlled refusal")}
+                return {"ok": True, "value": typed_answers(answer_maps(body["questions"])), "model_answered": "controlled-model", "attempts": 1}
+            with self.subTest(refused=refused), mock.patch.object(jj.decidr_client, "call_result", side_effect=transport), \
+                    mock.patch.object(jj.decidr_client, "remote_preflight", return_value={"ok": True, "value": None}), \
+                    mock.patch.object(jj, "log_result_line", wraps=jj.log_result_line) as logged:
+                code, out = run_cli(["crosscheck", "--req", A, "--against", B, "--index", self.index])
+            self.assertEqual(code, 2 if refused else 0, out)
+            logged.assert_called_once()
+            validator.validate(jj.decidr_client.json_answers(logged.call_args.args[1]))
 
     def test_against_all_split_reports_empty_records_without_aborting(self):
         index = copy.deepcopy(INDEX)

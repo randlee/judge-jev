@@ -50,8 +50,9 @@ The result's `data.entries` contain `item` (A id), `partner` (B record id),
 restates), and `relation` (all five probabilities). There is no class or
 threshold. `data.model` names a single answering model; `data.models` lists
 all answering models. The result also carries pair/request counts and
-`data.skipped` (an empty list when no records were skipped). Crosscheck result
-log lines omit the threshold field.
+`data.skipped` (an empty list when no records were skipped). Crosscheck log lines
+follow `jev-batch-result/1`, including its threshold metadata; crosscheck does
+not apply that threshold to pair results.
 
 Per-statement mode is sensitive to restrictions that whole-record comparison
 can dilute. Consumers choose thresholds; calibration suggests about 0.4 for

@@ -89,5 +89,6 @@ keys are `<A>/pack-<n>/r1`, `<A>/pack-<n>`, `pack-<n>`, or `*`; pack numbers
 start at 1. Values are the usual answer maps for that pack's `b<i>_restates` and
 `b<i>_relation` questions, including choice, confidence, and every probability.
 The model is reported as `fixture`. Run logs use `--run-name` and the existing
-judge-jev logger, with no threshold in crosscheck result lines; keep live results
-outside the repository.
+judge-jev logger. Log lines follow `jev-batch-result/1`, including its threshold
+metadata; crosscheck does not apply that threshold to pair results. Keep live
+results outside the repository.
