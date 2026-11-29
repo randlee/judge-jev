@@ -65,9 +65,9 @@ def probability(value):
     return type(value) in (int, float) and 0 <= value <= 1 and math.isfinite(value)
 
 
-def record_text(record):
+def record_text(table, record):
     rid = record["id"]
-    if rid.startswith("ADR-"):
+    if table == "decisions":
         decision = record.get("decision")
         require(isinstance(decision, dict), f"{rid}: missing decision text")
         text = decision.get("text")
@@ -96,7 +96,7 @@ def prepare(args) -> Result[tuple, ToolError]:
             for record in index[table]:
                 require(isinstance(record, dict) and isinstance(record.get("id"), str), f"Invalid {table} record")
                 require(record["id"] not in records, f"Duplicate index record {record['id']}")
-                records[record["id"]] = record
+                records[record["id"]] = (table, record)
         entries, inputs, copies, models = [], [], [], set()
         requests = 0
         texts = {}
@@ -120,6 +120,7 @@ def prepare(args) -> Result[tuple, ToolError]:
             copies.append((saved, raw))
             for row, entry in enumerate(data["entries"], 1):
                 require(isinstance(entry, dict), f"{path}: entry {row} must be an object")
+                require("statement_index" in entry, f"{path}: entry {row} is missing statement_index")
                 aid, bid = entry.get("item"), entry.get("partner")
                 require(isinstance(aid, str) and aid in records and isinstance(bid, str) and bid in records, f"{path}: entry {row} names a record absent from the index")
                 require(probability(entry.get("overlap_p")), f"{path}: entry {row} has invalid overlap_p")
@@ -129,10 +130,12 @@ def prepare(args) -> Result[tuple, ToolError]:
                 if index_number is None:
                     require(entry.get("statement") is None, f"{path}: entry {row} has statement text without an index")
                     if bid not in texts:
-                        texts[bid] = record_text(records[bid])
+                        texts[bid] = record_text(*records[bid])
                     btext = texts[bid]
                 else:
-                    section = records[bid].get("requirement_statement")
+                    table, record = records[bid]
+                    require(table == "requirements", f"{bid}: no requirement statements")
+                    section = record.get("requirement_statement")
                     require(isinstance(section, dict), f"{bid}: no requirement statements")
                     statements = section.get("statements", [])
                     require(type(index_number) is int and index_number >= 1 and isinstance(statements, list) and index_number <= len(statements), f"{path}: entry {row} has a statement absent from the index")
@@ -140,7 +143,7 @@ def prepare(args) -> Result[tuple, ToolError]:
                     require(isinstance(statement, dict) and isinstance(entry.get("statement"), str) and statement.get("text") == entry["statement"], f"{path}: {bid}.s{index_number} differs from the supplied index; use the original snapshot")
                     btext = entry["statement"]
                 if aid not in texts:
-                    texts[aid] = record_text(records[aid])
+                    texts[aid] = record_text(*records[aid])
                 entries.append({**entry, "a_text": texts[aid], "b_text": btext, "source": {"file": saved, "row": row},
                                 "restriction_sum": sum(relation[c] for c in RESTRICTIONS), "ordinal": len(entries) + 1})
         def order(entry, metric):
@@ -256,7 +259,7 @@ def build(args, *, runner=subprocess.run, now=None) -> Result[dict, ToolError]:
     out, name = found.value
     binary = shutil.which("sc-compose")
     if not binary:
-        return err("DEPENDENCY.SC_COMPOSE", "sc-compose is not on PATH", "Install sc-compose 1.8.0 or newer.")
+        return err("DEPENDENCY.SC_COMPOSE", "sc-compose is not on PATH", "Install sc-compose 1.7.0 or newer.")
     model, copies, restriction, overlap = prepared.value
     model.update(name=name, generated_at=now.strftime("%Y-%m-%d %H:%M UTC"), title=args.title or "Crosscheck: " + (args.subject or model["index_identity"]["repository"]))
     try:
@@ -328,9 +331,9 @@ def parser():
     return p
 
 
-def main(argv=None):
+def main(argv=None, *, now=None):
     try:
-        result = build(parser().parse_args(argv))
+        result = build(parser().parse_args(argv), now=now)
     except Usage as exc:
         result = err("VALIDATION.INPUT", str(exc), "Run crosscheck_report.py --help.")
     except Exception as exc:

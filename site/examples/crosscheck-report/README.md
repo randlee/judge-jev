@@ -30,16 +30,17 @@ and index identity into [report/sources/](report/sources/).
 ## Rebuild offline
 
 Requires Python 3.11+, PyYAML, the sc-compose Python package and the sc-compose
-CLI 1.8.0+ on PATH. From the repository root, one command rebuilds with the
+CLI 1.7.0+ on PATH. From the repository root, one command rebuilds with the
 current installed renderer:
 
 ```bash
-uv run --python 3.11 --with 'sc-compose>=1.8.0,<2' --with pyyaml python site/examples/crosscheck-report/run.py
+uv run --python 3.11 --with 'sc-compose>=1.7.0,<2' --with pyyaml python site/examples/crosscheck-report/run.py
 ```
 
 This makes a temporary judge-jev install, renders the saved data with
 `crosscheck_report.py`, and writes `report.html`, `report.json` and `report/`
-here. It calls no model and needs no credential, project or remote consent.
+here. The rebuild reuses the Generated time in the committed `report.json`, so
+all report artifacts are byte-identical to the committed bundle. It calls no model and needs no credential, project or remote consent.
 Add `--output /tmp/crosscheck-example` to write elsewhere. Dependencies must
 already be installed or cached for a network-disconnected rebuild.
 

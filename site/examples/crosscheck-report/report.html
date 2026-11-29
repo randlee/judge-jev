@@ -120,7 +120,7 @@ The `sitr` CLI can expose a subset of the PyO3 query surface.
 - The `sitr` CLI MUST provide a `--version` flag.
 
 B: ADR-SAG-0005
-`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap." aria-label="Copy Context for REQ-SAG-0303 versus ADR-SAG-0005">Copy Context</button>
+`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap." aria-label="Copy Context for REQ-SAG-0303 versus ADR-SAG-0005">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -179,7 +179,7 @@ The `sitr` CLI can expose a subset of the PyO3 query surface.
 `sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.
 
 B: REQ-SAG-0303.s1
-The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar." aria-label="Copy Context for ADR-SAG-0005 versus REQ-SAG-0303.s1">Copy Context</button>
+The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar." aria-label="Copy Context for ADR-SAG-0005 versus REQ-SAG-0303.s1">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -258,7 +258,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0601.s1
-Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0601.s1">Copy Context</button>
+Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0601.s1">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -363,7 +363,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0016.s1
-An error value MUST have the typed fields that apply to it." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0016.s1">Copy Context</button>
+An error value MUST have the typed fields that apply to it." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0016.s1">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -472,7 +472,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0017.s3
-Every error value MUST store its category." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0017.s3">Copy Context</button>
+Every error value MUST store its category." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0017.s3">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -569,7 +569,7 @@ Definitions:
 - A consumer MUST NOT need to parse message text to obtain an error category.
 
 B: REQ-SAG-0017.s3
-Every error value MUST store its category." aria-label="Copy Context for REQ-SAG-0016 versus REQ-SAG-0017.s3">Copy Context</button>
+Every error value MUST store its category." aria-label="Copy Context for REQ-SAG-0016 versus REQ-SAG-0017.s3">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -666,7 +666,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0702.s2
-A Run MUST accept an optional worker count." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0702.s2">Copy Context</button>
+A Run MUST accept an optional worker count." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0702.s2">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -771,7 +771,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0016.s2
-A typed field that is not set MUST be omitted from serialized JSON." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0016.s2">Copy Context</button>
+A typed field that is not set MUST be omitted from serialized JSON." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0016.s2">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -876,7 +876,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
 B: REQ-SAG-0017.s2
-Network errors MUST say they are worth retrying later." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0017.s2">Copy Context</button>
+Network errors MUST say they are worth retrying later." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0017.s2">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">
@@ -999,7 +999,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer&#x27;s prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
 
-14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`." aria-label="Copy Context for REQ-SAG-0016 versus ADR-SAG-0019">Copy Context</button>
+14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`." aria-label="Copy Context for REQ-SAG-0016 versus ADR-SAG-0019">&#x2398; Copy Context</button>
     </div>
   </div>
   <div class="metrics">

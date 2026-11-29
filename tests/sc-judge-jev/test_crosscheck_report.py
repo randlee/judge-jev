@@ -5,6 +5,7 @@ import datetime as dt
 import hashlib
 from html.parser import HTMLParser
 import io
+import importlib.util
 import os
 import sys
 import json
@@ -21,6 +22,9 @@ import judge_jev_settings as settings
 
 A, B, D = 'REQ-T-0001', 'REQ-T-0002', 'ADR-T-0001'
 NOW = dt.datetime(2026, 11, 28, 20, 30, 40, tzinfo=dt.timezone.utc)
+HAS_YAML = importlib.util.find_spec('yaml') is not None
+HAS_COMPOSE_WHEEL = importlib.util.find_spec('sc_compose') is not None
+
 TEXT = 'The CLI MUST preserve <details> & "quotes" and </pre><script id="injected">x</script>.'
 INDEX = {'metadata': {'repository': 'urn:raptor:repo:test', 'generated': '2026-11-28T20:00:00Z'},
          'requirements': [{'id': rid, 'requirement_statement': {'text': 'Definitions: CLI is the command line.',
@@ -79,6 +83,28 @@ class CrosscheckReports(unittest.TestCase):
         self.assertEqual(changed['lists']['restriction'], [])
         self.assertEqual(changed['lists']['overlap'], model['lists']['overlap'])
 
+    def test_decision_text_comes_from_the_table_not_its_id_prefix(self):
+        decision_id = "DEC-T-0001"
+        index = copy.deepcopy(INDEX)
+        index["decisions"][0]["id"] = decision_id
+        document = copy.deepcopy(self.document)
+        document["data"].update(pairs=2, entries=[entry(A, decision_id, .9, .6, None), entry(decision_id, A, .9, .6)])
+        self.write(index=index, document=document)
+        outcome = report.prepare(self.args())
+        self.assertTrue(outcome.ok, getattr(outcome, "error", None))
+        entries = outcome.value[0]["entries"]
+        self.assertEqual(entries[0]["b_text"], "Use SQLite.")
+        self.assertEqual(entries[1]["a_text"], "Use SQLite.")
+
+    def test_missing_statement_index_is_a_typed_input_error(self):
+        document = copy.deepcopy(self.document)
+        document["data"]["entries"][2].pop("statement_index")  # whole-record B
+        self.write(document=document)
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            code = report.main([str(self.input), "--index", str(self.index), "--out", str(self.root / "out")])
+        self.assertEqual((code, json.loads(output.getvalue())["error"]["code"]), (2, "REPORT.INPUT"))
+
     def test_real_renders_escape_text_and_save_complete_rebuild_bundle(self):
         calls = []
         def run(command, **kwargs):
@@ -99,6 +125,7 @@ class CrosscheckReports(unittest.TestCase):
         self.assertIn('Entries are directed', content)
         self.assertIn('reading aids', content)
         self.assertIn('Generated', content)
+        self.assertIn('&#x2398; Copy Context', content)
         for filename in data['panels']:
             self.assertEqual(ET.parse(filename).getroot().tag, '{http://www.w3.org/1999/xhtml}section')
         parsed = Links(content)
@@ -194,6 +221,7 @@ class CrosscheckReports(unittest.TestCase):
                 with mock.patch.object(report.shutil, 'which', side_effect=AssertionError('no renderer lookup on invalid input')):
                     self.assertEqual(report.build(self.args(), now=NOW).error.code, 'REPORT.INPUT')
 
+    @unittest.skipUnless(HAS_YAML, 'PyYAML is not installed; settings lookup/set tests need it')
     def test_settings_default_parent_resolution_and_setter_preserve_consent(self):
         args = self.args(); args.out = ''
         self.assertEqual(report.location(args, NOW).value[0], self.root / 'site/reports/judge-jev')
@@ -213,6 +241,8 @@ class CrosscheckReports(unittest.TestCase):
         for invalid in ('', ' /absolute', '/absolute', 'C:\\reports', '\\server\\reports', 'bad\npath'):
             self.assertEqual(settings.set_value(child, 'reports_dir', invalid).error.code, 'VALIDATION.INPUT')
 
+    @unittest.skipUnless(HAS_YAML and HAS_COMPOSE_WHEEL,
+                         'the offline example installer needs both PyYAML and the sc-compose Python wheel')
     def test_public_example_rebuilds_from_exact_real_inputs(self):
         root = Path(__file__).resolve().parents[2]
         example = root / "site/examples/crosscheck-report"
@@ -230,6 +260,13 @@ class CrosscheckReports(unittest.TestCase):
         self.assertEqual(len(raw_entries), 613)
         for raw, enriched in zip(raw_entries, model["entries"]):
             self.assertEqual({key: enriched[key] for key in raw}, raw)
+        expected_files = {Path("report.html"), Path("report.json")}
+        expected_files.update(path.relative_to(example) for path in (example / "report").rglob("*") if path.is_file())
+        actual_root = self.root / "example"
+        actual_files = {path.relative_to(actual_root) for path in actual_root.rglob("*") if path.is_file()}
+        self.assertEqual(actual_files, expected_files)
+        for relative in sorted(expected_files):
+            self.assertEqual((actual_root / relative).read_bytes(), (example / relative).read_bytes(), str(relative))
 
     def test_cli_usage_cutoff_dependency_and_cancellation_envelopes(self):
         for extra in (['--restriction-cutoff', 'nan'], ['--overlap-cutoff', '2'], ['--name', '../bad']):

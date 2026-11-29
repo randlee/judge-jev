@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Rebuild the real crosscheck example with the current installed report script; no Jev calls."""
 import argparse
+import datetime as dt
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +16,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=EXAMPLE, help='owner-named output folder (default: this example)')
     args = parser.parse_args()
+    saved = json.loads((EXAMPLE / 'report.json').read_text(encoding='utf-8'))
+    generated_at = dt.datetime.strptime(saved['generated_at'], '%Y-%m-%d %H:%M UTC').replace(tzinfo=dt.timezone.utc)
     with tempfile.TemporaryDirectory(prefix='crosscheck-report-example-') as folder:
         result = subprocess.run([sys.executable, str(ROOT / 'plugins/sc-judge-jev/install.py'),
                                  '--dest', folder, '--target', 'claude'], capture_output=True, text=True, encoding='utf-8')
@@ -21,14 +25,13 @@ def main():
             sys.stdout.write(result.stdout)
             sys.stderr.write(result.stderr)
             return result.returncode
-        script = Path(folder) / '.claude/skills/judge-jev/scripts/crosscheck_report.py'
-        result = subprocess.run([sys.executable, str(script), *map(str, sorted((EXAMPLE / 'inputs').glob('xc-*.json'))),
+        scripts = Path(folder) / '.claude/skills/judge-jev/scripts'
+        sys.path.insert(0, str(scripts))
+        import crosscheck_report as report
+        return report.run_main(lambda: report.main([*map(str, sorted((EXAMPLE / 'inputs').glob('xc-*.json'))),
             '--index', str(EXAMPLE / 'inputs/index.json'), '--out', str(args.output), '--name', 'report',
             '--subject', 'sc-agent-example', '--title', 'Crosscheck example: sc-agent records'],
-            capture_output=True, text=True, encoding='utf-8')
-        sys.stdout.write(result.stdout)
-        sys.stderr.write(result.stderr)
-        return result.returncode
+            now=generated_at))
 
 
 if __name__ == '__main__':
