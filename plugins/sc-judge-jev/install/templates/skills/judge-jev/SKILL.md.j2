@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.9.1
+version: 0.10.0
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -75,6 +75,14 @@ Exit 0 with `"issues": 0` means every record imported. Otherwise fix each diagno
 | write | Write a record's text from a list of what it requires, when editing will not fix it or the record is new. | `references/write-records.md`, after `references/fix-strategy.md` step 0 |
 | drift | Does a rewritten REQ, NFR or ADR still require exactly what the original did? | `jev_judge.py drift --old-index <a> --new-index <b> --changed`; `jev_judge.py drift --help`. It points a reviewer at likely drift; it never accepts or rejects a record. Read every record yourself; treat verdicts as leads, and as measurements only when `valid` is true. |
 | compliance | Does a prompt, skill, agent, task template or code meet its REQ, NFR or ADR? | Not in this release: judge-jev has no `check` command yet. Tell the user so and stop. Do not judge it another way. |
+
+## Crosscheck a record against others
+
+Use `crosscheck` to compare one record against whole records or individual
+statements. It reports overlap and directional relation probabilities without
+classifying or editing records. Start with `--dry-run`; per-statement mode is
+more sensitive to restrictions. Read [crosscheck](references/crosscheck.md)
+for selection, packing, fixtures, and the calibration guidance on thresholds.
 
 ## Agents
 

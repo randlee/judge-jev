@@ -4,7 +4,7 @@ Draft. Two primitive commands each compose single Jev requests; the profile
 run calls the second primitive once per pair and aggregates the results.
 Every command takes `--dry-run`.
 
-The live commands `quality`, `batch`, `drift`, and `compare-definition` accept
+The live commands `quality`, `batch`, `drift`, `compare-definition`, and `crosscheck` accept
 `--project <name>` for the run's project/phase. With an omitted or empty flag,
 judge-jev passes `None` and sc-agent resolves `SC_PROJECT` or its own configuration.
 There is no default project. If sc-agent returns `config.missing_project`,
@@ -12,6 +12,61 @@ the command stops at that refusal, cancels pending requests, and exits 2 with
 `DECIDR.CONFIG`; its message and suggested action name `--project` and
 `SC_PROJECT`. sc-agent refuses before sending to Jev. `--dry-run` and
 `--answers-file` work without a project.
+
+## `judge-jev crosscheck`
+
+```text
+judge-jev crosscheck (--req|--adr|--nfr <A>) (--against <ID|ID.s<i>>... | --against-all)
+    --index <file> [--split] [--questions <file>] [--per-request <N>]
+    [--max-request-bytes <bytes>] [--project <name>] [--run-name <name>]
+    [--repository-root <path>] [--dry-run | --answers-file <file>]
+```
+
+ADR-JEV-0010, REQ-JEV-0218/0219/0220. A is sent once in `state.a: {id, text}`;
+each B is embedded in two choice questions: restatement (yes/no) and relation
+(unrelated / compatible / A restricts B / B restricts A / both). A whole
+REQ/NFR includes `requirement_statement.text` plus all its statements as `- `
+lines; a whole ADR uses its decision text.
+
+`--against` repeats; `--against-all` selects every record except A, in index
+order. `--split` expands REQ/NFR Bs into all statements (MUST, MUST NOT,
+SHOULD and MAY) and keeps ADR Bs whole. `ID.s<i>` selects any statement by its
+original 1-based index in the statements list. Both questions for a statement
+B include its own record's Definitions paragraph. Shared definitions files
+remain deferred (#160). Duplicate selections are compared once.
+`--against-all --split` skips REQ/NFR records without statements and lists their
+IDs in `data.skipped`; explicitly selecting an empty record returns
+`RECORD.STATEMENTS`. Selected records with import diagnostics are refused
+before sending.
+
+Pack at most `--per-request` Bs (default 8), and as many as fit within
+`--max-request-bytes` (default 24000). Size is the UTF-8 length of the JSON
+serialization sent to the client. A single B over the cap with A returns
+`JEV.CONTEXT_EXCEEDED`, exit 2; nothing is truncated or sent. Dry-run reports
+`data.pairs`, `data.requests` and `data.request_bodies` without model or log calls.
+
+The result's `data.entries` contain `item` (A id), `partner` (B record id),
+`statement_index` and `statement` (null for whole Bs), `overlap_p` (P(yes) to
+restates), and `relation` (all five probabilities). There is no class or
+threshold. `data.model` names a single answering model; `data.models` lists
+all answering models. The result also carries pair/request counts and
+`data.skipped` (an empty list when no records were skipped). Crosscheck log lines
+follow `jev-batch-result/1`, including its threshold metadata; crosscheck does
+not apply that threshold to pair results.
+
+Per-statement mode is sensitive to restrictions that whole-record comparison
+can dilute. Consumers choose thresholds; calibration suggests about 0.4 for
+a conflict review flag. Probabilities are model outputs, not measured accuracy.
+This command reports pairs; it does not choose which record wins or edit them.
+
+`--questions` replaces `assets/questions/crosscheck.json`. Both question
+instructions must keep `{id}` and `{text}` placeholders and the scored choice
+names; wording and criterion descriptions may change. `doctor FILE` validates
+this template. Fixtures use keys `<A>/pack-<n>/r1`, `<A>/pack-<n>`, `pack-<n>`
+or `*` and answer `b<i>_restates` / `b<i>_relation` for each pack. `--answers-file`
+needs neither a project nor remote consent. Live runs stop on the first
+refusal; missing projects use the recovery described above. Ctrl-C during a
+send stops later packs and exits 130 with `CANCELED`.
 
 ## `judge-jev quality`
 

@@ -1,6 +1,6 @@
 # Decision: Compare one record with many in one request
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -11,7 +11,7 @@
 
 ## ADR-JEV-0010: Compare one record with many in one request
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Related Documents
 

@@ -1,6 +1,6 @@
 # Requirement: The comparison subcommand can count its requests without calling Jev
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0220: The comparison subcommand can count its requests without calling Jev
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Requirement Statement
 
