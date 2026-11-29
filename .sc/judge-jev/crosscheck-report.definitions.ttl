@@ -1,0 +1,79 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:crosscheck-report-command a jj:Definition ;
+    jj:term "report command" ;
+    jj:text "The installed judge-jev script crosscheck_report.py, which renders a report from saved crosscheck result JSON files and a saved Raptor index." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:report-command-adr, a:report-command-location, a:report-command-rebuild .
+a:report-command-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0011> .
+a:report-command-location a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0221> .
+a:report-command-rebuild a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-bundle a jj:Definition ;
+    jj:term "report bundle" ;
+    jj:text "The files for one report under its output folder: <name>.html, <name>.json holding the whole data model, XHTML panels in <name>/, and rebuild sources in <name>/sources/." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:report-bundle-adr, a:report-bundle-location, a:report-bundle-rebuild .
+a:report-bundle-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0011> .
+a:report-bundle-location a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0221> .
+a:report-bundle-rebuild a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-page a jj:Definition ;
+    jj:term "report page" ;
+    jj:text "The HTML page <name>.html in a crosscheck report bundle." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:report-page-adr, a:report-page-rebuild, a:report-page-reading .
+a:report-page-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0011> .
+a:report-page-rebuild a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+a:report-page-reading a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-panel a jj:Definition ;
+    jj:term "panel" ;
+    jj:text "One XHTML section showing a displayed crosscheck entry's record context and raw probabilities, embedded in the report page. Panel data is the entry plus that displayed record context." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:report-panel-adr, a:report-panel-rebuild, a:report-panel-reading .
+a:report-panel-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0011> .
+a:report-panel-rebuild a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+a:report-panel-reading a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-term-0 a jj:Definition ; jj:term "HTML" ;
+    jj:text "Hypertext Markup Language, the markup format of the report page." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-term-0-0222 .
+a:crosscheck-report-term-0-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-term-1 a jj:Definition ; jj:term "XHTML" ;
+    jj:text "Extensible Hypertext Markup Language, the XML-compatible markup format of a report panel." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-term-1-0222 .
+a:crosscheck-report-term-1-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+
+d:crosscheck-report-term-2 a jj:Definition ; jj:term "JSON" ;
+    jj:text "JavaScript Object Notation, the structured data format of crosscheck results and report sidecars." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-term-2-0222, a:crosscheck-report-term-2-0223 .
+a:crosscheck-report-term-2-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+a:crosscheck-report-term-2-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-term-3 a jj:Definition ; jj:term "UTC" ;
+    jj:text "Coordinated Universal Time, the time standard for report generation timestamps." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-term-3-0222, a:crosscheck-report-term-3-0223 .
+a:crosscheck-report-term-3-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+a:crosscheck-report-term-3-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-term-4 a jj:Definition ; jj:term "Jev" ;
+    jj:text "TypeSafe's decision model, which supplies the crosscheck probabilities." ;
+    jj:source "docs/adr/ADR-JEV-0011.md" ;
+    jj:attachedTo a:crosscheck-report-term-4-0222, a:crosscheck-report-term-4-0223 .
+a:crosscheck-report-term-4-0222 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0222> .
+a:crosscheck-report-term-4-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
+
+d:crosscheck-report-term-5 a jj:Definition ; jj:term "class" ;
+    jj:text "A label derived from a probability by a threshold." ;
+    jj:source "docs/requirements/REQ-JEV-0219.md" ;
+    jj:attachedTo a:crosscheck-report-term-5-0219, a:crosscheck-report-term-5-0223 .
+a:crosscheck-report-term-5-0219 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0219> .
+a:crosscheck-report-term-5-0223 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0223> .
