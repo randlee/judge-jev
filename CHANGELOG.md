@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.10.1 — 2026-11-28
+
+- Crosscheck reference: replace the provisional 0.4 conflict suggestion with sc-agent calibration on 60 labelled pairs. Reading cutoffs are restriction sum >= 0.6 and overlap >= 0.9; they measure precision only, are not a gate, and leave recall unmeasured.
+
 ## 0.10.0 — 2026-11-28
 
 - Add `crosscheck` (#38, ADR-JEV-0010): compare one record with whole records or any individual statements, packing two calibrated questions per partner under count and byte limits. Statement questions carry their own record's Definitions paragraph. Report overlap and directional relation probabilities without a class or threshold; list empty records skipped by `--against-all --split` and stop on Ctrl-C with exit 130.
