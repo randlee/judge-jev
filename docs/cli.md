@@ -55,8 +55,9 @@ follow `jev-batch-result/1`, including its threshold metadata; crosscheck does
 not apply that threshold to pair results.
 
 Per-statement mode is sensitive to restrictions that whole-record comparison
-can dilute. Consumers choose thresholds; calibration suggests about 0.4 for
-a conflict review flag. Probabilities are model outputs, not measured accuracy.
+can dilute. Consumers choose thresholds; the installed crosscheck reference
+gives one run's calibration (reading cutoffs: restriction sum >= 0.6, overlap
+>= 0.9; precision only, not a gate). Probabilities are model outputs, not measured accuracy.
 This command reports pairs; it does not choose which record wins or edit them.
 
 `--questions` replaces `assets/questions/crosscheck.json`. Both question
