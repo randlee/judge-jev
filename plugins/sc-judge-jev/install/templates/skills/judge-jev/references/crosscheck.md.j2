@@ -30,10 +30,12 @@ Choose exactly one A with `--req`, `--adr`, or `--nfr`. Repeat `--against ID`
 for whole Bs, or use `--against-all` for every index record except A. A selected
 record with Raptor diagnostics is refused before any send.
 
-`--split` expands whole REQ/NFR Bs into their MUST and MUST NOT statements;
-ADR Bs stay whole. `ID.s<i>` selects one such statement without `--split`.
-Indices are the original 1-based positions in the index's statements list, so
-filtering out SHOULD statements leaves gaps. Duplicate selections are compared once.
+`--split` expands whole REQ/NFR Bs into all their statements, including MUST,
+MUST NOT, SHOULD and MAY; ADR Bs stay whole. `ID.s<i>` selects any statement
+without `--split`, using its original 1-based position in the index's statements
+list. Duplicate selections are compared once. With `--against-all --split`,
+REQ/NFR records without statements are skipped and listed in `data.skipped`.
+Explicitly selecting an empty record returns `RECORD.STATEMENTS`.
 
 Per-statement comparison is the sensitive mode. Calibration on sc-agent located a
 restriction with probability 0.53 before a fix and 0.02 after it; whole-record
@@ -47,7 +49,10 @@ A's text appears once in `state.a: {id, text}`. Each B appears in the instructio
 of `b<i>_restates` (yes/no) and `b<i>_relation` (unrelated / compatible /
 A restricts B / B restricts A / both). REQ/NFR text includes both
 `requirement_statement.text` and every statement as a `- ` line; ADR text is its
-decision text. A statement B carries only that statement.
+decision text. A statement B carries that statement plus its own record's
+Definitions paragraph in both question instructions. The entry's `statement`
+field keeps the original statement text. Shared definitions files are not yet
+carried by crosscheck (issue #160).
 
 `--per-request` defaults to 8 Bs. Requests are packed in selection order until
 that limit or `--max-request-bytes` (default 24000) would be exceeded. The byte
@@ -76,11 +81,13 @@ model when all responses name the same one, and `data.models` lists all names.
 Live calls use judge-jev's default model and need `--project` or `SC_PROJECT`
 (sc-agent owns configuration resolution) and the user's remote-judge consent.
 The first missing-project or provider refusal stops the run with exit 2 and
-the actual error. Commands do not automatically retry.
+the actual error. Commands do not automatically retry. Ctrl-C during a send
+stops later packs and exits 130 with `CANCELED`.
 
 `--answers-file FILE` runs offline without a project or remote consent. Fixture
 keys are `<A>/pack-<n>/r1`, `<A>/pack-<n>`, `pack-<n>`, or `*`; pack numbers
 start at 1. Values are the usual answer maps for that pack's `b<i>_restates` and
 `b<i>_relation` questions, including choice, confidence, and every probability.
 The model is reported as `fixture`. Run logs use `--run-name` and the existing
-judge-jev logger; keep live results outside the repository.
+judge-jev logger, with no threshold in crosscheck result lines; keep live results
+outside the repository.

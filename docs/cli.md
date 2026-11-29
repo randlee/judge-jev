@@ -29,11 +29,15 @@ REQ/NFR includes `requirement_statement.text` plus all its statements as `- `
 lines; a whole ADR uses its decision text.
 
 `--against` repeats; `--against-all` selects every record except A, in index
-order. `--split` expands REQ/NFR Bs into MUST/MUST NOT statements and keeps
-ADR Bs whole. `ID.s<i>` selects an individual MUST/MUST NOT statement by its
-original 1-based index in the statements list (SHOULD positions are skipped,
-not renumbered). Duplicate selections are compared once. Selected records
-with import diagnostics are refused before sending.
+order. `--split` expands REQ/NFR Bs into all statements (MUST, MUST NOT,
+SHOULD and MAY) and keeps ADR Bs whole. `ID.s<i>` selects any statement by its
+original 1-based index in the statements list. Both questions for a statement
+B include its own record's Definitions paragraph. Shared definitions files
+remain deferred (#160). Duplicate selections are compared once.
+`--against-all --split` skips REQ/NFR records without statements and lists their
+IDs in `data.skipped`; explicitly selecting an empty record returns
+`RECORD.STATEMENTS`. Selected records with import diagnostics are refused
+before sending.
 
 Pack at most `--per-request` Bs (default 8), and as many as fit within
 `--max-request-bytes` (default 24000). Size is the UTF-8 length of the JSON
@@ -45,7 +49,9 @@ The result's `data.entries` contain `item` (A id), `partner` (B record id),
 `statement_index` and `statement` (null for whole Bs), `overlap_p` (P(yes) to
 restates), and `relation` (all five probabilities). There is no class or
 threshold. `data.model` names a single answering model; `data.models` lists
-all answering models. The result also carries pair/request counts.
+all answering models. The result also carries pair/request counts and
+`data.skipped` (an empty list when no records were skipped). Crosscheck result
+log lines omit the threshold field.
 
 Per-statement mode is sensitive to restrictions that whole-record comparison
 can dilute. Consumers choose thresholds; calibration suggests about 0.4 for
@@ -58,7 +64,8 @@ names; wording and criterion descriptions may change. `doctor FILE` validates
 this template. Fixtures use keys `<A>/pack-<n>/r1`, `<A>/pack-<n>`, `pack-<n>`
 or `*` and answer `b<i>_restates` / `b<i>_relation` for each pack. `--answers-file`
 needs neither a project nor remote consent. Live runs stop on the first
-refusal; missing projects use the recovery described above.
+refusal; missing projects use the recovery described above. Ctrl-C during a
+send stops later packs and exits 130 with `CANCELED`.
 
 ## `judge-jev quality`
 

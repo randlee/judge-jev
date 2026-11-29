@@ -24,6 +24,7 @@ INDEX = {
 }
 INDEX["requirements"][0]["requirement_statement"]["text"] = "Definitions: completed includes failures."
 INDEX["requirements"][1]["requirement_statement"]["text"] = "Definitions: log means append a row."
+INDEX["requirements"][1]["requirement_statement"]["statements"].append({"modal": "May", "text": "The CLI MAY rotate the log."})
 
 
 def answer_maps(questions):
@@ -77,19 +78,25 @@ class Crosscheck(unittest.TestCase):
     def test_split_keeps_source_statement_indices_and_adrs_whole(self):
         code, out = self.cli("--against-all", "--split")
         self.assertEqual(code, 0, out)
-        self.assertEqual(out["data"]["pairs"], 4)
+        self.assertEqual(out["data"]["pairs"], 6)
         questions = out["data"]["request_bodies"][0]["questions"]
         self.assertIn(B + ".s1", questions["b1_restates"]["instructions"])
-        self.assertIn(B + ".s3", questions["b2_restates"]["instructions"])
-        self.assertIn("Record B (" + D + ")", questions["b4_restates"]["instructions"])
-        self.assertNotIn("Logs SHOULD be short", json.dumps(questions))
+        for i in range(1, 5):
+            self.assertIn(B + f".s{i}", questions[f"b{i}_restates"]["instructions"])
+        self.assertIn("Record B (" + D + ")", questions["b6_restates"]["instructions"])
+        self.assertIn("Logs SHOULD be short", questions["b2_restates"]["instructions"])
+        self.assertIn("The CLI MAY rotate", questions["b4_restates"]["instructions"])
 
     def test_explicit_statement_and_split_duplicates(self):
         code, out = self.cli("--against", B + ".s3", "--against", B, "--split")
         self.assertEqual(code, 0, out)
-        self.assertEqual(out["data"]["pairs"], 2)
+        self.assertEqual(out["data"]["pairs"], 4)
         self.assertIn(B + ".s3", out["data"]["request_bodies"][0]["questions"]["b1_restates"]["instructions"])
-        for selector in (B + ".s2", B + ".s9", D + ".s1"):
+        for number in (2, 4):
+            code, out = self.cli("--against", B + f".s{number}")
+            self.assertEqual(code, 0, out)
+            self.assertEqual(out["data"]["pairs"], 1)
+        for selector in (B + ".s9", D + ".s1"):
             with self.subTest(selector=selector):
                 code, out = self.cli("--against", selector)
                 self.assertEqual((code, out["error"]["code"]), (2, "RECORD.STATEMENTS"))
@@ -125,16 +132,52 @@ class Crosscheck(unittest.TestCase):
         code, dry = self.cli("--against", B, "--split")
         self.assertEqual(code, 0)
         fixture = write(self.root, "answers.json", {"*": answer_maps(dry["data"]["request_bodies"][0]["questions"])})
-        code, out = self.cli("--against", B, "--split", "--answers-file", fixture, dry=False)
+        with mock.patch.object(jj, "log_result_line", wraps=jj.log_result_line) as logged:
+            code, out = self.cli("--against", B, "--split", "--answers-file", fixture, dry=False)
         self.assertEqual(code, 0, out)
         self.assertEqual(out["data"]["model"], "fixture")
-        self.assertEqual([e["statement_index"] for e in out["data"]["entries"]], [1, 3])
+        self.assertEqual([e["statement_index"] for e in out["data"]["entries"]], [1, 2, 3, 4])
+        self.assertNotIn("threshold", logged.call_args.args[1])
         for entry in out["data"]["entries"]:
             self.assertEqual(set(entry), {"item", "partner", "statement_index", "statement", "overlap_p", "relation"})
             self.assertEqual((entry["item"], entry["partner"], entry["overlap_p"]), (A, B, .25))
             self.assertEqual(entry["relation"]["A restricts B"], .4)
             self.assertEqual(set(entry["relation"]), set(jj.CROSSCHECK_RELATIONS))
-            self.assertTrue(entry["statement"].startswith("The CLI"))
+            self.assertNotIn("Its record defines", entry["statement"])
+
+    def test_against_all_split_reports_empty_records_without_aborting(self):
+        index = copy.deepcopy(INDEX)
+        empty = "REQ-T-0003"
+        index["requirements"].append(requirement(empty))
+        self.index = write(self.root, "empty.json", index)
+        code, out = self.cli("--against-all", "--split")
+        self.assertEqual(code, 0, out)
+        self.assertEqual((out["data"]["pairs"], out["data"]["skipped"]), (6, [empty]))
+        code, out = self.cli("--against", empty, "--split")
+        self.assertEqual((code, out["error"]["code"]), (2, "RECORD.STATEMENTS"))
+
+    def test_statement_questions_carry_their_own_records_definitions(self):
+        for flags in (("--against", B + ".s2"), ("--against", B, "--split")):
+            code, out = self.cli(*flags)
+            self.assertEqual(code, 0, out)
+            for question in out["data"]["request_bodies"][0]["questions"].values():
+                self.assertIn("Its record defines: Definitions: log means append a row.", question["instructions"])
+                self.assertNotIn("completed includes failures", question["instructions"])
+        code, out = self.cli("--against", B)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["data"]["request_bodies"][0]["questions"]["b1_restates"]["instructions"].count("Definitions: log means"), 1)
+
+    def test_ctrl_c_during_send_exits_130_and_stops_later_packs(self):
+        for translated in (False, True):
+            error = jj.ClientError("CANCELED", "interrupted", data={"id": "decision.cancelled"})
+            options = {"return_value": {"ok": False, "error": error}} if translated else {"side_effect": KeyboardInterrupt}
+            with self.subTest(translated=translated), mock.patch.object(jj.decidr_client, "call_result", **options) as call, \
+                    mock.patch.object(jj.decidr_client, "remote_preflight", return_value={"ok": True, "value": None}):
+                code, out = run_cli(["crosscheck", "--req", A, "--against-all", "--per-request", "1", "--index", self.index])
+            self.assertEqual(code, 130, out)
+            self.assertTrue(out["canceled"])
+            self.assertEqual(out["error"]["code"], "CANCELED")
+            call.assert_called_once()
 
     def test_override_is_used_by_live_client_and_whole_entries_have_null_statement(self):
         override = copy.deepcopy(self.template)

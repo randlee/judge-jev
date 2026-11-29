@@ -4,7 +4,7 @@
 
 ## 0.10.0 — 2026-11-28
 
-- Add `crosscheck` (#38, ADR-JEV-0010): compare one record with whole records or MUST/MUST NOT statements, packing two calibrated questions per partner under count and byte limits. Report overlap and directional relation probabilities without a class or threshold.
+- Add `crosscheck` (#38, ADR-JEV-0010): compare one record with whole records or any individual statements, packing two calibrated questions per partner under count and byte limits. Statement questions carry their own record's Definitions paragraph. Report overlap and directional relation probabilities without a class or threshold; list empty records skipped by `--against-all --split` and stop on Ctrl-C with exit 130.
 - Support dry-run counts and requests, question-template overrides, offline answer fixtures, and project forwarding. Approve ADR-JEV-0010 and REQ-JEV-0218/0219/0220 as directed by the owner.
 
 ## 0.9.1 — 2026-11-27

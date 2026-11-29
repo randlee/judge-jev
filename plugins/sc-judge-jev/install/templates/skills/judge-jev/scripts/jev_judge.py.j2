@@ -2324,6 +2324,7 @@ class CrosscheckPartner(NamedTuple):
     id: str
     text: str
     statement_index: Optional[int] = None
+    definitions: str = ""
 
 
 def crosscheck_questions(data, where: str) -> Result[CrosscheckQuestions, ClientError]:
@@ -2357,8 +2358,7 @@ def crosscheck_text(table: str, record: dict) -> Result[tuple, ClientError]:
         if not isinstance(text, str) or not text.strip():
             return fail("RECORD.STATEMENTS", f"{rid}: statement {index} has no text")
         parts.append("- " + text)
-        if statement.get("modal") in ("Must", "MustNot"):
-            split.append(CrosscheckPartner(rid, text, index))
+        split.append(CrosscheckPartner(rid, text, index, context))
     return Ok(("\n".join(parts), split))
 
 
@@ -2370,7 +2370,7 @@ def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
     if not aid.startswith(kind.upper() + "-"):
         return fail("VALIDATION.INPUT", f"{aid}: the A id must match --{kind}")
     selectors = [rid for rid in records if rid != aid] if args.against_all else args.against
-    partners, seen, cache = [], set(), {}
+    partners, seen, cache, skipped = [], set(), {}, []
 
     def record_text(rid):
         if rid not in records:
@@ -2388,6 +2388,11 @@ def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
     for selector in selectors:
         match = re.fullmatch(r"(.+)\.s([1-9][0-9]*)", selector)
         rid, index = (match[1], int(match[2])) if match else (selector, None)
+        if args.against_all and args.split and records[rid][0] == "requirements":
+            section = records[rid][1].get("requirement_statement") or {}
+            if section.get("statements") in (None, []):
+                skipped.append(rid)
+                continue
         got = record_text(rid)
         if isinstance(got, Err):
             return got
@@ -2395,11 +2400,11 @@ def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
         if index is not None:
             selected = [s for s in statements if s.statement_index == index]
             if not selected:
-                return fail("RECORD.STATEMENTS", f"{selector}: no MUST or MUST NOT statement at index {index}")
+                return fail("RECORD.STATEMENTS", f"{selector}: no statement at index {index}")
         elif args.split and records[rid][0] == "requirements":
             selected = statements
             if not selected:
-                return fail("RECORD.STATEMENTS", f"{rid}: no MUST or MUST NOT statements to split")
+                return fail("RECORD.STATEMENTS", f"{rid}: no statements to split")
         else:
             selected = [CrosscheckPartner(rid, text)]
         for partner in selected:
@@ -2407,17 +2412,20 @@ def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
             if key not in seen:
                 partners.append(partner)
                 seen.add(key)
-    return Ok(({"id": aid, "text": a.value[0]}, partners))
+    return Ok(({"id": aid, "text": a.value[0]}, partners, skipped))
 
 
 def crosscheck_request(a: dict, partners: list, template: CrosscheckQuestions) -> dict:
     questions = {}
     for i, partner in enumerate(partners, 1):
         label = partner.id + (f".s{partner.statement_index}" if partner.statement_index is not None else "")
+        text = partner.text
+        if partner.statement_index is not None and partner.definitions.strip():
+            text += ". Its record defines: " + partner.definitions
         for name, question in template.questions.items():
             # Replace in the template only: record text may itself contain braces.
             instructions = re.sub(r"\{(id|text)\}",
-                                  lambda match: label if match[1] == "id" else partner.text, question.instructions)
+                                  lambda match: label if match[1] == "id" else text, question.instructions)
             questions[f"b{i}_{name}"] = {"type": "choice", "instructions": instructions,
                                         "criteria": dict(question.criteria)}
     return {"state": {"a": a}, "questions": questions}
@@ -2473,7 +2481,7 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
     selected = crosscheck_selection(args, records.value)
     if isinstance(selected, Err):
         return selected
-    a, partners = selected.value
+    a, partners, skipped = selected.value
     path = args.questions or str(QUESTIONS_DIR / "crosscheck.json")
     loaded = load_json(path, "crosscheck question template")
     template = crosscheck_questions(loaded.value, path) if isinstance(loaded, Ok) else loaded
@@ -2489,7 +2497,7 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
         candidate = f"pack-{i}"
         rid = batch_request_id("crosscheck", a["id"], None, candidate, 1)
         jobs.append(BatchJob(a["id"], None, candidate, 1, rid, body, body["questions"], {}, "directive"))
-    data = {"dry_run": args.dry_run, "pairs": len(partners), "requests": len(jobs)}
+    data = {"dry_run": args.dry_run, "pairs": len(partners), "requests": len(jobs), "skipped": skipped}
     if args.dry_run:
         return Ok({"success": True, "error": None, "data": {**data, "request_bodies": [job.body for job in jobs]}})
     fixture = decidr_client.load_answers_fixture(args.answers_file, "'<A>/pack-<n>', 'pack-<n>' or '*'", load_json,
@@ -2524,8 +2532,11 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
             error = None if receipt["ok"] else missing_project_error(receipt["error"]) or receipt["error"]
             logged = raw if fixture["value"] is not None else receipt if receipt["ok"] else None
             line = decidr_client.result_line(job, settings, logged, [], error, False)
+            line.pop("threshold", None)
             log_result_line(log.value, line, {"run": run_name, "command": "crosscheck"})
             if error is not None:
+                if error.code == "CANCELED":
+                    raise KeyboardInterrupt
                 return Err(error)
             if raw is None:
                 return fail("DECIDR.RESPONSE_INVALID", "crosscheck received no answer object")
@@ -2860,9 +2871,9 @@ def build_parser() -> argparse.ArgumentParser:
     for kind in ("req", "adr", "nfr"):
         cc.add_argument(f"--{kind}", metavar="ID", action="append", default=[], help="record A (exactly one id across the three flags)")
     against = cc.add_mutually_exclusive_group(required=True)
-    against.add_argument("--against", action="append", default=[], metavar="ID|ID.s<index>", help="a whole record B or one MUST/MUST NOT statement; repeat for more Bs")
+    against.add_argument("--against", action="append", default=[], metavar="ID|ID.s<index>", help="a whole record B or any one of its statements; repeat for more Bs")
     against.add_argument("--against-all", action="store_true", help="every record in the index except A")
-    cc.add_argument("--split", action="store_true", help="expand whole REQ/NFR Bs into MUST/MUST NOT statements; ADR Bs stay whole")
+    cc.add_argument("--split", action="store_true", help="expand whole REQ/NFR Bs into all statements; ADR Bs stay whole; --against-all skips empty statement lists")
     cc.add_argument("--index", required=True, help="Raptor import index")
     cc.add_argument("--questions", default="", help="replace assets/questions/crosscheck.json with this question template")
     cc.add_argument("--per-request", type=int, default=8, help="maximum Bs per request (default 8)")

@@ -1,6 +1,6 @@
 # Requirement: A comparison request carries record A once and each record B in its own questions
 
-**Status:** Approved
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0218: A comparison request carries record A once and each record B in its own questions
 
-**Status:** Approved
+**Status:** Approved  
 
 ### Requirement Statement
 
