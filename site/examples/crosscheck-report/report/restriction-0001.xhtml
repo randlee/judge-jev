@@ -1,0 +1,65 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="entry" id="restriction-1">
+  <div class="entry-heading">
+    <h3><span class="role">A</span> REQ-SAG-0303 <span class="arrow">&#x2192;</span> <span class="role">B</span> ADR-SAG-0005</h3>
+    <div class="copy-actions">
+      <button type="button" data-copy-text="{
+  &quot;item&quot;: &quot;REQ-SAG-0303&quot;,
+  &quot;partner&quot;: &quot;ADR-SAG-0005&quot;,
+  &quot;statement_index&quot;: null,
+  &quot;statement&quot;: null,
+  &quot;overlap_p&quot;: 0.01,
+  &quot;relation&quot;: {
+    &quot;A restricts B&quot;: 0.51,
+    &quot;B restricts A&quot;: 0.11,
+    &quot;both&quot;: 0.27,
+    &quot;compatible&quot;: 0.09,
+    &quot;unrelated&quot;: 0.02
+  },
+  &quot;a_text&quot;: &quot;Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The PyO3 bindings expose the Python query interface to `sc-treesitter`.\n\nThe `sitr` CLI can expose a subset of the PyO3 query surface.\n- The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.\n- The `sitr` CLI MUST provide the `languages` subcommand.\n- The `sitr` CLI MUST provide the `queries` subcommand.\n- The `sitr` CLI MUST provide a `--version` flag.&quot;,
+  &quot;b_text&quot;: &quot;`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.&quot;,
+  &quot;source&quot;: {
+    &quot;file&quot;: &quot;xc-004.json&quot;,
+    &quot;row&quot;: 145
+  },
+  &quot;restriction_sum&quot;: 0.89,
+  &quot;ordinal&quot;: 605
+}" aria-label="Copy JSON for REQ-SAG-0303 versus ADR-SAG-0005">{} Copy JSON</button>
+      <button type="button" data-copy-text="A: REQ-SAG-0303
+Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The PyO3 bindings expose the Python query interface to `sc-treesitter`.
+
+The `sitr` CLI can expose a subset of the PyO3 query surface.
+- The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.
+- The `sitr` CLI MUST provide the `languages` subcommand.
+- The `sitr` CLI MUST provide the `queries` subcommand.
+- The `sitr` CLI MUST provide a `--version` flag.
+
+B: ADR-SAG-0005
+`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap." aria-label="Copy Context for REQ-SAG-0303 versus ADR-SAG-0005">Copy Context</button>
+    </div>
+  </div>
+  <div class="metrics">
+    <p><span>Restriction sum &#xb7; calculated</span><strong>0.89</strong></p>
+    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.01</strong></p>
+  </div>
+  <div class="context-grid">
+    <div><h4>A &#xb7; whole record</h4><pre>Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The PyO3 bindings expose the Python query interface to `sc-treesitter`.
+
+The `sitr` CLI can expose a subset of the PyO3 query surface.
+- The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.
+- The `sitr` CLI MUST provide the `languages` subcommand.
+- The `sitr` CLI MUST provide the `queries` subcommand.
+- The `sitr` CLI MUST provide a `--version` flag.</pre></div>
+    <div><h4>B &#xb7; selected text</h4><pre>`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.</pre></div>
+  </div>
+  <table class="probabilities">
+    <caption>Jev's raw relation probabilities</caption>
+    <tbody>
+      <tr><th scope="row">unrelated</th><td>0.02</td></tr>
+      <tr><th scope="row">compatible</th><td>0.09</td></tr>
+      <tr><th scope="row">A restricts B</th><td>0.51</td></tr>
+      <tr><th scope="row">B restricts A</th><td>0.11</td></tr>
+      <tr><th scope="row">both</th><td>0.27</td></tr>
+    </tbody>
+  </table>
+  <p class="source">Saved result: xc-004.json:145</p>
+</section>

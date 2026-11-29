@@ -69,6 +69,35 @@ needs neither a project nor remote consent. Live runs stop on the first
 refusal; missing projects use the recovery described above. Ctrl-C during a
 send stops later packs and exits 130 with `CANCELED`.
 
+## Offline crosscheck HTML report
+
+```text
+python3 <installed-skill>/scripts/crosscheck_report.py xc-*.json --index <saved-index.json>
+    [--subject <name>] [--title <text>] [--repository-root <path>]
+    [--out <owner-named-folder>] [--name <existing-report-stem>]
+    [--restriction-cutoff <p>] [--overlap-cutoff <p>]
+```
+
+Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.8.0+ on PATH.
+This reads saved crosscheck results and their Raptor index without Jev calls.
+Two sorted reading lists show restriction sums (default display cutoff 0.6) and
+overlap (0.9), with raw probabilities and separate directed-entry panels.
+Cutoffs are reading aids; the report has no class or pass/fail status.
+
+`reports_dir` in `.sc/judge-jev/settings.yaml` is relative to the folder holding
+`.sc/` and defaults to `site/reports/judge-jev`. Set it with
+`judge_jev_settings.py set reports_dir <relative-folder>`; other settings remain
+unchanged. `--out` overrides it for an owner-named folder.
+
+Outputs are the UTC-stamped HTML page, whole-model JSON sidecar, XHTML panels
+and exact result/index sources with index identity and digest. `--name` rebuilds
+an existing bundle. The `{success,data,error}` envelope names the paths, totals,
+cutoffs and template-rendered `index_entry`; add that link to a manual index,
+leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
+`REPORT.INPUT`, `REPORT.OUTPUT_CONFLICT`, `SETTINGS.*`, `DEPENDENCY.*`,
+`RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
+Details: the installed `references/crosscheck-report.md`.
+
 ## `judge-jev quality`
 
 ```

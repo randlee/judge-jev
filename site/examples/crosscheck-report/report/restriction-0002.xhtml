@@ -1,0 +1,53 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="entry" id="restriction-2">
+  <div class="entry-heading">
+    <h3><span class="role">A</span> ADR-SAG-0005 <span class="arrow">&#x2192;</span> <span class="role">B</span> REQ-SAG-0303.s1</h3>
+    <div class="copy-actions">
+      <button type="button" data-copy-text="{
+  &quot;item&quot;: &quot;ADR-SAG-0005&quot;,
+  &quot;partner&quot;: &quot;REQ-SAG-0303&quot;,
+  &quot;statement_index&quot;: 1,
+  &quot;statement&quot;: &quot;The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.&quot;,
+  &quot;overlap_p&quot;: 0.01,
+  &quot;relation&quot;: {
+    &quot;A restricts B&quot;: 0.69,
+    &quot;B restricts A&quot;: 0.02,
+    &quot;both&quot;: 0.06,
+    &quot;compatible&quot;: 0.13,
+    &quot;unrelated&quot;: 0.1
+  },
+  &quot;a_text&quot;: &quot;`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.&quot;,
+  &quot;b_text&quot;: &quot;The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.&quot;,
+  &quot;source&quot;: {
+    &quot;file&quot;: &quot;xc-001.json&quot;,
+    &quot;row&quot;: 143
+  },
+  &quot;restriction_sum&quot;: 0.77,
+  &quot;ordinal&quot;: 143
+}" aria-label="Copy JSON for ADR-SAG-0005 versus REQ-SAG-0303.s1">{} Copy JSON</button>
+      <button type="button" data-copy-text="A: ADR-SAG-0005
+`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.
+
+B: REQ-SAG-0303.s1
+The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar." aria-label="Copy Context for ADR-SAG-0005 versus REQ-SAG-0303.s1">Copy Context</button>
+    </div>
+  </div>
+  <div class="metrics">
+    <p><span>Restriction sum &#xb7; calculated</span><strong>0.77</strong></p>
+    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.01</strong></p>
+  </div>
+  <div class="context-grid">
+    <div><h4>A &#xb7; whole record</h4><pre>`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. `sc-treesitter` has no PyO3 and no clap.</pre></div>
+    <div><h4>B &#xb7; selected text</h4><pre>The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.</pre></div>
+  </div>
+  <table class="probabilities">
+    <caption>Jev's raw relation probabilities</caption>
+    <tbody>
+      <tr><th scope="row">unrelated</th><td>0.1</td></tr>
+      <tr><th scope="row">compatible</th><td>0.13</td></tr>
+      <tr><th scope="row">A restricts B</th><td>0.69</td></tr>
+      <tr><th scope="row">B restricts A</th><td>0.02</td></tr>
+      <tr><th scope="row">both</th><td>0.06</td></tr>
+    </tbody>
+  </table>
+  <p class="source">Saved result: xc-001.json:143</p>
+</section>

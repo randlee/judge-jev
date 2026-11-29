@@ -446,7 +446,7 @@ def lock_text(version: str, targets: List[str], files: Dict[str, str]) -> str:
 
 SCHEMA_VERSION = 1
 SETTINGS_RELPATH = ".sc/judge-jev/settings.yaml"
-SETTINGS_KEYS = ("schema_version", "allow_remote_judge")
+SETTINGS_KEYS = ("schema_version", "allow_remote_judge", "reports_dir")
 SETTINGS_HEADER = """\
 # .sc/judge-jev/settings.yaml
 # Repository settings for the sc-judge-jev plugin; commit this file, never put secrets in it.
@@ -462,6 +462,7 @@ allow_remote_judge: {value}
 class Settings:
     schema_version: int
     allow_remote_judge: Optional[bool] = None
+    reports_dir: Optional[str] = None
 
 
 def _load_yaml() -> Result[Any, ToolError]:
@@ -512,7 +513,13 @@ def parse_settings(text: str, yaml: Any) -> Result[Settings, ToolError]:
     remote = data.get("allow_remote_judge")
     if "allow_remote_judge" in data and type(remote) is not bool:
         return err("SETTINGS.INVALID_REMOTE_JUDGE", f"{path} allow_remote_judge is {remote!r}; expected true or false", fix)
-    return Ok(Settings(schema_version=version, allow_remote_judge=remote))
+    reports = data.get("reports_dir")
+    if "reports_dir" in data:
+        problem = _paths.reports_dir_problem(reports)
+        if problem:
+            return err("SETTINGS.INVALID_REPORTS_DIR", f"{path} reports_dir {problem}",
+                       "Set reports_dir to a relative folder such as site/reports/judge-jev.")
+    return Ok(Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports))
 
 
 def settings_path(root: Path) -> Path:
@@ -542,6 +549,12 @@ def render_settings(settings: Settings) -> str:
     text = SETTINGS_HEADER.format(schema_version=settings.schema_version)
     if settings.allow_remote_judge is not None:
         text += REMOTE_JUDGE_LINES.format(value="true" if settings.allow_remote_judge else "false")
+    if settings.reports_dir is not None:
+        problem = _paths.reports_dir_problem(settings.reports_dir)
+        if problem:
+            raise ValueError(f"reports_dir {problem}")
+        text += "# reports_dir: relative to the folder holding .sc/.\n"
+        text += "reports_dir: " + json.dumps(settings.reports_dir, ensure_ascii=False) + "\n"
     return text
 
 
@@ -604,6 +617,7 @@ class Plan:
     warnings: List[str] = field(default_factory=list)
     lock_files: Dict[str, str] = field(default_factory=dict)
     remote_judge_change: Optional[dict] = None
+    reports_dir: Optional[str] = None  # preserved when changing remote consent
     allow_remote_judge: Optional[bool] = None  # the value the settings file holds after the install
 
 
@@ -792,6 +806,7 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
             if path.is_file() and key not in handled and not IGNORED & set(path.relative_to(skill_dir).parts):
                 plan.warnings.append(f"{key}: not a {PACKAGE} file; left in place")
 
+    plan.reports_dir = settings.reports_dir if settings is not None else None
     plan.allow_remote_judge = settings.allow_remote_judge if settings is not None else None
     plan.backup = sorted(set(plan.backup))
     plan.remove = sorted(set(plan.remove))
@@ -853,7 +868,7 @@ def apply_plan(plan: Plan) -> Result[List[str], ToolError]:
         return err("INSTALL.WRITE_FAILED", f"writing the install failed: {type(exc).__name__}: {exc}",
                    "Fix the reported path (permissions, disk space), then rerun; the lock file is written last.")
     if plan.remote_judge_change is not None:
-        saved = write_settings(root, Settings(schema_version=SCHEMA_VERSION, allow_remote_judge=plan.allow_remote_judge))
+        saved = write_settings(root, Settings(schema_version=SCHEMA_VERSION, allow_remote_judge=plan.allow_remote_judge, reports_dir=plan.reports_dir))
         if isinstance(saved, Err):
             return saved
     changed = plan.create + plan.replace + plan.remove

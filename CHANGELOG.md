@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.10.2 — 2026-11-28
+
+- Add offline crosscheck HTML reports from saved result files and their Raptor index, using strict sc-compose panels and page templates. Reports follow `reports_dir` in `.sc/judge-jev/settings.yaml`, retain rebuild sources and raw probabilities, and show separate directed restriction/overlap reading lists. Include a real sc-agent example with one offline rebuild command.
+
 ## 0.10.1 — 2026-11-28
 
 - Crosscheck reference: replace the provisional 0.4 conflict suggestion with sc-agent calibration on 60 labelled pairs. Reading cutoffs are restriction sum >= 0.6 and overlap >= 0.9; they measure precision only, are not a gate, and leave recall unmeasured.

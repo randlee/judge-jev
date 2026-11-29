@@ -29,7 +29,7 @@ class Links(HTMLParser):
 
 
 class ExamplePages(unittest.TestCase):
-    def test_pages_build_discovers_both_examples_and_every_index_link_resolves(self):
+    def test_pages_build_discovers_examples_and_every_index_link_resolves(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             site = root / 'site'
@@ -41,7 +41,7 @@ class ExamplePages(unittest.TestCase):
             announcement = site / 'announcements' / 'launch.md'
             announcement.parent.mkdir()
             announcement.write_text('# Launch\n\n**Released:** November 25, 2026\n')
-            for example in ('decidr-pipeline', 'judge-jev-quality'):
+            for example in ('decidr-pipeline', 'judge-jev-quality', 'crosscheck-report'):
                 destination = site / 'examples' / example
                 destination.mkdir(parents=True)
                 shutil.copyfile(ROOT / 'site/examples' / example / 'report.html', destination / 'report.html')
@@ -53,6 +53,7 @@ class ExamplePages(unittest.TestCase):
             hrefs = Links(index.read_text()).hrefs
             self.assertIn('../examples/decidr-pipeline/report.html', hrefs)
             self.assertIn('../examples/judge-jev-quality/report.html', hrefs)
+            self.assertIn('../examples/crosscheck-report/report.html', hrefs)
             for section in ('diagrams', 'reports', 'announcements'):
                 page = site / section / 'index.html'
                 for href in Links(page.read_text()).hrefs:
@@ -62,7 +63,7 @@ class ExamplePages(unittest.TestCase):
                     target = (page.parent / unquote(url.path)).resolve()
                     self.assertTrue(target.is_relative_to(site.resolve()), href)
                     self.assertTrue(target.is_file(), f'{section}/index.html -> {href}')
-            for example in ('decidr-pipeline', 'judge-jev-quality'):
+            for example in ('decidr-pipeline', 'judge-jev-quality', 'crosscheck-report'):
                 self.assertEqual((site / 'examples' / example / 'report.html').read_bytes(),
                                  (ROOT / 'site/examples' / example / 'report.html').read_bytes())
             self.assertFalse((site / 'diagrams/examples').exists(), 'reports publish in place, without stale copies')
