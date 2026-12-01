@@ -654,14 +654,16 @@ def attachment_rows(defs: TreeGraph) -> list:
     graph = ox.DefaultGraph()
 
     def one(subject, name):
-        found = [q.object for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)]
-        return found[0].value if found else None
+        value = next((q.object for q in defs.store.quads_for_pattern(subject, _jj(name), None, graph)), None)
+        return value.value if isinstance(value, (ox.NamedNode, ox.Literal)) else None
 
     rows = []
     for quad in sorted(defs.store.quads_for_pattern(None, rdf_type, _jj("Attachment"), graph), key=lambda q: str(q.subject)):
         node = quad.subject
-        targets = {q.subject.value for q in defs.store.quads_for_pattern(None, _jj("attachedTo"), node, graph)}
-        targets.update(q.object.value for q in defs.store.quads_for_pattern(node, _jj("definition"), None, graph))
+        targets = {q.subject.value for q in defs.store.quads_for_pattern(None, _jj("attachedTo"), node, graph)
+                   if isinstance(q.subject, ox.NamedNode)}
+        targets.update(q.object.value for q in defs.store.quads_for_pattern(node, _jj("definition"), None, graph)
+                       if isinstance(q.object, ox.NamedNode))
         rows.append({"id": str(node), "iri": node.value if isinstance(node, ox.NamedNode) else None,
                      "record": one(node, "record"), "location": one(node, "location"), "definitions": sorted(targets)})
     return rows

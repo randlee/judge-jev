@@ -5,6 +5,7 @@
 ## 0.10.3 — 2026-11-30
 
 - Allow consumer-side definition attachments with `jj:definition`, resolved by exact IRI across all loaded files without provider reverse links. Combine both link directions once; refuse dangling targets and attachment IRI collisions before model requests. Keep per-file closed-shape validation and resolve doctor attachments before unused-definition warnings. Document consumer-owned prefixes and cover the hexide-bd index/provider-file dry run with deterministic offline fixtures.
+- Compatibility: two files reusing an attachment IRI (for example `a:a0`) previously loaded; they now fail with `DEFINITIONS.INVALID` naming both files, even when their properties agree. Use a separate consumer-owned attachment prefix in each repository.
 
 ## 0.10.2 — 2026-11-28
 
