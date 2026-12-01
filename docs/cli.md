@@ -55,8 +55,9 @@ follow `jev-batch-result/1`, including its threshold metadata; crosscheck does
 not apply that threshold to pair results.
 
 Per-statement mode is sensitive to restrictions that whole-record comparison
-can dilute. Consumers choose thresholds; calibration suggests about 0.4 for
-a conflict review flag. Probabilities are model outputs, not measured accuracy.
+can dilute. Consumers choose thresholds; the installed crosscheck reference
+gives one run's calibration (reading cutoffs: restriction sum >= 0.6, overlap
+>= 0.9; precision only, not a gate). Probabilities are model outputs, not measured accuracy.
 This command reports pairs; it does not choose which record wins or edit them.
 
 `--questions` replaces `assets/questions/crosscheck.json`. Both question
@@ -67,6 +68,35 @@ or `*` and answer `b<i>_restates` / `b<i>_relation` for each pack. `--answers-fi
 needs neither a project nor remote consent. Live runs stop on the first
 refusal; missing projects use the recovery described above. Ctrl-C during a
 send stops later packs and exits 130 with `CANCELED`.
+
+## Offline crosscheck HTML report
+
+```text
+python3 <installed-skill>/scripts/crosscheck_report.py xc-*.json --index <saved-index.json>
+    [--subject <name>] [--title <text>] [--repository-root <path>]
+    [--out <owner-named-folder>] [--name <existing-report-stem>]
+    [--restriction-cutoff <p>] [--overlap-cutoff <p>]
+```
+
+Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.7.0+ on PATH.
+This reads saved crosscheck results and their Raptor index without Jev calls.
+Two sorted reading lists show restriction sums (default display cutoff 0.6) and
+overlap (0.9), with raw probabilities and separate directed-entry panels.
+Cutoffs are reading aids; the report has no class or pass/fail status.
+
+`reports_dir` in `.sc/judge-jev/settings.yaml` is relative to the folder holding
+`.sc/` and defaults to `site/reports/judge-jev`. Set it with
+`judge_jev_settings.py set reports_dir <relative-folder>`; other settings remain
+unchanged. `--out` overrides it for an owner-named folder.
+
+Outputs are the UTC-stamped HTML page, whole-model JSON sidecar, XHTML panels
+and exact result/index sources with index identity and digest. `--name` rebuilds
+an existing bundle. The `{success,data,error}` envelope names the paths, totals,
+cutoffs and template-rendered `index_entry`; add that link to a manual index,
+leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
+`REPORT.INPUT`, `REPORT.OUTPUT_CONFLICT`, `SETTINGS.*`, `DEPENDENCY.*`,
+`RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
+Details: the installed `references/crosscheck-report.md`.
 
 ## `judge-jev quality`
 

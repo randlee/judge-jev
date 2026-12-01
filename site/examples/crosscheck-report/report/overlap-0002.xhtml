@@ -1,0 +1,89 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="entry" id="overlap-2">
+  <div class="entry-heading">
+    <h3><span class="role">A</span> REQ-SAG-0016 <span class="arrow">&#x2192;</span> <span class="role">B</span> REQ-SAG-0017.s3</h3>
+    <div class="copy-actions">
+      <button type="button" data-copy-text="{
+  &quot;item&quot;: &quot;REQ-SAG-0016&quot;,
+  &quot;partner&quot;: &quot;REQ-SAG-0017&quot;,
+  &quot;statement_index&quot;: 3,
+  &quot;statement&quot;: &quot;Every error value MUST store its category.&quot;,
+  &quot;overlap_p&quot;: 0.98,
+  &quot;relation&quot;: {
+    &quot;A restricts B&quot;: 0.0,
+    &quot;B restricts A&quot;: 0.01,
+    &quot;both&quot;: 0.0,
+    &quot;compatible&quot;: 0.99,
+    &quot;unrelated&quot;: 0.0
+  },
+  &quot;a_text&quot;: &quot;Definitions:\n\n- The `sc-decidr` Python wheel contains the decidr and sitr Python APIs (REQ-SAG-0018).\n- A busy error has the category `busy` (REQ-SAG-0017).\n- A Python exception raised while a wheel call runs includes an exception raised by a caller&#x27;s `on_result` callback.\n\n- An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry. It has at least an `id`, a `message` and an `action`, and may carry more fields.\n- The typed fields of an error value are:\n  - `category`, the error category that REQ-SAG-0017 assigns, always set;\n  - `attempts`, the sends made with the first included, set when the error follows a send.\n- An error value MUST have the typed fields that apply to it.\n- A typed field that is not set MUST be omitted from serialized JSON.\n- Every busy error MUST carry its number of sends in `attempts`.\n- If a request fails, the `sc-decidr` Python wheel MUST return an error value carrying the typed fields.\n- An exception raised in Python while a wheel call runs MUST be caught.\n- An exception raised in Python while a wheel call runs MUST be returned as an error value.\n- For a failed request, the `sc-decidr` Python wheel MUST NOT raise an exception.\n- A consumer MUST NOT need to parse message text to obtain a send count.\n- A consumer MUST NOT need to parse message text to obtain an error category.&quot;,
+  &quot;b_text&quot;: &quot;Every error value MUST store its category.&quot;,
+  &quot;source&quot;: {
+    &quot;file&quot;: &quot;xc-003.json&quot;,
+    &quot;row&quot;: 104
+  },
+  &quot;restriction_sum&quot;: 0.01,
+  &quot;ordinal&quot;: 416
+}" aria-label="Copy JSON for REQ-SAG-0016 versus REQ-SAG-0017.s3">{} Copy JSON</button>
+      <button type="button" data-copy-text="A: REQ-SAG-0016
+Definitions:
+
+- The `sc-decidr` Python wheel contains the decidr and sitr Python APIs (REQ-SAG-0018).
+- A busy error has the category `busy` (REQ-SAG-0017).
+- A Python exception raised while a wheel call runs includes an exception raised by a caller&#x27;s `on_result` callback.
+
+- An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry. It has at least an `id`, a `message` and an `action`, and may carry more fields.
+- The typed fields of an error value are:
+  - `category`, the error category that REQ-SAG-0017 assigns, always set;
+  - `attempts`, the sends made with the first included, set when the error follows a send.
+- An error value MUST have the typed fields that apply to it.
+- A typed field that is not set MUST be omitted from serialized JSON.
+- Every busy error MUST carry its number of sends in `attempts`.
+- If a request fails, the `sc-decidr` Python wheel MUST return an error value carrying the typed fields.
+- An exception raised in Python while a wheel call runs MUST be caught.
+- An exception raised in Python while a wheel call runs MUST be returned as an error value.
+- For a failed request, the `sc-decidr` Python wheel MUST NOT raise an exception.
+- A consumer MUST NOT need to parse message text to obtain a send count.
+- A consumer MUST NOT need to parse message text to obtain an error category.
+
+B: REQ-SAG-0017.s3
+Every error value MUST store its category." aria-label="Copy Context for REQ-SAG-0016 versus REQ-SAG-0017.s3">&#x2398; Copy Context</button>
+    </div>
+  </div>
+  <div class="metrics">
+    <p><span>Restriction sum &#xb7; calculated</span><strong>0.01</strong></p>
+    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.98</strong></p>
+  </div>
+  <div class="context-grid">
+    <div><h4>A &#xb7; whole record</h4><pre>Definitions:
+
+- The `sc-decidr` Python wheel contains the decidr and sitr Python APIs (REQ-SAG-0018).
+- A busy error has the category `busy` (REQ-SAG-0017).
+- A Python exception raised while a wheel call runs includes an exception raised by a caller&#x27;s `on_result` callback.
+
+- An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry. It has at least an `id`, a `message` and an `action`, and may carry more fields.
+- The typed fields of an error value are:
+  - `category`, the error category that REQ-SAG-0017 assigns, always set;
+  - `attempts`, the sends made with the first included, set when the error follows a send.
+- An error value MUST have the typed fields that apply to it.
+- A typed field that is not set MUST be omitted from serialized JSON.
+- Every busy error MUST carry its number of sends in `attempts`.
+- If a request fails, the `sc-decidr` Python wheel MUST return an error value carrying the typed fields.
+- An exception raised in Python while a wheel call runs MUST be caught.
+- An exception raised in Python while a wheel call runs MUST be returned as an error value.
+- For a failed request, the `sc-decidr` Python wheel MUST NOT raise an exception.
+- A consumer MUST NOT need to parse message text to obtain a send count.
+- A consumer MUST NOT need to parse message text to obtain an error category.</pre></div>
+    <div><h4>B &#xb7; selected text</h4><pre>Every error value MUST store its category.</pre></div>
+  </div>
+  <table class="probabilities">
+    <caption>Jev's raw relation probabilities</caption>
+    <tbody>
+      <tr><th scope="row">unrelated</th><td>0.0</td></tr>
+      <tr><th scope="row">compatible</th><td>0.99</td></tr>
+      <tr><th scope="row">A restricts B</th><td>0.0</td></tr>
+      <tr><th scope="row">B restricts A</th><td>0.01</td></tr>
+      <tr><th scope="row">both</th><td>0.0</td></tr>
+    </tbody>
+  </table>
+  <p class="source">Saved result: xc-003.json:104</p>
+</section>

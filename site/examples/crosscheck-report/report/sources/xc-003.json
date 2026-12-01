@@ -1,0 +1,2088 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "pairs": 148,
+    "requests": 21,
+    "skipped": [],
+    "entries": [
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0501",
+        "statement_index": 1,
+        "statement": "`decidr` MUST expose the TypeSafe API as CLI subcommands.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.08,
+          "unrelated": 0.9
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0501",
+        "statement_index": 2,
+        "statement": "`decidr` MUST be able to send any request the TypeSafe API accepts.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.13,
+          "unrelated": 0.85
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0503",
+        "statement_index": 1,
+        "statement": "`decidr doctor` MUST compare each configured provider's model list with the catalog.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0503",
+        "statement_index": 2,
+        "statement": "`decidr doctor` MUST warn about every model a provider lists that is in no provider table, naming the provider and the model.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0503",
+        "statement_index": 3,
+        "statement": "`decidr doctor` MUST list every detected provider key in the order sc-agent would use it.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0503",
+        "statement_index": 4,
+        "statement": "For each detected key, `decidr doctor` MUST show the source it came from: the environment, the repository-root `.env`, or the platform keyring.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 1,
+        "statement": "Every public API MUST return a discriminated union of success and error.",
+        "overlap_p": 0.22,
+        "relation": {
+          "A restricts B": 0.1,
+          "B restricts A": 0.07,
+          "both": 0.02,
+          "compatible": 0.77,
+          "unrelated": 0.04
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 2,
+        "statement": "Rust APIs MUST return `Result<T, E>` from the lowest layer to the top-level CLI and PyO3 entry points.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.08,
+          "B restricts A": 0.06,
+          "both": 0.04,
+          "compatible": 0.51,
+          "unrelated": 0.31
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 3,
+        "statement": "An error MUST carry the error id and message of every lower-layer error that caused it.",
+        "overlap_p": 0.04,
+        "relation": {
+          "A restricts B": 0.08,
+          "B restricts A": 0.04,
+          "both": 0.02,
+          "compatible": 0.7,
+          "unrelated": 0.16
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 4,
+        "statement": "A layer that changes an error MUST change it only by adding detail.",
+        "overlap_p": 0.09,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.15,
+          "both": 0.01,
+          "compatible": 0.57,
+          "unrelated": 0.24
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 5,
+        "statement": "Error text received from a provider MUST be kept whole.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.03,
+          "both": 0.01,
+          "compatible": 0.47,
+          "unrelated": 0.47
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 6,
+        "statement": "Exception (owner-approved): the API key MUST never appear in an error or log.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.28,
+          "unrelated": 0.69
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 7,
+        "statement": "Every error MUST have a stable id.",
+        "overlap_p": 0.38,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.08,
+          "both": 0.01,
+          "compatible": 0.76,
+          "unrelated": 0.13
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 8,
+        "statement": "Rust code MUST NOT panic on any input or runtime failure.",
+        "overlap_p": 0.07,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.06,
+          "both": 0.01,
+          "compatible": 0.56,
+          "unrelated": 0.36
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0002",
+        "statement_index": 9,
+        "statement": "A layer MUST NOT drop or replace a lower-layer error id or message.",
+        "overlap_p": 0.03,
+        "relation": {
+          "A restricts B": 0.09,
+          "B restricts A": 0.07,
+          "both": 0.02,
+          "compatible": 0.47,
+          "unrelated": 0.35
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 1,
+        "statement": "Every session row MUST carry its identity.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.05,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 2,
+        "statement": "sc-agent MUST refuse every query whose identity is not valid.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.14,
+          "unrelated": 0.82
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 3,
+        "statement": "In a git repository, a query's repository MUST be that repository's origin name.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 4,
+        "statement": "Outside a git repository, a query's repository MUST be `local/<host>/<folder-name>`.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 5,
+        "statement": "A query's project MUST be the project that REQ-SAG-0021 resolves for it.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.05,
+          "unrelated": 0.94
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 6,
+        "statement": "The `decidr` CLI MUST accept an agent role from its user.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 7,
+        "statement": "The Python bindings of sc-agent MUST accept an agent role from their caller.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.09,
+          "unrelated": 0.89
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 8,
+        "statement": "A generated consumer client MUST set the agent role to the client's product name.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.05,
+          "unrelated": 0.94
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0004",
+        "statement_index": 9,
+        "statement": "A generated consumer client MUST NOT let its user set the agent role.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0007",
+        "statement_index": 1,
+        "statement": "sc-agent MUST NOT round a returned float.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0007",
+        "statement_index": 2,
+        "statement": "sc-agent MUST NOT convert a returned float to an integer type.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0008",
+        "statement_index": 1,
+        "statement": "The Rust API MUST accept an injected general Logger.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0009",
+        "statement_index": 1,
+        "statement": "A program that does not use tokio MUST be able to use every low-level crate.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0010",
+        "statement_index": 1,
+        "statement": "The source code of this project MUST NOT call any sleep function.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 1,
+        "statement": "When `decidr` receives an interrupt, it MUST cancel the batch.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.04,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.35,
+          "unrelated": 0.58
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 2,
+        "statement": "When a `KeyboardInterrupt` is raised in `sc-agent-py`, it MUST cancel the batch.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.07,
+          "B restricts A": 0.03,
+          "both": 0.01,
+          "compatible": 0.53,
+          "unrelated": 0.36
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 3,
+        "statement": "After an interrupt, every unfinished request MUST end with `decision.cancelled`.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.46,
+          "unrelated": 0.48
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 4,
+        "statement": "Session storage MUST hold the row of every request that succeeded before the interrupt when `decidr` exits or the Python call returns.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.12,
+          "unrelated": 0.86
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 5,
+        "statement": "A `KeyboardInterrupt` in `sc-agent-py` MUST be caught inside the Python call.",
+        "overlap_p": 0.81,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.05,
+          "both": 0.01,
+          "compatible": 0.9,
+          "unrelated": 0.02
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 6,
+        "statement": "After a `KeyboardInterrupt`, the Python call MUST return one result per request of the batch.",
+        "overlap_p": 0.1,
+        "relation": {
+          "A restricts B": 0.07,
+          "B restricts A": 0.04,
+          "both": 0.02,
+          "compatible": 0.52,
+          "unrelated": 0.35
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0011",
+        "statement_index": 7,
+        "statement": "`decidr` MUST exit non-zero after an interrupt.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.04,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.16,
+          "unrelated": 0.77
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0901",
+        "statement_index": 1,
+        "statement": "In decider mode, the covered model answering the request MUST itself generate the `probabilities` value when the required schema includes that field.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0901",
+        "statement_index": 2,
+        "statement": "In decider mode, the covered model answering the request MUST itself generate the `confidence` value when the required schema includes that field.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.05,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0901",
+        "statement_index": 3,
+        "statement": "In decider mode, answers from each covered model MUST conform to the required schema.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.11,
+          "unrelated": 0.87
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0901",
+        "statement_index": 4,
+        "statement": "Each decision request MUST specify the required schema through the provider's structured-output feature.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.07,
+          "unrelated": 0.93
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0901",
+        "statement_index": 5,
+        "statement": "If a provider response fails to match the required schema, the decision backend MUST return `decision.schema_mismatch`.",
+        "overlap_p": 0.03,
+        "relation": {
+          "A restricts B": 0.04,
+          "B restricts A": 0.05,
+          "both": 0.01,
+          "compatible": 0.41,
+          "unrelated": 0.49
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0013",
+        "statement_index": 1,
+        "statement": "The value of `workers` MUST be a positive count.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0013",
+        "statement_index": 2,
+        "statement": "Timeouts MUST be represented as `Duration` values.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0013",
+        "statement_index": 3,
+        "statement": "An invalid setting value MUST result in an error.",
+        "overlap_p": 0.07,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.17,
+          "unrelated": 0.81
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0013",
+        "statement_index": 4,
+        "statement": "An error for an invalid setting value MUST identify the configuration setting with the invalid value.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.28,
+          "unrelated": 0.7
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0013",
+        "statement_index": 5,
+        "statement": "A request to a plain-http endpoint on a non-loopback host MUST NOT carry a key.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 1,
+        "statement": "When a required setting has no built-in default and no layer sets it, the CLI MUST return a missing-setting error.",
+        "overlap_p": 0.07,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.31,
+          "unrelated": 0.65
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 2,
+        "statement": "Each configuration file MUST accept the shared settings.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.05,
+          "unrelated": 0.93
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 3,
+        "statement": "A CLI file MUST accept that CLI's settings.",
+        "overlap_p": 0.08,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.27,
+          "unrelated": 0.69
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 4,
+        "statement": "An unknown key in a configuration file MUST cause a typed load error.",
+        "overlap_p": 0.22,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.29,
+          "unrelated": 0.66
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 5,
+        "statement": "The `cache` setting MUST default to `true`.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 6,
+        "statement": "A model entry MUST add one row to the model table.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.07,
+          "unrelated": 0.92
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 7,
+        "statement": "A local endpoint's address MUST be settable in configuration.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.07,
+          "unrelated": 0.92
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 8,
+        "statement": "When the CLI does not run inside a git work tree, it MUST skip the local-folder layers.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 9,
+        "statement": "Each CLI's `<cli> doctor` command, such as `decidr doctor`, MUST report the settings table.",
+        "overlap_p": 0.05,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.18,
+          "unrelated": 0.8
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 10,
+        "statement": "In each row of the settings table, the `source` cell MUST show the source of that row's value.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.06,
+          "unrelated": 0.93
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 11,
+        "statement": "`<cli> doctor` MUST report the path of every file in the nine layers.",
+        "overlap_p": 0.05,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.14,
+          "unrelated": 0.83
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 12,
+        "statement": "For each file in the nine layers, `<cli> doctor` MUST report whether it exists.",
+        "overlap_p": 0.04,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.19,
+          "unrelated": 0.79
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 13,
+        "statement": "When a CLI fails to load a configuration file, its error MUST name the failure location.",
+        "overlap_p": 0.03,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.34,
+          "unrelated": 0.61
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 14,
+        "statement": "A CLI MUST NOT read another CLI's `<cli>.json`.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 15,
+        "statement": "While it loads configuration, a CLI MUST NOT write to any configuration file.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 16,
+        "statement": "`<cli> doctor` MUST NOT send a model request.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.96
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0019",
+        "statement_index": 17,
+        "statement": "`<cli> doctor` MUST NOT write a file.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0020",
+        "statement_index": 1,
+        "statement": "When a CLI loads configuration, a value set by an environment variable MUST pass the same validation as the same value set in a configuration file.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0020",
+        "statement_index": 2,
+        "statement": "When an environment value fails validation, the error MUST include the name of the environment variable that set the value.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.23,
+          "unrelated": 0.75
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0020",
+        "statement_index": 3,
+        "statement": "When an environment value is valid JSON, it MUST be parsed as JSON.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.96
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0020",
+        "statement_index": 4,
+        "statement": "When an environment value is not valid JSON, it MUST be taken as a string.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0020",
+        "statement_index": 5,
+        "statement": "A CLI MUST NOT read a setting from another CLI's prefix.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 1,
+        "statement": "The `project` setting MUST be resolved through every project layer.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 2,
+        "statement": "The PyO3 bindings MUST take `project` from the first project layer that sets it.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 3,
+        "statement": "In the PyO3 bindings, a `project` argument MUST take the place of the `--project` flag layer.",
+        "overlap_p": 0.09,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 4,
+        "statement": "A session with no project/phase MUST be refused with an error.",
+        "overlap_p": 0.25,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.43,
+          "unrelated": 0.52
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 5,
+        "statement": "When no project layer sets `project`, a session write MUST NOT send a session.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 6,
+        "statement": "When no project layer sets `project`, a session write MUST NOT write a session.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0021",
+        "statement_index": 7,
+        "statement": "`project` MUST NOT have a built-in default.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0102",
+        "statement_index": 1,
+        "statement": "A short name MUST resolve to its newest row in the model table, unless a configured model entry for that name overrides it (REQ-SAG-0019).",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0103",
+        "statement_index": 1,
+        "statement": "A model-table row MUST store its provider in a field separate from its model.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0103",
+        "statement_index": 2,
+        "statement": "A request MUST carry the model id stored in the selected model-table row.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0103",
+        "statement_index": 3,
+        "statement": "When no provider is configured for a model, sc-agent MUST prefer a provider that needs no key over one that needs a key.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0103",
+        "statement_index": 4,
+        "statement": "When no provider is configured for a model and every provider serving it needs a key, sc-agent MUST use the first of them whose key is found.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0401",
+        "statement_index": 1,
+        "statement": "`sc-agent` MUST resolve a key from the sources in the resolution order.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0401",
+        "statement_index": 2,
+        "statement": "`sc-agent` MUST use the credential from the first source in the resolution order in which the credential is present.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0401",
+        "statement_index": 3,
+        "statement": "The keyring service MUST be that provider's credential-variable name.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0401",
+        "statement_index": 4,
+        "statement": "The keyring account MUST be the current OS account.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0801",
+        "statement_index": 1,
+        "statement": "Each local decision runner's network address, other than its family's default, MUST come from configuration.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0801",
+        "statement_index": 2,
+        "statement": "Each local decision runner MUST be selectable by its name wherever a decision model is selected.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0801",
+        "statement_index": 3,
+        "statement": "Configuration MUST be able to add a local model that runs on another computer.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0003",
+        "statement_index": 1,
+        "statement": "With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0003",
+        "statement_index": 2,
+        "statement": "When `<CLI>_LOG_ROOT` is set and non-empty, that CLI MUST use its value in place of `~/.sc-agent`.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0003",
+        "statement_index": 3,
+        "statement": "When `<CLIENT>_LOG_ROOT` is set and not empty, the generated client MUST use that folder in place of `~/.sc-agent/` for its logs.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0005",
+        "statement_index": 1,
+        "statement": "For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.01,
+          "both": 0.01,
+          "compatible": 0.43,
+          "unrelated": 0.53
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0005",
+        "statement_index": 2,
+        "statement": "sc-agent MUST NOT append a session row for a failed call; the error goes to the general log.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.73,
+          "unrelated": 0.23
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "NFR-SAG-0003",
+        "statement_index": 1,
+        "statement": "The sc-decidr wheel MUST declare Python 3.11 or newer.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.96
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0018",
+        "statement_index": 1,
+        "statement": "Every consumer MUST make its decision calls from code in its consumer module.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.2,
+          "unrelated": 0.77
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0018",
+        "statement_index": 2,
+        "statement": "The sc-decidr wheel's package data MUST include the consumer template.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.08,
+          "unrelated": 0.92
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0018",
+        "statement_index": 3,
+        "statement": "The consumer module MUST NOT contain consumer logic.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.14,
+          "unrelated": 0.81
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0201",
+        "statement_index": 1,
+        "statement": "`sc-agent-schema` MUST define every type that maps to the Jev API.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.17,
+          "unrelated": 0.8
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0201",
+        "statement_index": 2,
+        "statement": "`sc-agent-schema` MUST cover 100% of the Jev API request and response.",
+        "overlap_p": 0.02,
+        "relation": {
+          "A restricts B": 0.04,
+          "B restricts A": 0.04,
+          "both": 0.01,
+          "compatible": 0.24,
+          "unrelated": 0.67
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0001",
+        "statement_index": 1,
+        "statement": "Every id sc-agent generates MUST be a ULID.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.06,
+          "unrelated": 0.93
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0001",
+        "statement_index": 2,
+        "statement": "An id whose format an external API defines MUST use that API's format, including UUID where the API defines a UUID.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.04,
+          "both": 0.0,
+          "compatible": 0.14,
+          "unrelated": 0.82
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0001",
+        "statement_index": 3,
+        "statement": "sc-agent MUST NOT generate a UUID for an id that no external API defines.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.06,
+          "unrelated": 0.93
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0017",
+        "statement_index": 1,
+        "statement": "Busy errors MUST say they are worth retrying later.",
+        "overlap_p": 0.03,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.07,
+          "both": 0.0,
+          "compatible": 0.67,
+          "unrelated": 0.24
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0017",
+        "statement_index": 2,
+        "statement": "Network errors MUST say they are worth retrying later.",
+        "overlap_p": 0.03,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.71,
+          "unrelated": 0.25
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0017",
+        "statement_index": 3,
+        "statement": "Every error value MUST store its category.",
+        "overlap_p": 0.98,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.99,
+          "unrelated": 0.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 1,
+        "statement": "Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures.",
+        "overlap_p": 0.05,
+        "relation": {
+          "A restricts B": 0.04,
+          "B restricts A": 0.04,
+          "both": 0.01,
+          "compatible": 0.54,
+          "unrelated": 0.37
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 2,
+        "statement": "A request that receives a busy response MUST be resent unchanged.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.61,
+          "unrelated": 0.34
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 3,
+        "statement": "A request whose send has a network failure MUST be resent unchanged, counting toward the same maximum number of sends.",
+        "overlap_p": 0.04,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.63,
+          "unrelated": 0.33
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 4,
+        "statement": "The maximum number of sends per request MUST be a configurable maximum, 5 by default.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.03,
+          "both": 0.01,
+          "compatible": 0.74,
+          "unrelated": 0.2
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 5,
+        "statement": "Every later send to the provider endpoint MUST wait until the endpoint's not-before time.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.5,
+          "unrelated": 0.47
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 6,
+        "statement": "When the provider gives a `Retry-After`, it MUST set the holdoff.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.6,
+          "unrelated": 0.37
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 7,
+        "statement": "When the provider gives no `Retry-After`, the holdoffs MUST back off exponentially; this requirement does not fix their values.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.52,
+          "unrelated": 0.46
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 8,
+        "statement": "A held-off request MUST wait in the queue until its holdoff ends, and the wait MUST end at once when the request is cancelled.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.51,
+          "unrelated": 0.44
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0601",
+        "statement_index": 9,
+        "statement": "When sends run out on busy replies, the error MUST say busy, with the send count.",
+        "overlap_p": 0.79,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.03,
+          "both": 0.0,
+          "compatible": 0.96,
+          "unrelated": 0.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 1,
+        "statement": "`sc-agent`'s `send_batch` MUST run the requests of one batch in parallel across workers.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.25,
+          "unrelated": 0.72
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 2,
+        "statement": "The number of workers MUST be the `workers` setting.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 3,
+        "statement": "When `workers` is not set, the number of workers MUST be 8.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 4,
+        "statement": "Each result MUST carry the session ULID of the request it answers.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.13,
+          "unrelated": 0.86
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 5,
+        "statement": "Each result MUST carry the input position of the request it answers.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.09,
+          "unrelated": 0.91
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 6,
+        "statement": "A failed request MUST be returned as that request's error result.",
+        "overlap_p": 0.48,
+        "relation": {
+          "A restricts B": 0.02,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.94,
+          "unrelated": 0.02
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 7,
+        "statement": "When one request fails, the other requests of the batch MUST still run.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.33,
+          "unrelated": 0.65
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0701",
+        "statement_index": 8,
+        "statement": "Cancelling the batch MUST stop every request that has not finished.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.07,
+          "unrelated": 0.91
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 1,
+        "statement": "A Run MUST accept an optional send timeout.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.14,
+          "unrelated": 0.85
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 2,
+        "statement": "A Run MUST accept an optional worker count.",
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 3,
+        "statement": "When a Run has an override, every call through that Run MUST use the override in place of the configured value.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 4,
+        "statement": "When a Run has no override, every call through that Run MUST use the configured value.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 5,
+        "statement": "When a Run is given an invalid send timeout, it MUST return an error.",
+        "overlap_p": 0.55,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.68,
+          "unrelated": 0.27
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 6,
+        "statement": "When a Run is given an invalid worker count, it MUST return an error.",
+        "overlap_p": 0.43,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.02,
+          "both": 0.0,
+          "compatible": 0.44,
+          "unrelated": 0.51
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 7,
+        "statement": "When a provider rejects a request as too large for the model's context, the call MUST return the provider's error.",
+        "overlap_p": 0.42,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.04,
+          "both": 0.01,
+          "compatible": 0.76,
+          "unrelated": 0.16
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 8,
+        "statement": "A Run MUST NOT clamp an override.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 9,
+        "statement": "An override MUST NOT change the configuration.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0702",
+        "statement_index": 10,
+        "statement": "A single call through a Run MUST NOT accept an override.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0301",
+        "statement_index": 1,
+        "statement": "`sc-treesitter` MUST NOT depend on sc-agent crates outside layer 1 (ADR-SAG-0004).",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0301",
+        "statement_index": 2,
+        "statement": "`sc-treesitter` MUST NOT contain agent or decision-model code.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.97
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0303",
+        "statement_index": 1,
+        "statement": "The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.03,
+          "unrelated": 0.95
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0303",
+        "statement_index": 2,
+        "statement": "The `sitr` CLI MUST provide the `languages` subcommand.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.02,
+          "unrelated": 0.98
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0303",
+        "statement_index": 3,
+        "statement": "The `sitr` CLI MUST provide the `queries` subcommand.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.96
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "REQ-SAG-0303",
+        "statement_index": 4,
+        "statement": "The `sitr` CLI MUST provide a `--version` flag.",
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0003",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.05,
+          "both": 0.0,
+          "compatible": 0.04,
+          "unrelated": 0.91
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0004",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.11,
+          "unrelated": 0.87
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0005",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.07,
+        "relation": {
+          "A restricts B": 0.03,
+          "B restricts A": 0.02,
+          "both": 0.01,
+          "compatible": 0.44,
+          "unrelated": 0.5
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0017",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.41,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.01,
+          "both": 0.0,
+          "compatible": 0.2,
+          "unrelated": 0.78
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0018",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0021",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0023",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.12,
+        "relation": {
+          "A restricts B": 0.14,
+          "B restricts A": 0.04,
+          "both": 0.04,
+          "compatible": 0.21,
+          "unrelated": 0.57
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0020",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.0,
+          "unrelated": 1.0
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0002",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.0,
+        "relation": {
+          "A restricts B": 0.0,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.01,
+          "unrelated": 0.99
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0019",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.91,
+        "relation": {
+          "A restricts B": 0.05,
+          "B restricts A": 0.03,
+          "both": 0.01,
+          "compatible": 0.88,
+          "unrelated": 0.03
+        }
+      },
+      {
+        "item": "REQ-SAG-0016",
+        "partner": "ADR-SAG-0001",
+        "statement_index": null,
+        "statement": null,
+        "overlap_p": 0.01,
+        "relation": {
+          "A restricts B": 0.01,
+          "B restricts A": 0.0,
+          "both": 0.0,
+          "compatible": 0.08,
+          "unrelated": 0.91
+        }
+      }
+    ],
+    "model": "jev-1.14.0",
+    "models": [
+      "jev-1.14.0"
+    ]
+  }
+}

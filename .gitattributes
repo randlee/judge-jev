@@ -1,2 +1,5 @@
 *.json text eol=lf
 *.ttl text eol=lf
+site/examples/crosscheck-report/*.html text eol=lf
+site/examples/crosscheck-report/report/*.xhtml text eol=lf
+plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/crosscheck-report/*.j2 text eol=lf

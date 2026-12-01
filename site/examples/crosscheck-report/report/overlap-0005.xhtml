@@ -1,0 +1,105 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="entry" id="overlap-5">
+  <div class="entry-heading">
+    <h3><span class="role">A</span> ADR-SAG-0019 <span class="arrow">&#x2192;</span> <span class="role">B</span> REQ-SAG-0017.s2</h3>
+    <div class="copy-actions">
+      <button type="button" data-copy-text="{
+  &quot;item&quot;: &quot;ADR-SAG-0019&quot;,
+  &quot;partner&quot;: &quot;REQ-SAG-0017&quot;,
+  &quot;statement_index&quot;: 2,
+  &quot;statement&quot;: &quot;Network errors MUST say they are worth retrying later.&quot;,
+  &quot;overlap_p&quot;: 0.92,
+  &quot;relation&quot;: {
+    &quot;A restricts B&quot;: 0.01,
+    &quot;B restricts A&quot;: 0.01,
+    &quot;both&quot;: 0.0,
+    &quot;compatible&quot;: 0.98,
+    &quot;unrelated&quot;: 0.0
+  },
+  &quot;a_text&quot;: &quot;The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.\n\n1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent&#x27;s session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.\n\n   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin&#x27;s mixed layout and `import sc_agent` is unchanged.\n\n   - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.\n   - model selectors are Run arguments.\n   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.\n   - Python results are typed values, not dicts.\n   - sc-compose is an external render tool, not a wheel dependency; the template&#x27;s front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.\n\n   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.\n\n2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).\n\n5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).\n\n6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel&#x27;s own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.\n\n7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run&#x27;s calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.\n\n8. **`send_batch` returns one result per request** (REQ-SAG-0701), while `on_result` still receives each line as it finishes (REQ-SAG-0702).\n\n11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer&#x27;s prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.\n\n14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.&quot;,
+  &quot;b_text&quot;: &quot;Network errors MUST say they are worth retrying later.&quot;,
+  &quot;source&quot;: {
+    &quot;file&quot;: &quot;xc-002.json&quot;,
+    &quot;row&quot;: 112
+  },
+  &quot;restriction_sum&quot;: 0.02,
+  &quot;ordinal&quot;: 268
+}" aria-label="Copy JSON for ADR-SAG-0019 versus REQ-SAG-0017.s2">{} Copy JSON</button>
+      <button type="button" data-copy-text="A: ADR-SAG-0019
+The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.
+
+1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent&#x27;s session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
+
+   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin&#x27;s mixed layout and `import sc_agent` is unchanged.
+
+   - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
+   - model selectors are Run arguments.
+   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.
+   - Python results are typed values, not dicts.
+   - sc-compose is an external render tool, not a wheel dependency; the template&#x27;s front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
+
+   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+
+2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).
+
+5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).
+
+6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel&#x27;s own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.
+
+7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run&#x27;s calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.
+
+8. **`send_batch` returns one result per request** (REQ-SAG-0701), while `on_result` still receives each line as it finishes (REQ-SAG-0702).
+
+11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer&#x27;s prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
+
+14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
+
+B: REQ-SAG-0017.s2
+Network errors MUST say they are worth retrying later." aria-label="Copy Context for ADR-SAG-0019 versus REQ-SAG-0017.s2">&#x2398; Copy Context</button>
+    </div>
+  </div>
+  <div class="metrics">
+    <p><span>Restriction sum &#xb7; calculated</span><strong>0.02</strong></p>
+    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.92</strong></p>
+  </div>
+  <div class="context-grid">
+    <div><h4>A &#xb7; whole record</h4><pre>The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.
+
+1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent&#x27;s session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
+
+   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin&#x27;s mixed layout and `import sc_agent` is unchanged.
+
+   - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
+   - model selectors are Run arguments.
+   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.
+   - Python results are typed values, not dicts.
+   - sc-compose is an external render tool, not a wheel dependency; the template&#x27;s front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
+
+   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+
+2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).
+
+5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).
+
+6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel&#x27;s own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.
+
+7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run&#x27;s calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.
+
+8. **`send_batch` returns one result per request** (REQ-SAG-0701), while `on_result` still receives each line as it finishes (REQ-SAG-0702).
+
+11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer&#x27;s prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
+
+14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run&#x27;s ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.</pre></div>
+    <div><h4>B &#xb7; selected text</h4><pre>Network errors MUST say they are worth retrying later.</pre></div>
+  </div>
+  <table class="probabilities">
+    <caption>Jev's raw relation probabilities</caption>
+    <tbody>
+      <tr><th scope="row">unrelated</th><td>0.0</td></tr>
+      <tr><th scope="row">compatible</th><td>0.98</td></tr>
+      <tr><th scope="row">A restricts B</th><td>0.01</td></tr>
+      <tr><th scope="row">B restricts A</th><td>0.01</td></tr>
+      <tr><th scope="row">both</th><td>0.0</td></tr>
+    </tbody>
+  </table>
+  <p class="source">Saved result: xc-002.json:112</p>
+</section>

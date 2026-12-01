@@ -233,16 +233,20 @@ class RenderingTests(unittest.TestCase):
                     "import yaml, judge_jev_settings as s\n"
                     "out = {}\n"
                     "for remote in (None, True, False):\n"
-                    "    out[str(remote)] = s.render_settings(s.Settings(1, remote))\n"
+                    "    for reports in (None, 'site/custom reports'):\n"
+                    "        out[str((remote, reports))] = s.render_settings(s.Settings(1, remote, reports))\n"
                     "print(json.dumps(out))\n")
             proc = run_child([sys.executable, "-c", code], text=True, encoding="utf-8")
             self.assertEqual(proc.returncode, 0, proc.stderr)
             installed = json.loads(proc.stdout)
         for remote in (None, True, False):
-            with self.subTest(remote=remote):
-                text = inst.render_settings(inst.Settings(1, remote))
-                self.assertEqual(installed[str(remote)], text)
-                self.assertEqual(inst.parse_settings(text, yaml).value.allow_remote_judge, remote)
+            for reports in (None, "site/custom reports"):
+                with self.subTest(remote=remote, reports=reports):
+                    text = inst.render_settings(inst.Settings(1, remote, reports))
+                    self.assertEqual(installed[str((remote, reports))], text)
+                    parsed = inst.parse_settings(text, yaml).value
+                    self.assertEqual(parsed.allow_remote_judge, remote)
+                    self.assertEqual(parsed.reports_dir, reports)
 
     def test_strict_rendering_refuses_an_undeclared_variable(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -659,6 +663,16 @@ class InstallTests(InstallCase):
             code = inst.main(["--dest", str(repo.root)])
         envelope = json.loads(out.getvalue())
         self.assertEqual((code, envelope["success"], envelope["error"]["code"]), (2, False, "SCRIPT.INTERNAL"))
+
+    def test_changing_remote_consent_preserves_the_reports_folder(self):
+        repo = TempRepo(self)
+        path = repo.path(".sc/judge-jev/settings.yaml")
+        path.parent.mkdir(parents=True)
+        path.write_text('schema_version: 1\nallow_remote_judge: false\nreports_dir: "site/custom reports"\n', encoding="utf-8")
+        self.ok(run_install(repo, allow_remote_judge=True))
+        parsed = inst.read_settings(repo.root)
+        self.assertIs(parsed.value.allow_remote_judge, True)
+        self.assertEqual(parsed.value.reports_dir, "site/custom reports")
 
     def test_remote_judge_flags_write_the_setting_and_reruns_keep_it(self):
         repo = TempRepo(self)

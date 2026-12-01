@@ -1,0 +1,14 @@
+{
+  "repository": "https://github.com/randlee/sc-agent",
+  "commit": "863d4eb06e7d414d569cec03ffc86f96d46db445",
+  "run_date": "2026-11-28",
+  "model": "jev-1.14.0",
+  "selection": "Four complete result files, retaining every entry. They show both directions of the runner/credentials restriction, high overlap, and whole-record ADR context. The full original index is retained for every partner.",
+  "sha256": {
+    "xc-ADR-SAG-0005.json": "f76470381199940508aa24a291940cf9c2279767e681d80137cf67683e77bc56",
+    "xc-REQ-SAG-0303.json": "e7fe832c044eba09f803b7d7c5585caa4f652b36c509fe7f8d5dfdc66ddf4b0a",
+    "xc-ADR-SAG-0019.json": "153d69df3a9baa328e860c81150a85ff801d4545599d015385638e8979896e05",
+    "xc-REQ-SAG-0016.json": "f99816c6a631e9bc951c6e1e6e5ad6763ad98a528372dacea472ba3b44f87bcc",
+    "index.json": "c745868cc0ea8be5e7f92626a2d26c6160c22da3ea8da053e544e256c25da37d"
+  }
+}

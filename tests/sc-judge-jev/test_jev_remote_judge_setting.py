@@ -222,7 +222,7 @@ class SetCommandTests(unittest.TestCase):
         self.assertEqual(repo.settings.read_text(encoding="utf-8"), HEADER + REMOTE_COMMENT + "allow_remote_judge: true\n")
         code, out = self.main("show", "--repository-root", str(repo.root))
         self.assertEqual((code, out["data"]["allow_remote_judge"], out["data"]["settings_present"]), (0, True, True))
-        self.assertEqual(sorted(out["data"]), ["allow_remote_judge", "repository_root", "schema_version", "settings_inherited",
+        self.assertEqual(sorted(out["data"]), ["allow_remote_judge", "reports_dir", "repository_root", "schema_version", "settings_inherited",
                                                "settings_path", "settings_present", "settings_relpath"])
         self.assertTrue(settings_mod.remote_judge_consent(repo.root).value)
 
@@ -283,7 +283,7 @@ class SetCommandTests(unittest.TestCase):
 
     def test_schema_version_stays_one(self):
         self.assertEqual(settings_mod.SCHEMA_VERSION, 1)
-        self.assertEqual(settings_mod.ALLOWED_KEYS, ("schema_version", "allow_remote_judge"))
+        self.assertEqual(settings_mod.ALLOWED_KEYS, ("schema_version", "allow_remote_judge", "reports_dir"))
         self.assertEqual(settings_mod.SETTINGS_RELPATH, ".sc/judge-jev/settings.yaml")
 
 
