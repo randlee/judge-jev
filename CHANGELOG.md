@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.0 — 2026-12-01
+
+- #170: every project term a statement uses, record-only terms included, goes in a definitions file attached to the record, spelled as the statement uses it. Jev under-credits a prose `Definitions:` paragraph: REQ-HXB-0004's `term` confidence was 0.26 with its record-only terms in the paragraph and 0.58 with the same terms attached. `definitions.md`, `write-records.md` (new step 1b), `record-write.md`, and `req-author` say so.
+- Add the `d_term_why` diagnostic question to `diag-req.json` and `diag-nfr.json`. A new decision tree in `fix-strategy.md`, "When `term` is weak or `no`", routes each `d_term_why` answer to one edit and ends in a stop rule. The `term` gate and its threshold are unchanged: on a frozen set it passed 47 of 50 good statements and 1 of 50 with an inserted undefined term.
+
 ## 0.10.0 — 2026-11-28
 
 - Add `crosscheck` (#38, ADR-JEV-0010): compare one record with whole records or any individual statements, packing two calibrated questions per partner under count and byte limits. Statement questions carry their own record's Definitions paragraph. Report overlap and directional relation probabilities without a class or threshold; list empty records skipped by `--against-all --split` and stop on Ctrl-C with exit 130.
