@@ -30,11 +30,13 @@ Issue #166 reports that hexide-bd needs to attach shared provider definitions to
 
 ### Decision
 
-Extend ADR-JEV-0008 with `jj:definition` on `jj:Attachment`. Keep `jj:attachedTo` supported. A consumer definitions file can contain only attachments: each has its existing `jj:record`, optional `jj:location`, and the new property naming a provider definition. The provider body remains in its own file.
+Extend ADR-JEV-0008 with `jj:definition` on `jj:Attachment`. Keep `jj:attachedTo` supported. A consumer definitions file can contain only attachments: each has its existing `jj:record`, optional `jj:location`, and the new property naming a provider definition. The provider body remains in its own file. A consumer attachment with only `jj:definition` as its definition link is valid without any `jj:attachedTo` for that attachment in the provider file. Its existing `jj:record` and optional `jj:location` still apply.
 
 Validate each file first, then resolve attachment references against the complete set of loaded definitions files. `jj:definition` is optional and has at most one IRI value. An attachment needs at least one incoming `jj:attachedTo` or one `jj:definition`. Resolve by exact IRI equality, independently of file order. Repeated `--definitions` files form the loaded set; when no explicit files are given, use existing definitions discovery. Do not fetch or search for additional provider files.
 
 Use the union rule for links in both directions. When both forms name the same pair, retain one binding. When they name different definitions, retain all bindings. Several incoming `jj:attachedTo` links remain valid. Preserve record/location matching, definition-body digests, ordering and the rule that two files cannot declare the same definition IRI.
+
+Refuse an attachment IRI declared in two loaded files with `DEFINITIONS.INVALID`, even if the declarations have identical properties. The error names the attachment IRI and both files. Judging refuses the collision before any Jev request; doctor reports the same error and exits 2. Consumers mint attachment IRIs under their own repository prefix, for example `urn:judge-jev:attachment:<repo>/...`, where `<repo>` identifies the consumer repository. This is a naming convention to avoid collisions; the loader enforces uniqueness across loaded files, not that prefix spelling. Blank-node attachment identities remain local to each file.
 
 An unresolved `jj:definition` is `DEFINITIONS.NOT_FOUND`, naming the file, attachment and target IRI and advising the caller to load the provider file or correct the IRI. Normal commands refuse it before any Jev request. Doctor reports it as an error and exits 2. Malformed properties and attachments with neither form of link remain `DEFINITIONS.INVALID`.
 
@@ -57,6 +59,7 @@ Placing the reference on the consumer attachment avoids making the provider IRI 
 - The loader needs a second phase to resolve references after local file validation.
 - Callers must load every provider file they reference; discovery does not search other repositories.
 - An attachment with different targets in the two link forms applies to all of them, so authors must inspect both directions when reviewing links.
+- Consumers must coordinate attachment IRI prefixes; duplicate declarations across loaded files are errors even when their properties agree.
 
 ### Alternatives Considered
 
@@ -110,9 +113,9 @@ Consumer file `consumer.definitions.ttl` (illustrative syntax, not loaded by the
 
 ```turtle
 @prefix jj: <urn:judge-jev:ontology#> .
-<urn:judge-jev:attachment:consumer-bead> a jj:Attachment ;
+<urn:judge-jev:attachment:consumer/bead> a jj:Attachment ;
     jj:definition <urn:judge-jev:definition:bead> ;
     jj:record <urn:raptor:repo:consumer#REQ-CONS-0001> .
 ```
 
-Load this file together with the provider definitions file using repeated `--definitions` options. The provider retains its existing bead definition; the consumer neither declares that IRI as a subject nor copies its body.
+Load this file together with the provider definitions file using repeated `--definitions` options. The provider needs no jj:attachedTo for this consumer attachment and retains its existing bead definition; the consumer neither declares that IRI as a subject nor copies its body.

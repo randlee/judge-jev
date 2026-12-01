@@ -81,3 +81,11 @@ d:consumer-attachments-missing-error a jj:Definition ;
     jj:attachedTo a:consumer-attachments-missing-error-adr, a:consumer-attachments-missing-error-req .
 a:consumer-attachments-missing-error-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
 a:consumer-attachments-missing-error-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-invalid-error a jj:Definition ;
+    jj:term "DEFINITIONS.INVALID" ;
+    jj:text "The existing typed error for invalid definitions data. Under this proposal it also rejects an attachment IRI declared in two loaded files, even with identical properties; the error identifies the attachment IRI and both files." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-invalid-error-adr, a:consumer-attachments-invalid-error-req .
+a:consumer-attachments-invalid-error-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-invalid-error-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
