@@ -78,7 +78,7 @@ python3 <installed-skill>/scripts/crosscheck_report.py xc-*.json --index <saved-
     [--restriction-cutoff <p>] [--overlap-cutoff <p>]
 ```
 
-Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.7.0+ on PATH.
+Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.9.0+ on PATH.
 This reads saved crosscheck results and their Raptor index without Jev calls.
 Two sorted reading lists show restriction sums (default display cutoff 0.6) and
 overlap (0.9), with raw probabilities and separate directed-entry panels.
@@ -251,10 +251,12 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
 
 - A definition has exactly one `jj:term` (one line, at most 128 characters),
   `jj:text` (at most 2000 characters) and `jj:source` (a path relative to the
-  repository), and zero or more `jj:attachedTo` attachments. One with none is
-  valid but unused: `doctor` warns.
+  repository), and zero or more `jj:attachedTo` attachments. Attachments can
+  instead name it with `jj:definition` in another loaded file. A definition
+  with neither form of link is valid but unused: `doctor` warns.
 - An attachment has exactly one IRI `jj:record` (the Raptor record IRI,
-  `<repository URN>#<record id>`) and at most one `jj:location`.
+  `<repository URN>#<record id>`) and at most one `jj:location`. It needs an
+  incoming `jj:attachedTo` or one IRI-valued `jj:definition`.
 - A record-only attachment puts the definition in every request about that
   record. A record-and-location attachment puts it only in a request made at
   that location (`compare-definition --location`); `quality` judges a whole
@@ -262,7 +264,9 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
 - Files are `definitions.ttl` or `<name>.definitions.ttl` under
   `.sc/judge-jev/` (directly in that folder, not in a subfolder). They load as their own named graph: a tree's digest
   never changes because a definitions file exists. The same definition IRI
-  in two files is `DEFINITIONS.INVALID` naming both.
+  in two files is `DEFINITIONS.INVALID` naming both. The same rule applies
+  to an attachment IRI, even when both declarations have identical properties;
+  blank-node attachment identities stay local to each file.
 - Definitions are never truncated. They count toward the 24000-byte request
   limit and the log-event size check, before any call
   (`JEV.CONTEXT_EXCEEDED`).
@@ -277,6 +281,18 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
   absolute or `..` path, any shape violation).
 
 Locations use the forms in Locations below.
+
+Consumer files may contain only attachments, without a reverse link in the
+provider file. Consumers mint attachment IRIs under their own prefix, for
+example `urn:judge-jev:attachment:<repo>/...`. Supply both provider and
+consumer files with repeated `--definitions`. The consumer record IRI uses
+the consumer index's `metadata.repository`, independently of the provider.
+Resolution uses exact IRI equality across the loaded files, in any order;
+no additional files are fetched. An unresolved `jj:definition` is
+`DEFINITIONS.NOT_FOUND`, naming the file, attachment and target before any
+model request. `jj:attachedTo` and `jj:definition` links form a union: an
+identical pair counts once, and distinct targets are all retained. Each file
+still passes its own `AllSubjectsShaped` and closed-shape checks.
 
 Diagram: [diagrams/definitions.md](diagrams/definitions.md)
 
@@ -388,7 +404,8 @@ all its subfolders except `logs`, `anchor-runs`, `node_modules` and `.git`.
 - **Errors** (exit 2; the report is `data`, each entry has `severity`,
   `code`, `file`, `message`): a schema or pydantic failure, a SHACL
   violation (an edge to nothing, a cycle, a closed shape), a definitions
-  file that does not load, a definition IRI in two files, and
+  file that does not load, a definition or attachment IRI in two files,
+  an unresolved `jj:definition`, and
   `QUESTIONS.DUPLICATE_IRI` and `QUESTIONS.DUPLICATE_ID`.
 - **Warnings** (exit 0): `DEFINITION.UNATTACHED`, `DEFINITION.RECORD_UNKNOWN`
   (the index does not hold the record; with `--index` only),

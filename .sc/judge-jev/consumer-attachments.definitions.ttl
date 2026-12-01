@@ -1,0 +1,91 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:consumer-attachments-definitions-loader a jj:Definition ;
+    jj:term "definitions loader" ;
+    jj:text "The judge-jev code that reads definitions files, validates their contents and builds the definitions available to a command." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-definitions-loader-adr, a:consumer-attachments-definitions-loader-req .
+a:consumer-attachments-definitions-loader-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-definitions-loader-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-loaded-files a jj:Definition ;
+    jj:term "loaded definitions files" ;
+    jj:text "All definitions files supplied to the command through repeated --definitions options, or the existing discovered defaults when no explicit files are supplied. Resolution uses only that set, not files fetched or discovered by following references." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-loaded-files-adr, a:consumer-attachments-loaded-files-req .
+a:consumer-attachments-loaded-files-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-loaded-files-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-attachment a jj:Definition ;
+    jj:term "jj:Attachment" ;
+    jj:text "A typed attachment node with exactly one jj:record IRI and at most one nonblank jj:location string. A record-only attachment reaches every request about that record; a location restricts it to that exact location. The proposed jj:definition property is optional with at most one IRI value. An attachment needs an incoming jj:attachedTo link or a jj:definition value." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-attachment-adr, a:consumer-attachments-attachment-req .
+a:consumer-attachments-attachment-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-attachment-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-definition-property a jj:Definition ;
+    jj:term "jj:definition" ;
+    jj:text "The proposed attachment-side property whose IRI value names one jj:Definition in the loaded definitions files. An unresolved value names no such definition after all loaded files have been read. The jj prefix is urn:judge-jev:ontology#; IRI means Internationalized Resource Identifier." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-definition-property-adr, a:consumer-attachments-definition-property-req .
+a:consumer-attachments-definition-property-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-definition-property-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-legacy-link a jj:Definition ;
+    jj:term "jj:attachedTo" ;
+    jj:text "The existing definition-side property linking a jj:Definition to a jj:Attachment. Several definitions can link to the same attachment." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-legacy-link-adr, a:consumer-attachments-legacy-link-req .
+a:consumer-attachments-legacy-link-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-legacy-link-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-union-rule a jj:Definition ;
+    jj:term "union rule" ;
+    jj:text "Combine all pairs of a definition and an attachment linked by either jj:attachedTo or jj:definition. Keep an identical pair once, including when linked both ways. Different targets retain all pairs. Each matching definition is carried once in a request." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-union-rule-adr, a:consumer-attachments-union-rule-req .
+a:consumer-attachments-union-rule-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-union-rule-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-closed-files a jj:Definition ;
+    jj:term "AllSubjectsShaped" ;
+    jj:text "The existing per-file rule that every subject in a definitions file has a local jj:Definition or jj:Attachment type. Required properties and allowed classes are checked locally as before; files are not merged to satisfy those checks." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-closed-files-adr, a:consumer-attachments-closed-files-req .
+a:consumer-attachments-closed-files-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-closed-files-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-doctor a jj:Definition ;
+    jj:term "Doctor" ;
+    jj:text "The judge-jev doctor command, which validates trees and definitions without calling Jev. Errors cause exit 2; warnings alone do not." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-doctor-adr, a:consumer-attachments-doctor-req .
+a:consumer-attachments-doctor-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-doctor-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-unused-warning a jj:Definition ;
+    jj:term "DEFINITION.UNATTACHED" ;
+    jj:text "The existing doctor warning for a definition with no attachments. For this proposal, attachment presence is determined after combining links from every loaded definitions file." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-unused-warning-adr, a:consumer-attachments-unused-warning-req .
+a:consumer-attachments-unused-warning-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-unused-warning-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-missing-error a jj:Definition ;
+    jj:term "DEFINITIONS.NOT_FOUND" ;
+    jj:text "The typed error for a referenced definition IRI absent from the loaded definitions files. It names the consumer file, attachment and missing IRI and advises loading the provider file or correcting the IRI." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-missing-error-adr, a:consumer-attachments-missing-error-req .
+a:consumer-attachments-missing-error-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-missing-error-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
+
+d:consumer-attachments-invalid-error a jj:Definition ;
+    jj:term "DEFINITIONS.INVALID" ;
+    jj:text "The existing typed error for invalid definitions data. Under this proposal it also rejects an attachment IRI declared in two loaded files, even with identical properties; the error identifies the attachment IRI and both files." ;
+    jj:source "docs/adr/ADR-JEV-0012.md" ;
+    jj:attachedTo a:consumer-attachments-invalid-error-adr, a:consumer-attachments-invalid-error-req .
+a:consumer-attachments-invalid-error-adr a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#ADR-JEV-0012> .
+a:consumer-attachments-invalid-error-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0224> .
