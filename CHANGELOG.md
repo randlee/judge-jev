@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.2 — 2026-12-01
+
+- Allow consumer-side definition attachments with `jj:definition`, resolved by exact IRI across all loaded files without provider reverse links. Combine both link directions once; refuse dangling targets and attachment IRI collisions before model requests. Keep per-file closed-shape validation and resolve doctor attachments before unused-definition warnings. Document consumer-owned prefixes and cover the hexide-bd index/provider-file dry run with deterministic offline fixtures.
+- Compatibility: two files reusing an attachment IRI (for example `a:a0`) previously loaded; they now fail with `DEFINITIONS.INVALID` naming both files, even when their properties agree. Use a separate consumer-owned attachment prefix in each repository.
+
 ## 0.11.1 — 2026-12-01
 
 - Merge main (0.11.0, #171) into develop so develop carries the 0.10.1/0.10.2 crosscheck work and the #170 term-gate skill changes together; no behaviour change.
