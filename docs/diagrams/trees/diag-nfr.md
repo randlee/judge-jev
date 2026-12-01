@@ -15,6 +15,7 @@ flowchart TD
         wave_1_d_check_method["<b>d_check_method</b> (diagnostic)<br/>· unit test<br/>· CLI run<br/>· inspection or grep<br/>· needs a measure<br/>· none"]
         wave_1_d_term_where["<b>d_term_where</b> (diagnostic)<br/>· none<br/>· actor<br/>· artifact<br/>· reference<br/>· condition<br/>· qualifier<br/>· acronym"]
         wave_1_d_term_fix["<b>d_term_fix</b> (diagnostic)<br/>· nothing<br/>· define in record<br/>· replace reference<br/>· plain words<br/>· name the owner"]
+        wave_1_d_term_why["<b>d_term_why</b> (diagnostic)<br/>· sure yes<br/>· definition missing<br/>· definition elsewhere<br/>· definition unclear<br/>· term differs<br/>· acronym<br/>· sure no"]
         wave_1_d_check_why["<b>d_check_why</b> (diagnostic)<br/>· nothing<br/>· observable<br/>· location<br/>· trigger<br/>· number<br/>· test kind"]
         wave_1_d_obligations_why["<b>d_obligations_why</b> (diagnostic)<br/>· single<br/>· ordering<br/>· condition<br/>· list<br/>· default<br/>· purpose"]
         wave_1_d_ambiguous["<b>d_ambiguous</b> (diagnostic)<br/>· no<br/>· quantifier<br/>· reference<br/>· time<br/>· negation<br/>· noun"]
@@ -34,6 +35,7 @@ flowchart TD
     class wave_1_d_check_method diag
     class wave_1_d_term_where diag
     class wave_1_d_term_fix diag
+    class wave_1_d_term_why diag
     class wave_1_d_check_why diag
     class wave_1_d_obligations_why diag
     class wave_1_d_ambiguous diag
@@ -56,5 +58,5 @@ Rules are tried in order; the first that matches decides. In a per-statement wav
 statement matches it.
 
 - Gate questions: `obligations`, `term`, `checkable`, `joined_by`.
-- Diagnostic questions: `d_term_kind`, `d_check_method`, `d_term_where`, `d_term_fix`, `d_check_why`, `d_obligations_why`, `d_ambiguous`, `d_check_kind`. They explain a weak answer and never gate.
+- Diagnostic questions: `d_term_kind`, `d_check_method`, `d_term_where`, `d_term_fix`, `d_term_why`, `d_check_why`, `d_obligations_why`, `d_ambiguous`, `d_check_kind`. They explain a weak answer and never gate.
 - The pass gate over three runs is in [../gate.md](../gate.md).
