@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.4 — 2026-12-01
+
+- Revert #152 (quality panels). It merged after failing QA: no approved REQ or ADR covers the panels or the `--changes` input format, and it had no version bump. It can return once those records are approved.
+
 ## 0.11.3 — 2026-12-01
 
 - Installation and troubleshooting: the keyring account comes from `USER` (or `USERNAME` on Windows). Environments without either variable (launchd agents, cron jobs, `env -i`, some containers) skip the platform credential store without an error; set `USER` there or use `.env` or `TYPESAFE_API_KEY`. Docs only.
