@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "pyyaml>=5.1",
-#   "sc-compose>=1.7.0,<2",
+#   "sc-compose>=1.9.0,<2",
 # ]
 # ///
 """Install judge-jev (the judge-jev skill) into a folder.
@@ -174,7 +174,7 @@ REGISTRY = "registry.yaml"   # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 7, 0)
 SC_COMPOSE_CEILING_MAJOR = 2
-SC_COMPOSE_SPEC = "sc-compose>=1.7.0,<2"
+SC_COMPOSE_SPEC = "sc-compose>=1.9.0,<2"
 IGNORED = frozenset({"__pycache__", ".DS_Store"})
 ERROR_EXIT = 2
 
