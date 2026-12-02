@@ -40,7 +40,7 @@ class ReqAuthorTest(unittest.TestCase):
             nodes = json.loads(
                 (QUESTIONS / f"quality-{kind}.json").read_text(encoding="utf-8")
             )["nodes"]
-            for qid in ("obligations", "term", "checkable"):
+            for qid in ("obligations", "checkable"):
                 text = nodes["wave-1"]["questions"][qid]["instructions"].split(
                     "use `record` as context. "
                 )[1]

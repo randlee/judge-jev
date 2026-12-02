@@ -103,9 +103,7 @@ class StrategyTableTests(unittest.TestCase):
             for node in load(f"diag-{kind}.json")["nodes"].values():
                 ids.update(node.get("questions", {}))
         text = FIX_STRATEGY.read_text(encoding="utf-8")
-        table = text[
-            text.index("| Strategy |") : text.index("Fix `term` answers first")
-        ]
+        table = text[text.index("| Strategy |") : text.index("Fix terms first")]
         for name in set(re.findall(r"`(d_[a-z_]+)`", table)):
             self.assertIn(name, ids)
 

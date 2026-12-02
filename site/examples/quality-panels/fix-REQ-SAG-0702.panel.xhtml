@@ -1,0 +1,46 @@
+<section class="jj-panel jj-change" id="fix-REQ-SAG-0702" data-record="REQ-SAG-0702">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">REQ-SAG-0702 · requirement · sc-agent plan/phase-j · 3ea97a7 to 4c10054f</p>
+    <h2>REQ-SAG-0702: two edits, each for one named fault</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Not passing · two statements under 0.60</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Passing · lowest 0.70</span></p>
+    <p class="jj-lede">12 of the 14 statements were not touched.</p>
+  </header>
+  <div class="jj-edit" data-where="Statement 8" data-question="term">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 8</span> · check term · Is every term defined?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered yes, but with a score of 0.54. The gate needs 0.60.</p>
+        <p>Asked which term was unclear, Jev pointed at <span class="jj-red">the provider&#x27;s error</span> (40%).</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">When a provider rejects a request as too large for the model&#x27;s context, the call MUST return the provider&#x27;s error.</p>
+        <p class="jj-eyebrow">Added to Definitions</p>
+        <p class="jj-text"><ins>The provider&#x27;s error is the error value decision.api_status whose message is the provider&#x27;s reply text.</ins></p>
+        <p class="jj-small">The statement itself did not change. The definition comes from the code (lib.rs 1110 to 1118).</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.54</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.74</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-edit" data-where="Statement 9" data-question="obligations">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 9</span> · check obligations · Does it ask for one thing?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered 1, but with a score of 0.57. It half-read two duties: resend, and stop at five.</p>
+        <p>Asked which part was a second obligation, Jev pointed at <span class="jj-red">until it has made 5 sends in all</span> (48%).</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">When a send exceeds the send timeout<ins> and fewer than 5 sends of that request have been made</ins>, the Run MUST resend it<del> until it has made 5 sends in all, the first included</del>.</p>
+        <p class="jj-small">The limit moved into the condition, so one duty is left.</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.57</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.79</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: not recorded.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">scores are the middle of three runs · tree quality-req 0.8.0 · model jev-1.14.0 · commits bba6914d and 4c10054f</p>
+  </div>
+</section>

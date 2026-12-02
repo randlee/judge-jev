@@ -1,0 +1,28 @@
+<section class="jj-panel jj-change" id="fix-NFR-SAG-0004" data-record="NFR-SAG-0004">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">NFR-SAG-0004 · non-functional requirement · sc-agent plan/phase-j · 1a9af55a to 2712a7fb</p>
+    <h2>NFR-SAG-0004: one phrase read as two duties</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Not passing · one statement under 0.60</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Passing · lowest 0.74</span></p>
+    <p class="jj-lede">One statement changed by three words. The other four statements were not touched.</p>
+  </header>
+  <div class="jj-edit" data-where="Statement 1" data-question="obligations">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 1</span> · check obligations · Does it ask for one thing?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered 1, but with a score of 0.52. Its second choice was 2 obligations, at 31%.</p>
+        <p>Jev was not asked which part. The author read the second duty in <span class="jj-red">exactly one owner</span>.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">Every shared fact MUST have <del>exactly one</del><ins>a single</ins> owner.</p>
+        <p class="jj-small">&quot;Exactly one&quot; can be read as two rules: it has an owner, and it has no second owner. &quot;A single owner&quot; states the same rule as one.</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.52</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.74</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: not recorded.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">before: three runs at 1a9af55a (0.52, 0.44, 0.59), judge-jev docs/evidence/issue-137-gate-fix · after: commit 2712a7fb, which reports one figure · model jev-1.14.0</p>
+  </div>
+</section>

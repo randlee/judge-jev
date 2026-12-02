@@ -34,6 +34,7 @@ def write(path, value):
 
 def module(name, path):
     spec = importlib.util.spec_from_file_location(name, path)
+    assert spec is not None and spec.loader is not None, path
     loaded = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(loaded)
     return loaded
@@ -99,7 +100,7 @@ def example_tree(kind, item, bar):
     ids = (
         ("context", "alternatives", "consequences")
         if kind == "adr"
-        else ("obligations", "term", "checkable")
+        else ("obligations", "checkable")
     )
     questions = {qid: wave["questions"][qid] for qid in ids}
     policy = [

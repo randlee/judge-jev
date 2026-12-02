@@ -1044,23 +1044,13 @@ class PerStatement(QualityCase):
                 ["wave-1", "wave-2"],
                 [("wave-1", [1]), ("wave-2", [1])],
             ),
-            # old term vague qualifier -> no, project term defined in a linked record -> yes
+            # term is not gated (REQ-JEV-0226): a d_term_kind diagnostic naming a weak term never fails a statement
             (
-                {"term": "no", "d_term_kind": "vague qualifier"},
-                {
-                    "term": "yes",
-                    "d_term_kind": "project term defined in a linked record",
-                },
-                "no",
-                ["wave-1", "no"],
-                [("wave-1", [1])],
-            ),
-            (
-                {},
-                {"term": "no", "d_term_kind": "undefined acronym"},
-                "no",
-                ["wave-1", "no"],
-                [("wave-1", [3])],
+                {"d_term_kind": "vague qualifier"},
+                {"d_term_kind": "undefined acronym"},
+                "yes",
+                ["wave-1", "yes"],
+                [("wave-1", [1, 3])],
             ),
             # old check none / needs a measure -> checkable no / needs a measure
             (
@@ -1206,7 +1196,8 @@ class ShippedTrees(unittest.TestCase):
                 ("wave-1 wording approved by Rand Lee, 2026-11-08", ["wave-1"])
                 if kind == "adr"
                 else (
-                    "gate questions checkable, term (yes/no) and joined_by as a second step: wording set by Rand Lee in issue #137, 2026-11-25",
+                    "gate questions obligations and checkable, then joined_by as a second step: wording set by Rand Lee in issue #137, 2026-11-25; "
+                    "term removed from the gate by Rand Lee in issue #170, 2026-12-02 (REQ-JEV-0226)",
                     ["wave-1", "wave-2", "yes", "no"],
                 )
             )
@@ -1221,7 +1212,6 @@ class ShippedTrees(unittest.TestCase):
     ):
         wave_1 = {
             "obligations": ["1", "2", "3", "4+"],
-            "term": ["yes", "no"],
             "checkable": ["yes", "needs a measure", "no"],
             "d_term_kind": [
                 "none",
@@ -1274,7 +1264,6 @@ class ShippedTrees(unittest.TestCase):
             self.assertEqual(
                 tree_node(f"quality-{kind}.json")["next"],
                 [
-                    {"when": {"term": "no"}, "goto": "no"},
                     {"when": {"checkable": ["needs a measure", "no"]}, "goto": "no"},
                     {"when": {"obligations": ["2", "3", "4+"]}, "goto": "wave-2"},
                     {"goto": "yes"},

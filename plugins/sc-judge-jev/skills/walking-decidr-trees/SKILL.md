@@ -2,7 +2,7 @@
 name: walking-decidr-trees
 description: Walk a question tree with decidr and jq, sending one wave of questions per stage. Use when building a staged decision pipeline, routing uncertain gate answers to a which-part question, or comparing Jev and Haiku on the same request.
 metadata:
-  version: "0.11.5"
+  version: "0.11.7"
 ---
 
 # Walking decidr question trees
@@ -44,6 +44,7 @@ The item file contains `id`, `title` and `text`. For REQ/NFR, `text` is JSON
 with `statement:{index,text}` and the whole `record` as context. The default
 first wave asks `obligations`, `term` and `checkable` together. Accepted choices
 are `1`, `yes`, `yes`, each with confidence at least the supplied bar.
+This is a frozen REQ-SAG-0104 demo tree, not the shipped quality gate, which no longer gates on `term` (REQ-JEV-0226).
 
 | Stage outcome | Action |
 |---|---|

@@ -169,8 +169,7 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
             key: {"type": "choice", "choice": choice, "confidence": confidence}
             for key, choice, confidence in (
                 ("obligations", "1", 0.9),
-                ("term", "yes", 0.7),
-                ("checkable", "yes", 0.9),
+                ("checkable", "yes", 0.7),
             )
         }
         self.env["STUB_GATES"] = json.dumps({"ok": True, "value": {"answers": gates}})

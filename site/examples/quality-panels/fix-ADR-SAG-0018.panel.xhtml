@@ -1,0 +1,42 @@
+<section class="jj-panel jj-change" id="fix-ADR-SAG-0018" data-record="ADR-SAG-0018">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">ADR-SAG-0018 · architecture decision · sc-agent · develop to 0d63bd2b (PR #430)</p>
+    <h2>ADR-SAG-0018: the decision was sound, the record left two things out</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Verdict no on 3 of 3 runs · lowest 0.43</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Verdict yes on 3 of 3 runs · lowest 0.83</span></p>
+    <p class="jj-lede">Two additions. The decision itself did not change.</p>
+  </header>
+  <div class="jj-edit" data-where="Context" data-question="context">
+    <p class="jj-eyebrow"><span class="jj-mono">Context</span> · check context · Does the context name the problem?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered &quot;background only&quot;: the context gave background but named no problem. That answer alone gives verdict no.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-eyebrow">Added to Context</p>
+        <p class="jj-text"><ins>The problem is keeping the rendered release files consistent with that input and the pinned kit.</ins></p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before background only</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after problem and forces · 0.80</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-edit" data-where="Alternatives Considered" data-question="alternatives">
+    <p class="jj-eyebrow"><span class="jj-mono">Alternatives Considered</span> · check alternatives · Are the alternatives named, with why each lost?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered &quot;none&quot;: the record named no alternative. That answer alone gives verdict no.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-eyebrow">Added to a new section, Alternatives Considered</p>
+        <p class="jj-text"><ins>Alternative 1: Ad-hoc workflow edits. Description: Edit release workflows directly rather than use sc-publish. Why Rejected: The pinned kit owns the rendered release files; direct edits can drift from its consumer input.</ins></p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before none</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after named with reasons rejected</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">before and after: three runs each, reported by ai-lead 2026-11-25 · later single runs scored context 0.80 · the answer for alternatives after the edit was not captured · model jev-1.14.0</p>
+  </div>
+</section>

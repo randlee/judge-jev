@@ -264,7 +264,7 @@ class ReqRun(RunCase):
         answers = {
             "*": tree_answers("quality-req.json"),
             "REQ-T-0001.s3/wave-1": tree_answers(
-                "quality-req.json", term="no", d_term_kind="vague qualifier"
+                "quality-req.json", checkable="no", d_term_kind="vague qualifier"
             ),
         }
         run_iri, store, result = self.check_projection(
@@ -290,7 +290,7 @@ class ReqRun(RunCase):
             ),
         )
         self.assertEqual(len(wave_runs), 2)  # the SHOULD statement is not judged
-        # a rule fires only on the statements it matched: rule 1 (term no) matched the vague statement; the other matched nothing in the first-match rule
+        # a rule fires only on the statements it matched: rule 1 (checkable no) matched the uncheckable statement; the other matched nothing in the first-match rule
         fired = {
             next(
                 q.object.value
@@ -312,7 +312,7 @@ class ReqRun(RunCase):
             (
                 "no",
                 "urn:judge-jev:tree:quality-req:wave-1:rule-1",
-                "urn:judge-jev:question:req.term",
+                "urn:judge-jev:question:req.checkable",
                 "no",
             ),
             {r[:4] for r in rows},
@@ -327,8 +327,8 @@ class ReqRun(RunCase):
             {r[:4] for r in rows},
         )
         self.assertEqual(
-            len(rows), 5
-        )  # wave-1's five questions, answered for the one statement that fired
+            len(rows), 4
+        )  # wave-1's four questions, answered for the one statement that fired
 
     def test_a_passing_per_statement_run_fires_the_default_rule_for_every_statement(
         self,
@@ -339,11 +339,9 @@ class ReqRun(RunCase):
         self.assertEqual(result["verdict"], "yes")
         rows = self.trace(store, run_iri, "REQ-T-0001")
         self.assertEqual(
-            {r[1] for r in rows}, {"urn:judge-jev:tree:quality-req:wave-1:rule-4"}
+            {r[1] for r in rows}, {"urn:judge-jev:tree:quality-req:wave-1:rule-3"}
         )  # the default `goto yes` rule
-        self.assertEqual(
-            len(rows), 10
-        )  # wave-1's five answers for each of two statements
+        self.assertEqual(len(rows), 8)  # wave-1 four answers for each of two statements
 
 
 def loaded(text, directory):
