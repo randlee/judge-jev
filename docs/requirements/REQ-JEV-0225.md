@@ -1,16 +1,16 @@
 # Requirement: Render quality panels from trees and record changes
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-01  
-**Last Updated:** 2026-12-01  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 
 ---
 
 ## REQ-JEV-0225: Render quality panels from trees and record changes
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Requirement Statement
 
