@@ -1,0 +1,45 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:> .
+@prefix a: <urn:judge-jev:attachment:> .
+
+d:gate-drop-term-gate-trees a jj:Definition ;
+    jj:term "shipped REQ and NFR gate trees" ;
+    jj:text "The question trees judge-jev installs for the quality command on REQ and NFR records: quality-req.json and quality-nfr.json, with their Turtle forms quality-req.ttl and quality-nfr.ttl. Each asks questions of every MUST and MUST NOT statement and its path rules decide the verdict." ;
+    jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions/quality-req.json" ;
+    jj:attachedTo a:gate-drop-term-gate-trees-req .
+a:gate-drop-term-gate-trees-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:gate-drop-term-gate a jj:Definition ;
+    jj:term "gate" ;
+    jj:text "To gate a statement on a question is to let that question's answer decide the statement's verdict: a path rule reads its choice, or its confidence counts against the 0.6 threshold. A diagnostic question is asked but gates nothing." ;
+    jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_gate.py.j2" ;
+    jj:attachedTo a:gate-drop-term-gate-req .
+a:gate-drop-term-gate-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:gate-drop-term-obligations a jj:Definition ;
+    jj:term "obligations" ;
+    jj:text "The gate question asking how many independent obligations a statement imposes: 1, 2, 3 or 4+." ;
+    jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions/quality-req.json" ;
+    jj:attachedTo a:gate-drop-term-obligations-req .
+a:gate-drop-term-obligations-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:gate-drop-term-checkable a jj:Definition ;
+    jj:term "checkable" ;
+    jj:text "The gate question asking whether a tester can decide that a statement holds: yes, needs a measure, or no." ;
+    jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions/quality-req.json" ;
+    jj:attachedTo a:gate-drop-term-checkable-req .
+a:gate-drop-term-checkable-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:gate-drop-term-joined-by a jj:Definition ;
+    jj:term "joined_by" ;
+    jj:text "The second-wave gate question, asked only of a statement with 2 or more obligations, naming what joins them: none, and-list, condition+obligation, alternatives or obligation+rationale." ;
+    jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions/quality-req.json" ;
+    jj:attachedTo a:gate-drop-term-joined-by-req .
+a:gate-drop-term-joined-by-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:gate-drop-term-term a jj:Definition ;
+    jj:term "term" ;
+    jj:text "The former yes/no gate question asking whether every term in a statement is common usage, defined in the record, or defined in a linked record." ;
+    jj:source "https://github.com/randlee/judge-jev/issues/170" ;
+    jj:attachedTo a:gate-drop-term-term-req .
+a:gate-drop-term-term-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .

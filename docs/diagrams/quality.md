@@ -53,3 +53,12 @@ Why: a question with two acceptable answers lets Jev split its confidence
 between them (unit test 0.53, inspection 0.42), so the top answer fell under
 0.6 although Jev was sure the statement could be checked. A yes/no gate
 question has one acceptable answer. The ADR tree did not change.
+
+## What 0.11.7 changed (#170)
+
+Wave 1 no longer asks `term`; it gates on `obligations` and `checkable`, then
+`joined_by` in wave 2 (REQ-JEV-0226). Jev answered `term` near 0.63 P(yes)
+for a statement with project terms whatever the author supplied, so a
+well-defined record could not pass it reliably. `d_term_kind` stays as a
+diagnostic, and `diag-req.json` / `diag-nfr.json` keep `d_term_why` and the
+other `d_term_*` questions.
