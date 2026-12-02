@@ -18,7 +18,7 @@ import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'scripts'))
-import render_quality_panels as panels
+import render_quality_panels as panels  # pyright: ignore[reportMissingImports]  (scripts/ is put on sys.path above)
 
 REQUIRE = os.environ.get('JUDGE_JEV_REQUIRE_SC_COMPOSE') == '1'
 
@@ -125,7 +125,7 @@ class QualityPanels(unittest.TestCase):
     def test_page_holds_every_panel_and_names_each_fixed_record(self):
         page = ET.parse(self.page).getroot()
         ids = {s.get('id') for s in page.iter('{http://www.w3.org/1999/xhtml}section')}
-        self.assertEqual(ids, {'tree-req', 'tree-nfr', 'tree-adr', 'fix-req', 'fix-nfr', 'fix-adr'})
+        self.assertEqual(ids, {'tree-req', 'tree-nfr', 'tree-adr', 'fix-REQ-SAG-0702', 'fix-NFR-SAG-0004', 'fix-ADR-SAG-0018'})
 
     def test_committed_panels_match_fresh_render(self):
         committed = ROOT / 'site/examples/quality-panels'
@@ -136,6 +136,16 @@ class QualityPanels(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual((committed / name).read_bytes(), (self.out / name).read_bytes(),
                                  'refresh with: python scripts/render_quality_panels.py site/examples/quality-panels')
+
+    def test_main_default_and_empty_changes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            default, empty = Path(tmp) / 'default', Path(tmp) / 'empty'
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(panels.main([str(default)]), 0)
+                self.assertEqual(panels.main([str(empty), '--changes']), 0)
+            self.assertEqual(sorted(p.name for p in default.iterdir()), sorted(p.name for p in self.out.iterdir()))
+            self.assertEqual(sorted(p.name for p in empty.iterdir()),
+                             ['index.html', 'tree-adr.panel.xhtml', 'tree-nfr.panel.xhtml', 'tree-req.panel.xhtml'])
 
 
 class ChangesInput(unittest.TestCase):
@@ -189,6 +199,43 @@ class ChangesInput(unittest.TestCase):
                 good = json.loads(json.dumps(self.good))
                 spoil(good)
                 self.refused(good, 'INPUT.MALFORMED', field)
+
+    def test_unsafe_record_id(self):
+        for rid in ('../escape', 'a/b', '', 'x y'):
+            with self.subTest(rid):
+                self.good['record']['id'] = rid
+                self.refused(self.good, 'INPUT.MALFORMED', 'record.id')
+
+    def test_same_record_in_two_files(self):
+        first = self.d / 'first.json'
+        first.write_text(json.dumps(self.good), encoding='utf-8')
+        self.good['record']['title'] = 'another'                 # same kind and id, different file
+        bad = self.d / 'bad.json'
+        bad.write_text(json.dumps(self.good), encoding='utf-8')
+        out, stdout = self.d / 'out', io.StringIO()
+        with redirect_stdout(stdout):
+            got = panels.main([str(out), '--changes', str(first), str(bad)])
+        error = json.loads(stdout.getvalue())['error']
+        self.assertEqual((got, error['code']), (2, 'INPUT.MALFORMED'))
+        self.assertIn('record.id', error['message'])
+        self.assertIn(str(bad), error['message'])
+        self.assertFalse(out.exists())
+
+    def test_two_records_of_one_kind_get_their_own_panels(self):
+        if not panels.sc_compose_available():
+            self.skipTest('sc-compose is not installed')
+        files = []
+        for rid in ('REQ-T-0001', 'REQ-T-0002'):
+            self.good['record']['id'] = rid
+            f = self.d / f'{rid}.json'
+            f.write_text(json.dumps(self.good), encoding='utf-8')
+            files.append(str(f))
+        out = self.d / 'out'
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(panels.main([str(out), '--changes', *files]), 0)
+        page = ET.parse(out / 'index.html').getroot()
+        ids = {s.get('id') for s in page.iter('{http://www.w3.org/1999/xhtml}section')}
+        self.assertTrue({'fix-REQ-T-0001', 'fix-REQ-T-0002'} <= ids, ids)
 
     def test_optional_fields_default_and_extras_are_ignored(self):
         edit = {k: '' for k in panels.EDIT_FIELDS}

@@ -9,7 +9,7 @@ Tree panels need no input: they are drawn from the shipped tree files. A change 
 file; templates/quality-panels/examples/ holds three, and README.md beside the templates gives the fields.
 Nothing here calls a model.
 """
-import argparse, json, shutil, subprocess, sys, tempfile
+import argparse, json, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -22,6 +22,7 @@ QUESTIONS = ROOT / "plugins/sc-judge-jev/install/templates/skills/judge-jev/asse
 KINDS = ("req", "nfr", "adr")
 EXAMPLES = tuple(TEMPLATES / "examples" / f"{name}.json" for name in ("REQ-SAG-0702", "NFR-SAG-0004", "ADR-SAG-0018"))
 
+RECORD_ID = re.compile(r"[A-Za-z0-9._-]+")   # names fix-<id>.panel.xhtml, so it cannot leave <out-dir>
 RECORD_FIELDS = ("id", "kind", "kind_label", "title", "repo", "from", "to", "evidence")
 RESULT_FIELDS = ("before", "after", "summary")
 EDIT_FIELDS = ("where", "check_id", "check_label", "fault", "before", "after", "meaning")
@@ -89,6 +90,8 @@ def load_changes(source: Path) -> dict:
             raise _malformed(source, name, "required field is missing")
     record = _object(source, data["record"], "record")
     _strings(source, record, "record", RECORD_FIELDS)
+    if not RECORD_ID.fullmatch(record["id"]):
+        raise _malformed(source, "record.id", f"must match {RECORD_ID.pattern}, not {record['id']!r}")
     if record["kind"] not in KINDS:
         raise _malformed(source, "record.kind", f"must be one of {', '.join(KINDS)}, not {record['kind']!r}")
     _strings(source, _object(source, data["result"], "result"), "result", RESULT_FIELDS)
@@ -129,7 +132,7 @@ def render(template: str, variables: dict, output: Path) -> str:
             var_file = Path(scratch) / "vars.json"
             var_file.write_text(json.dumps(variables, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
             done = subprocess.run(["sc-compose", "render", "--file", str(source), "--var-file", str(var_file), "--output", str(output)],
-                                  capture_output=True, text=True, cwd=ROOT)
+                                  capture_output=True, text=True, cwd=ROOT, stdin=subprocess.DEVNULL, timeout=120)
         if done.returncode:
             raise ValueError("sc-compose render failed: " + done.stdout + done.stderr)
     else:
@@ -155,6 +158,12 @@ def change_panel(variables: dict, out: Path) -> Path:
 
 def page(out: Path, changes: list) -> Path:
     loaded = [load_changes(Path(source)) for source in changes]   # every file is checked before anything renders
+    first = {}
+    for source, variables in zip(changes, loaded):
+        rid = variables["record"]["id"]
+        if rid in first:
+            raise _malformed(Path(source), "record.id", f"{rid!r} is also the record in {first[rid]}; each record needs its own file")
+        first[rid] = source
     out.mkdir(parents=True, exist_ok=True)
     trees, fixes = [], []
     for kind in KINDS:
@@ -163,7 +172,7 @@ def page(out: Path, changes: list) -> Path:
     for variables in loaded:
         made = change_panel(variables, out)
         record = variables["record"]
-        fixes.append({"anchor": f"fix-{record['kind']}", "nav": f"{record['id']} fixed", "html": made.read_text(encoding="utf-8")})
+        fixes.append({"anchor": f"fix-{record['id']}", "nav": f"{record['id']} fixed", "html": made.read_text(encoding="utf-8")})
     groups = [{"title": "What is asked", "panels": trees}]
     if fixes:
         groups.append({"title": "Records that were fixed", "panels": fixes})
@@ -178,7 +187,7 @@ def page(out: Path, changes: list) -> Path:
 
 
 def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("out", type=Path)
     parser.add_argument("--changes", type=Path, nargs="*", default=list(EXAMPLES))
     args = parser.parse_args(argv)

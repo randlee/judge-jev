@@ -1,6 +1,6 @@
 # Quality panels
 
-sc-compose templates that draw judge-jev quality results as XHTML panels. Nothing here calls a model.
+sc-compose templates that draw judge-jev quality results as XHTML panels. Nothing here calls a model. This is maintainer tooling in the repository; it is not installed.
 
 ```bash
 python scripts/render_quality_panels.py <out-dir>                      # three tree panels, the three example fixes, index.html
@@ -21,7 +21,8 @@ and when a rendered panel and its tree file disagree.
 
 `examples/` holds three, built by hand from real sc-agent fixes. No command writes this file yet.
 They are the default `--changes`; `--changes` with no files draws only the tree panels and the page.
-`site/examples/quality-panels/` holds their committed render, and `test_committed_panels_match_fresh_render` fails
+`site/examples/quality-panels/` holds their committed render, byte-pinned to sc-compose 1.9.0 (the exact version CI
+installs), so raising that pin means re-rendering them; and `test_committed_panels_match_fresh_render` fails
 when it is stale: rerun `python scripts/render_quality_panels.py site/examples/quality-panels`.
 
 The file must be a UTF-8 JSON object with the fields below; optional fields (`bar`, `note`, `named*`, `segments`,

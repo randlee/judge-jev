@@ -5,6 +5,7 @@
 ## 0.11.6 — 2026-12-02
 
 - Quality panels return under REQ-JEV-0225 (from #152): `scripts/render_quality_panels.py` draws the three quality trees and record-change panels with sc-compose into one XHTML page, with no model call. A bad `--changes` file exits 2 with `INPUT.MISSING` or `INPUT.MALFORMED` naming the file and field, before anything renders. The render of the three sc-agent examples is committed in `site/examples/quality-panels/`; `test_committed_panels_match_fresh_render` fails when it is stale.
+- The quality panels are maintainer tooling, not installed. The committed panels are byte-pinned to sc-compose 1.9.0; raising that pin means re-rendering them.
 
 ## 0.11.5 — 2026-12-01
 
