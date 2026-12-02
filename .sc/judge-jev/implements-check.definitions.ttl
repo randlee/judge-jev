@@ -1,0 +1,66 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:implements-check/> .
+@prefix a: <urn:judge-jev:attachment:implements-check/> .
+
+d:t0 a jj:Definition ; jj:term "implements check" ;
+    jj:text "The proposed review-time judge-jev operation that follows record code pointers, extracts source with sitr and judges the code against record statements and ADR diagram edges. It runs during QA, phase-end review and final PR review, separately from documentation generation." ; jj:source "docs/requirements/REQ-JEV-0227.md" ;
+    jj:attachedTo a:r227, a:r228, a:r229, a:r230 .
+d:t1 a jj:Definition ; jj:term "code pointer" ;
+    jj:text "A repository-owned ji:CodePointer attachment in .sc/judge-jev/*.implements.ttl, binding one exact record IRI to a language, one or more source paths and a syntax query. Its fields and cardinalities are specified in REQ-JEV-0227." ; jj:source "docs/requirements/REQ-JEV-0227.md" ;
+    jj:attachedTo a:r227 .
+d:t2 a jj:Definition ; jj:term "selected record" ;
+    jj:text "A REQ, NFR or ADR explicitly included in one review invocation, identified by its imported record id and repository IRI." ; jj:source "docs/requirements/REQ-JEV-0227.md" ;
+    jj:attachedTo a:r227 .
+d:t3 a jj:Definition ; jj:term "selected code" ;
+    jj:text "The nonempty source captures returned by running a record code pointer through sitr on the reviewed revision, with source paths and spans. Captures are ordered by source path then source position." ; jj:source "docs/requirements/REQ-JEV-0227.md" ;
+    jj:attachedTo a:r227, a:r228, a:r229 .
+d:t4 a jj:Definition ; jj:term "sitr" ;
+    jj:text "The syntax-query library called as query(language, source, query), with source file contents as the second argument. The existing lazy adapter is decidr_client.extract." ; jj:source "docs/requirements/REQ-JEV-0227.md" ;
+    jj:attachedTo a:r227 .
+d:t5 a jj:Definition ; jj:term "meets question" ;
+    jj:text "The per-statement question \"Does this code meet this record statement?\", supplied with the full record, exact statement and selected code. Its only answer choices are yes and no, with confidence." ; jj:source "docs/requirements/REQ-JEV-0228.md" ;
+    jj:attachedTo a:r228 .
+d:t6 a jj:Definition ; jj:term "selected statement" ;
+    jj:text "One imported MUST or MUST NOT entry for a REQ or NFR; for an ADR, one nonempty paragraph or list item in Decision and its subsections, excluding headings and Mermaid blocks. Source order and location identify separate items." ; jj:source "docs/requirements/REQ-JEV-0228.md" ;
+    jj:attachedTo a:r228 .
+d:t7 a jj:Definition ; jj:term "diagram edge" ;
+    jj:text "One explicit A --> B or A -->|label| B connection on its own line in an ADR Mermaid flowchart block. Endpoints may include quoted square-bracket declarations. Record, block and edge ordinals distinguish occurrences, including duplicates." ; jj:source "docs/requirements/REQ-JEV-0229.md" ;
+    jj:attachedTo a:r229 .
+d:t8 a jj:Definition ; jj:term "implements question" ;
+    jj:text "The per-edge question \"Does this code implement this diagram edge?\", with the complete record and flowchart, exact edge and endpoint text, optional edge label and selected code. Answers use the same yes/no and confidence contract as the meets question." ; jj:source "docs/requirements/REQ-JEV-0229.md" ;
+    jj:attachedTo a:r229 .
+d:t9 a jj:Definition ; jj:term "diagram parser" ;
+    jj:text "The proposed reader of fenced mermaid flowchart blocks in an ADR, which accepts only the explicit syntax subset in REQ-JEV-0229 and reports unsupported forms with source lines." ; jj:source "docs/requirements/REQ-JEV-0229.md" ;
+    jj:attachedTo a:r229 .
+d:t10 a jj:Definition ; jj:term "judged item" ;
+    jj:text "One selected statement or one diagram edge, individually keyed by record and source location as specified in REQ-JEV-0228 and REQ-JEV-0229." ; jj:source "docs/requirements/REQ-JEV-0230.md" ;
+    jj:attachedTo a:r230 .
+d:t11 a jj:Definition ; jj:term "preflight" ;
+    jj:text "The complete validation of every selected record code pointer, source read, syntax query extraction and diagram parse before any model request in the invocation. Missing pointers are INPUT.MISSING, invalid inputs are INPUT.MALFORMED and zero captures are IMPLEMENTS.NO_MATCH." ; jj:source "docs/requirements/REQ-JEV-0230.md" ;
+    jj:attachedTo a:r230 .
+d:t12 a jj:Definition ; jj:term "implementation replay test" ;
+    jj:text "A deterministic offline test of the proposed implements check that uses fixed code and diagram fixtures with keyed, recorded typed answers in place of live Jev responses." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
+    jj:attachedTo a:r231 .
+d:t13 a jj:Definition ; jj:term "close-hook fixture set" ;
+    jj:text "The pinned ADR-ABD-0003 ten-edge diagram from atm-bd PR #39, representative REQ-ABD-0009 through REQ-ABD-0017 statement fixtures, fixed code, matching queries and three answer maps described in REQ-JEV-0231." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
+    jj:attachedTo a:r231 .
+d:t14 a jj:Definition ; jj:term "missing-edge fixture" ;
+    jj:text "A fixed code variant of the close-hook case without the closed->inbox transition, paired with three runs of no at 0.95 for that edge and yes at 0.95 for every other edge." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
+    jj:attachedTo a:r231 .
+d:t15 a jj:Definition ; jj:term "omitted edge" ;
+    jj:text "The closed->inbox transition removed from the missing-edge code fixture; it remains present in the input diagram and receives its own verdict." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
+    jj:attachedTo a:r231 .
+d:t16 a jj:Definition ; jj:term "item verdict" ;
+    jj:text "The typed yes or no answer for a separately identified statement or diagram edge, with finite confidence from zero to one." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
+    jj:attachedTo a:r231 .
+a:r227 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0227> .
+a:r228 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0228> .
+a:r229 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0229> .
+a:r230 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0230> .
+a:r231 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0231> .
+
+a:gate a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0230> ; jj:definition <urn:judge-jev:definition:gate-drop-term-gate> .
+a:jev228 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0228> ; jj:definition <urn:judge-jev:definition:crosscheck-report-term-4> .
+a:jev229 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0229> ; jj:definition <urn:judge-jev:definition:crosscheck-report-term-4> .
+
+d:median a jj:Definition ; jj:term "three-run median gate" ; jj:text "The quality gate aggregation policy applied to matching per-item yes/no judgments from exactly three runs, with default confidence threshold 0.6. Pass requires the quality policy to select a passing choice and median confidence at least the threshold; incomparable or missing items fail." ; jj:source "docs/requirements/REQ-JEV-0230.md" ; jj:attachedTo a:r230 .
