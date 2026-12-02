@@ -1,0 +1,87 @@
+<section class="jj-panel jj-tree" id="tree-req" data-tree="quality-req" data-sha256="df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">quality-req · tree for REQ records · version 1</p>
+    <h2>Every REQ MUST statement faces these checks, in this order.</h2>
+    <p class="jj-lede">The first check that fails ends it and the record's verdict is no. Left: the check and where each answer leads. Right: the exact words Jev is sent.</p>
+    <p class="jj-legend"><span class="jj-chip jj-ok">answer continues</span><span class="jj-chip jj-bad">answer stops: verdict no</span><span class="jj-chip jj-nx">answer asks another question</span><span class="jj-chip jj-dg">asked, never decides</span></p>
+  </header>
+  <p class="jj-eyebrow">Call 1 · one request per MUST / MUST NOT statement</p>
+  <div class="jj-check" data-node="wave-1" data-question="checkable">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">1 · checkable</p>
+      <h3>Can a tester check it?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="yes" data-leads="next check" data-rule="">yes → next check</span><span class="jj-chip jj-bad" data-choice="needs a measure" data-leads="verdict no" data-rule="wave-1.rule[1]">needs a measure → verdict no</span><span class="jj-chip jj-bad" data-choice="no" data-leads="verdict no" data-rule="wave-1.rule[1]">no → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Can a tester decide whether this statement holds?</p>
+      <p><b>yes</b> · Yes, by a test, a command run, or reading files.</p>
+      <p><b>needs a measure</b> · A check exists only once a measure is stated.</p>
+      <p><b>no</b> · Nothing could check it.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="obligations">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">2 · obligations</p>
+      <h3>Does it ask for one thing?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="1" data-leads="verdict yes" data-rule="">1 → verdict yes</span><span class="jj-chip jj-nx" data-choice="2" data-leads="call 2" data-rule="wave-1.rule[2]">2 → call 2</span><span class="jj-chip jj-nx" data-choice="3" data-leads="call 2" data-rule="wave-1.rule[2]">3 → call 2</span><span class="jj-chip jj-nx" data-choice="4+" data-leads="call 2" data-rule="wave-1.rule[2]">4+ → call 2</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">How many independent obligations does this statement impose?</p>
+      <p><b>1</b> · One obligation.</p>
+      <p><b>2</b> · Two independent obligations.</p>
+      <p><b>3</b> · Three independent obligations.</p>
+      <p><b>4+</b> · Four or more independent obligations.</p>
+    </div>
+  </div>
+  <div class="jj-check jj-dashed">
+    <div class="jj-q">
+      <p class="jj-eyebrow">Also asked in call 1</p>
+      <h3>2 questions that never decide</h3>
+      <p class="jj-chips"><span class="jj-chip jj-dg jj-mono">d_term_kind</span><span class="jj-chip jj-dg jj-mono">d_check_method</span></p>
+    </div>
+    <div class="jj-asked">
+      <p><b class="jj-mono">d_term_kind</b> · What kind of term in this statement is unclear?</p>
+      <p><b class="jj-mono">d_check_method</b> · What would check this statement?</p>
+      <p>Their answers appear in the run report and never change the verdict.</p>
+    </div>
+  </div>
+  <p class="jj-eyebrow">Call 2 · one request per MUST / MUST NOT statement · only after an answer of 2 / 3 / 4+</p>
+  <div class="jj-check" data-node="wave-2" data-question="joined_by">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">3 · joined_by</p>
+      <h3>What joins the obligations?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="none" data-leads="verdict yes" data-rule="">none → verdict yes</span><span class="jj-chip jj-bad" data-choice="and-list" data-leads="verdict no" data-rule="wave-2.rule[1]">and-list → verdict no</span><span class="jj-chip jj-ok" data-choice="condition+obligation" data-leads="verdict yes" data-rule="">condition+obligation → verdict yes</span><span class="jj-chip jj-bad" data-choice="alternatives" data-leads="verdict no" data-rule="wave-2.rule[1]">alternatives → verdict no</span><span class="jj-chip jj-bad" data-choice="obligation+rationale" data-leads="verdict no" data-rule="wave-2.rule[1]">obligation+rationale → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">What joins its obligations?</p>
+      <p><b>none</b> · One obligation; nothing is joined.</p>
+      <p><b>and-list</b> · A list of items joined by and or commas. Fix: split into one statement per item.</p>
+      <p><b>condition+obligation</b> · A condition (when, if, unless) plus one obligation. Acceptable: a condition is not a second obligation.</p>
+      <p><b>alternatives</b> · Alternatives joined by or. Fix: split, or state the choice.</p>
+      <p><b>obligation+rationale</b> · An obligation plus its reason or purpose. Fix: move the rationale to Rationale.</p>
+    </div>
+  </div>
+  <div class="jj-sub">
+    <h3>The same tree as every path a MUST statement can take</h3>
+    <p class="jj-lede">4 lines, read left to right. 2 end in yes. The first red answer ends a line.</p>
+  </div>
+  <div class="jj-scroll">
+    <div class="jj-paths" style="--cols: 3">
+      <div class="jj-path jj-eyebrow"><div>Path</div><div>1 · Can a tester check it?</div><div>2 · Does it ask for one thing?</div><div>3 · What joins the obligations?</div><div>Ends in</div></div>
+      <div class="jj-path" data-path="1" data-verdict="no"><div class="jj-mono jj-n">1</div><div class="jj-cell jj-bad" data-question="checkable" data-choices="needs a measure|no">needs a measure / no</div><div class="jj-cell jj-na" data-question="obligations" data-choices="">not used</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-bad">Verdict: no · checkable</div></div>
+      <div class="jj-path" data-path="2" data-verdict="no"><div class="jj-mono jj-n">2</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-bad" data-question="joined_by" data-choices="and-list|alternatives|obligation+rationale">and-list / alternatives / obligation+rationale</div><div class="jj-cell jj-bad">Verdict: no · joined_by</div></div>
+      <div class="jj-path" data-path="3" data-verdict="yes"><div class="jj-mono jj-n">3</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-ok" data-question="joined_by" data-choices="none|condition+obligation">none / condition+obligation</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+      <div class="jj-path" data-path="4" data-verdict="yes"><div class="jj-mono jj-n">4</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="obligations" data-choices="1">1</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+    </div>
+  </div>
+  <div class="jj-notes">
+    <p><b>Not used</b> means the question was asked in the same call, but an earlier red answer already ended the line.</p>
+    <p><b>Not asked</b> means no later call was made.</p>
+    <p><b>A record</b> gets verdict no when any one of its statements ends in no.</p>
+    <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
+  </div>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-req.json · sha256 df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694</p>
+</section>

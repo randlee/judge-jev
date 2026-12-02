@@ -31,6 +31,7 @@ or missing files and bad input (on stderr): a manifest that is not valid JSON,
 a file that cannot be read. A check script's job is to fail
 CI, so drift is nonzero; like every judge-jev CLI it never exits 1.
 """
+
 from __future__ import annotations
 
 import json
@@ -99,7 +100,9 @@ def _declared(path: pathlib.Path) -> list:
         return ["<invalid JSON>"]
     if not isinstance(data, dict):
         return []
-    values = [data.get("version")] + [p.get("version") for p in data.get("plugins", []) if isinstance(p, dict)]
+    values = [data.get("version")] + [
+        p.get("version") for p in data.get("plugins", []) if isinstance(p, dict)
+    ]
     return [v for v in values if isinstance(v, str) and SEMVER_RE.fullmatch(v)]
 
 
@@ -121,7 +124,9 @@ def version_declarations(root: pathlib.Path) -> list:
 def template_drift(root: pathlib.Path) -> list:
     """Install-time templates whose rendered frontmatter pins a literal version instead of {{ version }}."""
     drift = []
-    for template in sorted((root / "plugins" / "sc-judge-jev" / "install" / "templates").rglob("*.j2")):
+    for template in sorted(
+        (root / "plugins" / "sc-judge-jev" / "install" / "templates").rglob("*.j2")
+    ):
         text = template.read_text(encoding="utf-8")
         lines = text.split("\n", 2)
         if len(lines) < 2 or not lines[1].startswith("name: sc-judge-jev-"):
@@ -129,7 +134,9 @@ def template_drift(root: pathlib.Path) -> list:
         body = text.split("\n---\n", 1)[1] if "\n---\n" in text else ""
         inner = FRONT_RE.match(body)
         if inner and VER_RE.search(inner.group(1)):
-            drift.append(f"{template.relative_to(root).as_posix()}: rendered version must be {{{{ version }}}}, not a literal")
+            drift.append(
+                f"{template.relative_to(root).as_posix()}: rendered version must be {{{{ version }}}}, not a literal"
+            )
     return drift
 
 
@@ -139,7 +146,9 @@ INT_VERSION_RES = (
     re.compile(r"\bjj:version\s+([0-9]+)\b"),
 )
 LOCKED_INT_VERSION = "1"
-VENDORED_PREFIX = "raptor-"  # assets/templates/raptor-*.md.j2, copied verbatim from Raptor
+VENDORED_PREFIX = (
+    "raptor-"  # assets/templates/raptor-*.md.j2, copied verbatim from Raptor
+)
 
 
 def locked_drift(root: pathlib.Path, want: str) -> list:
@@ -151,7 +160,9 @@ def locked_drift(root: pathlib.Path, want: str) -> list:
         head = FRONT_RE.match(template.read_text(encoding="utf-8"))
         for v in VER_RE.findall(head.group(1)) if head else []:
             if v != want:
-                drift.append(f"{_rel(template)}: template version {v} != VERSION {want}")
+                drift.append(
+                    f"{_rel(template)}: template version {v} != VERSION {want}"
+                )
     for f in sorted(root.glob("plugins/**/*")):
         if not f.is_file() or f.suffix not in (".json", ".ttl", ".yaml", ".yml", ".j2"):
             continue
@@ -159,7 +170,9 @@ def locked_drift(root: pathlib.Path, want: str) -> list:
         for pattern in INT_VERSION_RES:
             for v in pattern.findall(text):
                 if v != LOCKED_INT_VERSION:
-                    drift.append(f"{_rel(f)}: integer version {v} != {LOCKED_INT_VERSION} (locked)")
+                    drift.append(
+                        f"{_rel(f)}: integer version {v} != {LOCKED_INT_VERSION} (locked)"
+                    )
     return drift
 
 
@@ -178,8 +191,14 @@ def ssot_drift(root: pathlib.Path, want: str) -> list:
     drift.extend(template_drift(root))
     drift.extend(locked_drift(root, want))
     changelog = root / "CHANGELOG.md"
-    if not changelog.exists() or not re.search(rf"^## (Unreleased\b|{re.escape(want)}\b)", changelog.read_text(encoding="utf-8"), re.M):
-        drift.append(f"CHANGELOG.md has neither a '## Unreleased' section nor a '## {want}' entry")
+    if not changelog.exists() or not re.search(
+        rf"^## (Unreleased\b|{re.escape(want)}\b)",
+        changelog.read_text(encoding="utf-8"),
+        re.M,
+    ):
+        drift.append(
+            f"CHANGELOG.md has neither a '## Unreleased' section nor a '## {want}' entry"
+        )
     return drift
 
 
@@ -188,7 +207,7 @@ def registry_source(harness: str, path: str):
     prefix = f".{harness}/"
     if not path.startswith(prefix):
         return None
-    rel = path[len(prefix):]
+    rel = path[len(prefix) :]
     if rel.startswith("agents/") and rel.count("/") == 1:
         return AGENT_DIRS[harness] / rel.split("/", 1)[1]
     if rel.startswith("skills/judge-jev/"):
@@ -206,11 +225,15 @@ def load_manifest(path: pathlib.Path) -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as exc:
-        raise CheckError(f"{_rel(path)} could not be read: {type(exc).__name__}: {exc}") from None
+        raise CheckError(
+            f"{_rel(path)} could not be read: {type(exc).__name__}: {exc}"
+        ) from None
     except json.JSONDecodeError as exc:
         raise CheckError(f"{_rel(path)} is not valid JSON: {exc}") from None
     if not isinstance(data, dict):
-        raise CheckError(f"{_rel(path)} must be a JSON object, got {type(data).__name__}")
+        raise CheckError(
+            f"{_rel(path)} must be a JSON object, got {type(data).__name__}"
+        )
     return data
 
 
@@ -221,23 +244,31 @@ def release_checks(want: str, drift: list) -> int:
     for harness, agent_dir in AGENT_DIRS.items():
         actual_agents = {f.stem for f in agent_dir.glob("*.md")}
         if actual_agents != expected_agents:
-            drift.append(f"{_rel(agent_dir)}: agent files {sorted(actual_agents)} != {sorted(expected_agents)}")
+            drift.append(
+                f"{_rel(agent_dir)}: agent files {sorted(actual_agents)} != {sorted(expected_agents)}"
+            )
         reg = HARNESS / harness / "registry.yaml"
         if not reg.exists():
             drift.append(f"{_rel(reg)}: missing")
             continue
         text = reg.read_text(encoding="utf-8")
         registered = set()
-        for m in re.finditer(r"^  ([a-z0-9-]+):\n    version:\s*([0-9.]+)\n    path:\s*(\S+)", text, re.M):
+        for m in re.finditer(
+            r"^  ([a-z0-9-]+):\n    version:\s*([0-9.]+)\n    path:\s*(\S+)", text, re.M
+        ):
             name, _, path = m.groups()
             if name != SKILL_NAME:
                 registered.add(name)
             source = registry_source(harness, path)
             if source is None or not source.exists():
-                drift.append(f"{_rel(reg)} {name}: path {path} is not an installed .{harness}/ path "
-                             "this plugin ships")
+                drift.append(
+                    f"{_rel(reg)} {name}: path {path} is not an installed .{harness}/ path "
+                    "this plugin ships"
+                )
         if registered != expected_agents:
-            drift.append(f"{_rel(reg)}: agents {sorted(registered)} != {sorted(expected_agents)}")
+            drift.append(
+                f"{_rel(reg)}: agents {sorted(registered)} != {sorted(expected_agents)}"
+            )
     plugin_manifests = [
         PLUGIN / "plugin.json",
         PLUGIN / ".claude-plugin" / "plugin.json",
@@ -254,12 +285,20 @@ def release_checks(want: str, drift: list) -> int:
     for manifest in plugin_manifests[1:]:
         data = load_manifest(manifest) if manifest.exists() else {}
         if "agents" in data:
-            drift.append(f"{_rel(manifest)}: must not register agents (they are installed per folder)")
+            drift.append(
+                f"{_rel(manifest)}: must not register agents (they are installed per folder)"
+            )
         if data and data.get("skills") != "./skills/":
             drift.append(f"{_rel(manifest)}: skills must be ./skills/")
-    exposed = sorted(p.name for p in (PLUGIN / "skills").iterdir() if p.is_dir()) if (PLUGIN / "skills").is_dir() else []
+    exposed = (
+        sorted(p.name for p in (PLUGIN / "skills").iterdir() if p.is_dir())
+        if (PLUGIN / "skills").is_dir()
+        else []
+    )
     if exposed != sorted(EXPOSED_SKILLS):
-        drift.append(f"plugins/sc-judge-jev/skills: exposes {exposed}; must be exactly {sorted(EXPOSED_SKILLS)}")
+        drift.append(
+            f"plugins/sc-judge-jev/skills: exposes {exposed}; must be exactly {sorted(EXPOSED_SKILLS)}"
+        )
     catalogs = [
         ROOT / ".claude-plugin" / "marketplace.json",
         ROOT / ".agents" / "plugins" / "marketplace.json",
@@ -271,7 +310,15 @@ def release_checks(want: str, drift: list) -> int:
             continue
         data = load_manifest(catalog)
         plugins = data.get("plugins", [])
-        entries = [p for p in plugins if isinstance(p, dict) and p.get("name") == "sc-judge-jev"] if isinstance(plugins, list) else []
+        entries = (
+            [
+                p
+                for p in plugins
+                if isinstance(p, dict) and p.get("name") == "sc-judge-jev"
+            ]
+            if isinstance(plugins, list)
+            else []
+        )
         if len(entries) != 1:
             drift.append(f"{_rel(catalog)}: expected one sc-judge-jev entry")
             continue
@@ -304,11 +351,15 @@ def main() -> int:
         print(f"check-version-sync: {exc}", file=sys.stderr)
         return 2
     if drift:
-        print(f"check-version-sync [{mode}]: {len(drift)} drift(s) from VERSION {want}:")
+        print(
+            f"check-version-sync [{mode}]: {len(drift)} drift(s) from VERSION {want}:"
+        )
         for d in drift:
             print(f"  {d}")
         return 2
-    print(f"check-version-sync [{mode}]: {checked} version declarations equal {want}, CHANGELOG section present")
+    print(
+        f"check-version-sync [{mode}]: {checked} version declarations equal {want}, CHANGELOG section present"
+    )
     return 0
 
 

@@ -1,4 +1,5 @@
 """Offline reporting: exact inputs, real strict renders, controlled failures and time."""
+
 import contextlib
 import copy
 import datetime as dt
@@ -21,23 +22,44 @@ import crosscheck_report as report
 import judge_jev_settings as settings
 import judge_jev_paths as paths
 
-A, B, D = 'REQ-T-0001', 'REQ-T-0002', 'ADR-T-0001'
+A, B, D = "REQ-T-0001", "REQ-T-0002", "ADR-T-0001"
 NOW = dt.datetime(2026, 11, 28, 20, 30, 40, tzinfo=dt.timezone.utc)
-HAS_YAML = importlib.util.find_spec('yaml') is not None
-HAS_COMPOSE_WHEEL = importlib.util.find_spec('sc_compose') is not None
+HAS_YAML = importlib.util.find_spec("yaml") is not None
+HAS_COMPOSE_WHEEL = importlib.util.find_spec("sc_compose") is not None
 
 TEXT = 'The CLI MUST preserve <details> & "quotes" and </pre><script id="injected">x</script>.'
-INDEX = {'metadata': {'repository': 'urn:raptor:repo:test', 'generated': '2026-11-28T20:00:00Z'},
-         'requirements': [{'id': rid, 'requirement_statement': {'text': 'Definitions: CLI is the command line.',
-                          'statements': [{'text': text}]}} for rid, text in ((A, TEXT), (B, 'The CLI MUST log requests.'))],
-         'decisions': [{'id': D, 'decision': {'text': 'Use SQLite.'}}]}
+INDEX = {
+    "metadata": {
+        "repository": "urn:raptor:repo:test",
+        "generated": "2026-11-28T20:00:00Z",
+    },
+    "requirements": [
+        {
+            "id": rid,
+            "requirement_statement": {
+                "text": "Definitions: CLI is the command line.",
+                "statements": [{"text": text}],
+            },
+        }
+        for rid, text in ((A, TEXT), (B, "The CLI MUST log requests."))
+    ],
+    "decisions": [{"id": D, "decision": {"text": "Use SQLite."}}],
+}
 
 
 def entry(a, b, overlap, restriction, index=1):
-    return {'item': a, 'partner': b, 'statement_index': index,
-            'statement': None if index is None else (TEXT if b == A else 'The CLI MUST log requests.'),
-            'overlap_p': overlap,
-            'relation': dict(zip(report.RELATIONS, (0., 1. - restriction, restriction, 0., 0.)))}
+    return {
+        "item": a,
+        "partner": b,
+        "statement_index": index,
+        "statement": None
+        if index is None
+        else (TEXT if b == A else "The CLI MUST log requests."),
+        "overlap_p": overlap,
+        "relation": dict(
+            zip(report.RELATIONS, (0.0, 1.0 - restriction, restriction, 0.0, 0.0))
+        ),
+    }
 
 
 class Links(HTMLParser):
@@ -48,8 +70,12 @@ class Links(HTMLParser):
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
-        self.hrefs += [v for k, v in attrs if tag == 'a' and k == 'href' and not v.startswith('#')]
-        self.copies += [v for k, v in attrs if tag == 'button' and k == 'data-copy-text']
+        self.hrefs += [
+            v for k, v in attrs if tag == "a" and k == "href" and not v.startswith("#")
+        ]
+        self.copies += [
+            v for k, v in attrs if tag == "button" and k == "data-copy-text"
+        ]
 
 
 class CrosscheckReports(unittest.TestCase):
@@ -57,39 +83,87 @@ class CrosscheckReports(unittest.TestCase):
         scratch = tempfile.TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
         self.root = Path(scratch.name).resolve()
-        self.index = self.root / 'index.json'
-        self.input = self.root / 'xc-test.json'
-        self.document = {'success': True, 'error': None, 'data': {'dry_run': False, 'requests': 2, 'pairs': 4,
-            'model': 'real-model-name', 'models': ['real-model-name'],
-            'entries': [entry(A, B, .9, .6), entry(B, A, .95, .77), entry(A, D, .2, .59, None), entry(A, B, .9, .6)]}}
+        self.index = self.root / "index.json"
+        self.input = self.root / "xc-test.json"
+        self.document = {
+            "success": True,
+            "error": None,
+            "data": {
+                "dry_run": False,
+                "requests": 2,
+                "pairs": 4,
+                "model": "real-model-name",
+                "models": ["real-model-name"],
+                "entries": [
+                    entry(A, B, 0.9, 0.6),
+                    entry(B, A, 0.95, 0.77),
+                    entry(A, D, 0.2, 0.59, None),
+                    entry(A, B, 0.9, 0.6),
+                ],
+            },
+        }
         self.write()
 
     def write(self, index=None, document=None):
-        self.index.write_text(json.dumps(index or INDEX, ensure_ascii=False) + '\n', encoding='utf-8')
-        self.input.write_text(json.dumps(document or self.document, ensure_ascii=False) + '\n', encoding='utf-8')
+        self.index.write_text(
+            json.dumps(index or INDEX, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        self.input.write_text(
+            json.dumps(document or self.document, ensure_ascii=False) + "\n",
+            encoding="utf-8",
+        )
 
     def args(self, *flags):
-        return report.parser().parse_args([str(self.input), '--index', str(self.index), '--out', str(self.root / 'out'),
-                                          '--subject', 'test', '--repository-root', str(self.root), *flags])
+        return report.parser().parse_args(
+            [
+                str(self.input),
+                "--index",
+                str(self.index),
+                "--out",
+                str(self.root / "out"),
+                "--subject",
+                "test",
+                "--repository-root",
+                str(self.root),
+                *flags,
+            ]
+        )
 
     def test_cutoff_boundaries_sorting_and_directed_duplicates_are_preserved(self):
         model, _, restriction, overlap = report.prepare(self.args()).value
-        self.assertEqual(model['totals'], {'records': 3, 'entries': 4, 'requests': 2, 'restriction_shown': 3, 'overlap_shown': 3})
-        self.assertEqual([e['ordinal'] for e in restriction], [2, 1, 4])
-        self.assertEqual([e['ordinal'] for e in overlap], [2, 1, 4])
-        self.assertEqual([(e['item'], e['partner']) for e in restriction], [(B, A), (A, B), (A, B)])
-        self.assertEqual(model['entries'][2]['b_text'], 'Use SQLite.')
-        self.assertEqual(model['inputs'][0]['result'], self.document)
-        changed = report.prepare(self.args('--restriction-cutoff', '.8')).value[0]
-        self.assertEqual(changed['lists']['restriction'], [])
-        self.assertEqual(changed['lists']['overlap'], model['lists']['overlap'])
+        self.assertEqual(
+            model["totals"],
+            {
+                "records": 3,
+                "entries": 4,
+                "requests": 2,
+                "restriction_shown": 3,
+                "overlap_shown": 3,
+            },
+        )
+        self.assertEqual([e["ordinal"] for e in restriction], [2, 1, 4])
+        self.assertEqual([e["ordinal"] for e in overlap], [2, 1, 4])
+        self.assertEqual(
+            [(e["item"], e["partner"]) for e in restriction], [(B, A), (A, B), (A, B)]
+        )
+        self.assertEqual(model["entries"][2]["b_text"], "Use SQLite.")
+        self.assertEqual(model["inputs"][0]["result"], self.document)
+        changed = report.prepare(self.args("--restriction-cutoff", ".8")).value[0]
+        self.assertEqual(changed["lists"]["restriction"], [])
+        self.assertEqual(changed["lists"]["overlap"], model["lists"]["overlap"])
 
     def test_decision_text_comes_from_the_table_not_its_id_prefix(self):
         decision_id = "DEC-T-0001"
         index = copy.deepcopy(INDEX)
         index["decisions"][0]["id"] = decision_id
         document = copy.deepcopy(self.document)
-        document["data"].update(pairs=2, entries=[entry(A, decision_id, .9, .6, None), entry(decision_id, A, .9, .6)])
+        document["data"].update(
+            pairs=2,
+            entries=[
+                entry(A, decision_id, 0.9, 0.6, None),
+                entry(decision_id, A, 0.9, 0.6),
+            ],
+        )
         self.write(index=index, document=document)
         outcome = report.prepare(self.args())
         self.assertTrue(outcome.ok, getattr(outcome, "error", None))
@@ -103,76 +177,111 @@ class CrosscheckReports(unittest.TestCase):
         self.write(document=document)
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = report.main([str(self.input), "--index", str(self.index), "--out", str(self.root / "out")])
-        self.assertEqual((code, json.loads(output.getvalue())["error"]["code"]), (2, "REPORT.INPUT"))
+            code = report.main(
+                [
+                    str(self.input),
+                    "--index",
+                    str(self.index),
+                    "--out",
+                    str(self.root / "out"),
+                ]
+            )
+        self.assertEqual(
+            (code, json.loads(output.getvalue())["error"]["code"]), (2, "REPORT.INPUT")
+        )
 
     def test_real_renders_escape_text_and_save_complete_rebuild_bundle(self):
         calls = []
+
         def run(command, **kwargs):
             calls.append(command)
             return subprocess.run(command, **kwargs)
+
         outcome = report.build(self.args(), runner=run, now=NOW)
-        self.assertTrue(outcome.ok, getattr(outcome, 'error', None))
+        self.assertTrue(outcome.ok, getattr(outcome, "error", None))
         data = outcome.value
-        page = Path(data['html'])
-        self.assertEqual(page.name, '20261128-203040-crosscheck-test.html')
-        self.assertEqual(len(calls), len(data['panels']) + 2)  # page and index link
+        page = Path(data["html"])
+        self.assertEqual(page.name, "20261128-203040-crosscheck-test.html")
+        self.assertEqual(len(calls), len(data["panels"]) + 2)  # page and index link
         for command in calls:
-            self.assertIn('--strict', command)
-            self.assertIn('--check-render', command)
-        content = page.read_text(encoding='utf-8')
-        self.assertIn('&lt;script id=&quot;injected&quot;&gt;', content)
+            self.assertIn("--strict", command)
+            self.assertIn("--check-render", command)
+        content = page.read_text(encoding="utf-8")
+        self.assertIn("&lt;script id=&quot;injected&quot;&gt;", content)
         self.assertNotIn('<script id="injected">', content)
-        self.assertIn('Entries are directed', content)
-        self.assertIn('reading aids', content)
-        self.assertIn('Generated', content)
-        self.assertIn('&#x2398; Copy Context', content)
-        for filename in data['panels']:
-            self.assertEqual(ET.parse(filename).getroot().tag, '{http://www.w3.org/1999/xhtml}section')
+        self.assertIn("Entries are directed", content)
+        self.assertIn("reading aids", content)
+        self.assertIn("Generated", content)
+        self.assertIn("&#x2398; Copy Context", content)
+        for filename in data["panels"]:
+            self.assertEqual(
+                ET.parse(filename).getroot().tag,
+                "{http://www.w3.org/1999/xhtml}section",
+            )
         parsed = Links(content)
-        self.assertEqual(len(parsed.copies), 2 * len(data['panels']))
-        self.assertEqual(json.loads(parsed.copies[0])['a_text'], 'Definitions: CLI is the command line.\n- The CLI MUST log requests.')
+        self.assertEqual(len(parsed.copies), 2 * len(data["panels"]))
+        self.assertEqual(
+            json.loads(parsed.copies[0])["a_text"],
+            "Definitions: CLI is the command line.\n- The CLI MUST log requests.",
+        )
         self.assertIn(TEXT, parsed.copies[1])
         for href in parsed.hrefs:
             self.assertTrue((page.parent / href).is_file(), href)
-        sidecar = json.loads(Path(data['sidecar']).read_text(encoding='utf-8'))
-        self.assertEqual(sidecar['index_identity']['sha256'], hashlib.sha256(self.index.read_bytes()).hexdigest())
-        sources = {Path(p).name: Path(p) for p in data['sources']}
-        self.assertEqual(sources['index.json'].read_bytes(), self.index.read_bytes())
-        self.assertEqual(sources['xc-001.json'].read_bytes(), self.input.read_bytes())
-        for original, enriched in zip(self.document['data']['entries'], sidecar['entries']):
+        sidecar = json.loads(Path(data["sidecar"]).read_text(encoding="utf-8"))
+        self.assertEqual(
+            sidecar["index_identity"]["sha256"],
+            hashlib.sha256(self.index.read_bytes()).hexdigest(),
+        )
+        sources = {Path(p).name: Path(p) for p in data["sources"]}
+        self.assertEqual(sources["index.json"].read_bytes(), self.index.read_bytes())
+        self.assertEqual(sources["xc-001.json"].read_bytes(), self.input.read_bytes())
+        for original, enriched in zip(
+            self.document["data"]["entries"], sidecar["entries"]
+        ):
             self.assertEqual({k: enriched[k] for k in original}, original)
-        self.assertIn(page.name, data['index_entry'])
-        self.assertEqual(ET.fromstring(data['index_entry']).tag, '{http://www.w3.org/1999/xhtml}li')
+        self.assertIn(page.name, data["index_entry"])
+        self.assertEqual(
+            ET.fromstring(data["index_entry"]).tag, "{http://www.w3.org/1999/xhtml}li"
+        )
 
     def test_stamp_collisions_and_explicit_rebuild_replace_only_the_owned_bundle(self):
         first = report.build(self.args(), now=NOW).value
         second = report.build(self.args(), now=NOW).value
-        self.assertTrue(second['html'].endswith('-2.html'))
-        name = Path(first['html']).stem
-        rebuilt = report.build(self.args('--name', name, '--restriction-cutoff', '1', '--overlap-cutoff', '1'), now=NOW)
-        self.assertTrue(rebuilt.ok, getattr(rebuilt, 'error', None))
-        self.assertEqual(rebuilt.value['html'], first['html'])
-        self.assertEqual(rebuilt.value['panels'], [])
-        self.assertEqual(list((Path(first['html']).parent / name).glob('*.xhtml')), [])
-        self.assertTrue(Path(second['html']).is_file())
-        foreign = self.root / 'out' / 'foreign'
+        self.assertTrue(second["html"].endswith("-2.html"))
+        name = Path(first["html"]).stem
+        rebuilt = report.build(
+            self.args(
+                "--name", name, "--restriction-cutoff", "1", "--overlap-cutoff", "1"
+            ),
+            now=NOW,
+        )
+        self.assertTrue(rebuilt.ok, getattr(rebuilt, "error", None))
+        self.assertEqual(rebuilt.value["html"], first["html"])
+        self.assertEqual(rebuilt.value["panels"], [])
+        self.assertEqual(list((Path(first["html"]).parent / name).glob("*.xhtml")), [])
+        self.assertTrue(Path(second["html"]).is_file())
+        foreign = self.root / "out" / "foreign"
         foreign.mkdir()
-        (foreign / 'keep.txt').write_text('owner file')
-        refused = report.build(self.args('--name', 'foreign'), now=NOW)
-        self.assertEqual(refused.error.code, 'REPORT.OUTPUT_CONFLICT')
-        self.assertEqual((foreign / 'keep.txt').read_text(), 'owner file')
+        (foreign / "keep.txt").write_text("owner file")
+        refused = report.build(self.args("--name", "foreign"), now=NOW)
+        self.assertEqual(refused.error.code, "REPORT.OUTPUT_CONFLICT")
+        self.assertEqual((foreign / "keep.txt").read_text(), "owner file")
 
     def test_renderer_failure_preserves_the_existing_report(self):
-        first = report.build(self.args('--name', 'report'), now=NOW).value
-        original = Path(first['html']).read_bytes()
-        with mock.patch.object(report.subprocess, 'run') as forbidden:
-            failed = report.build(self.args('--name', 'report'), now=NOW,
-                runner=lambda *a, **k: subprocess.CompletedProcess(a[0], 2, '', 'controlled renderer refusal'))
+        first = report.build(self.args("--name", "report"), now=NOW).value
+        original = Path(first["html"]).read_bytes()
+        with mock.patch.object(report.subprocess, "run") as forbidden:
+            failed = report.build(
+                self.args("--name", "report"),
+                now=NOW,
+                runner=lambda *a, **k: subprocess.CompletedProcess(
+                    a[0], 2, "", "controlled renderer refusal"
+                ),
+            )
         forbidden.assert_not_called()
-        self.assertEqual(failed.error.code, 'RENDER.FAILED')
-        self.assertEqual(Path(first['html']).read_bytes(), original)
-        self.assertFalse(list((self.root / 'out').glob('.crosscheck-build-*')))
+        self.assertEqual(failed.error.code, "RENDER.FAILED")
+        self.assertEqual(Path(first["html"]).read_bytes(), original)
+        self.assertFalse(list((self.root / "out").glob(".crosscheck-build-*")))
 
     def test_publication_failure_or_interrupt_restores_the_previous_bundle(self):
         for failure in (OSError("controlled publication failure"), KeyboardInterrupt()):
@@ -180,117 +289,245 @@ class CrosscheckReports(unittest.TestCase):
                 with self.subTest(failure=type(failure).__name__, phase=phase):
                     case = self.root / (type(failure).__name__ + phase)
                     out, stage = case / "out", case / "stage"
-                    out.mkdir(parents=True); stage.mkdir()
+                    out.mkdir(parents=True)
+                    stage.mkdir()
                     for folder, text in ((out, "old"), (stage, "new")):
                         (folder / "report").mkdir()
                         (folder / "report/panel.xhtml").write_text(text)
-                        (folder / "report.json").write_text(json.dumps({"schema": report.SCHEMA, "value": text}))
+                        (folder / "report.json").write_text(
+                            json.dumps({"schema": report.SCHEMA, "value": text})
+                        )
                         (folder / "report.html").write_text(text)
                     rename = Path.rename
                     injected = False
+
                     def fault(path, target):
                         nonlocal injected
-                        selected = ((phase == "before-sidecar" and path == stage / "report.json") or
-                                    (phase == "after-backup" and path == out / "report") or
-                                    (phase == "after-publish" and path == stage / "report"))
+                        selected = (
+                            (
+                                phase == "before-sidecar"
+                                and path == stage / "report.json"
+                            )
+                            or (phase == "after-backup" and path == out / "report")
+                            or (phase == "after-publish" and path == stage / "report")
+                        )
                         if selected and not injected:
                             injected = True
                             if phase != "before-sidecar":
                                 rename(path, target)
                             raise failure
                         return rename(path, target)
+
                     with mock.patch.object(Path, "rename", new=fault):
                         with self.assertRaises(type(failure)):
                             report.publish(stage, out, "report")
                     self.assertTrue(injected)
                     self.assertEqual((out / "report.html").read_text(), "old")
                     self.assertEqual((out / "report/panel.xhtml").read_text(), "old")
-                    self.assertEqual(json.loads((out / "report.json").read_text())["value"], "old")
+                    self.assertEqual(
+                        json.loads((out / "report.json").read_text())["value"], "old"
+                    )
 
     def test_invalid_data_is_refused_before_rendering(self):
         cases = []
-        for field, value in [('overlap_p', True), ('overlap_p', float('inf')), ('statement_index', 99), ('statement', 'different text')]:
+        for field, value in [
+            ("overlap_p", True),
+            ("overlap_p", float("inf")),
+            ("statement_index", 99),
+            ("statement", "different text"),
+        ]:
             doc = copy.deepcopy(self.document)
-            doc['data']['entries'][0][field] = value
+            doc["data"]["entries"][0][field] = value
             cases.append(doc)
-        for mutate in (lambda d: d['data'].update(dry_run=True), lambda d: d['data'].update(pairs=99),
-                       lambda d: d['data']['entries'][0]['relation'].pop('both'), lambda d: d.update(success=False)):
-            doc = copy.deepcopy(self.document); mutate(doc); cases.append(doc)
+        for mutate in (
+            lambda d: d["data"].update(dry_run=True),
+            lambda d: d["data"].update(pairs=99),
+            lambda d: d["data"]["entries"][0]["relation"].pop("both"),
+            lambda d: d.update(success=False),
+        ):
+            doc = copy.deepcopy(self.document)
+            mutate(doc)
+            cases.append(doc)
         for doc in cases:
             with self.subTest(document=doc):
                 self.write(document=doc)
-                with mock.patch.object(report.shutil, 'which', side_effect=AssertionError('no renderer lookup on invalid input')):
-                    self.assertEqual(report.build(self.args(), now=NOW).error.code, 'REPORT.INPUT')
+                with mock.patch.object(
+                    report.shutil,
+                    "which",
+                    side_effect=AssertionError("no renderer lookup on invalid input"),
+                ):
+                    self.assertEqual(
+                        report.build(self.args(), now=NOW).error.code, "REPORT.INPUT"
+                    )
 
-    @unittest.skipUnless(HAS_YAML, 'PyYAML is not installed; settings lookup/set tests need it')
+    @unittest.skipUnless(
+        HAS_YAML, "PyYAML is not installed; settings lookup/set tests need it"
+    )
     def test_settings_default_parent_resolution_and_setter_preserve_consent(self):
-        args = self.args(); args.out = ''
-        self.assertEqual(report.location(args, NOW).value[0], self.root / 'site/reports/judge-jev')
-        path = self.root / '.sc/judge-jev/settings.yaml'
+        args = self.args()
+        args.out = ""
+        self.assertEqual(
+            report.location(args, NOW).value[0], self.root / "site/reports/judge-jev"
+        )
+        path = self.root / ".sc/judge-jev/settings.yaml"
         path.parent.mkdir(parents=True)
-        path.write_text('schema_version: 1\nallow_remote_judge: false\nreports_dir: site/review\n')
-        child = self.root / 'nested'; child.mkdir()
+        path.write_text(
+            "schema_version: 1\nallow_remote_judge: false\nreports_dir: site/review\n"
+        )
+        child = self.root / "nested"
+        child.mkdir()
         args.repository_root = str(child)
-        self.assertEqual(report.location(args, NOW).value[0], self.root / 'site/review')
-        (self.root / '.git').mkdir()
-        updated = settings.set_value(child, 'reports_dir', 'site/new folder')
-        self.assertTrue(updated.ok, getattr(updated, 'error', None))
-        self.assertEqual(settings.read_settings_file(path).value.reports_dir, 'site/new folder')
+        self.assertEqual(report.location(args, NOW).value[0], self.root / "site/review")
+        (self.root / ".git").mkdir()
+        updated = settings.set_value(child, "reports_dir", "site/new folder")
+        self.assertTrue(updated.ok, getattr(updated, "error", None))
+        self.assertEqual(
+            settings.read_settings_file(path).value.reports_dir, "site/new folder"
+        )
         self.assertIs(settings.read_settings_file(path).value.allow_remote_judge, False)
-        args.out = str(self.root / 'owner-named')
-        self.assertEqual(report.location(args, NOW).value[0], self.root / 'owner-named')
-        for invalid in ('', ' /absolute', '/absolute', 'C:\\reports', '\\server\\reports', 'bad\npath'):
-            self.assertEqual(settings.set_value(child, 'reports_dir', invalid).error.code, 'VALIDATION.INPUT')
+        args.out = str(self.root / "owner-named")
+        self.assertEqual(report.location(args, NOW).value[0], self.root / "owner-named")
+        for invalid in (
+            "",
+            " /absolute",
+            "/absolute",
+            "C:\\reports",
+            "\\server\\reports",
+            "bad\npath",
+        ):
+            self.assertEqual(
+                settings.set_value(child, "reports_dir", invalid).error.code,
+                "VALIDATION.INPUT",
+            )
 
     def test_reports_folder_is_relative_under_both_path_flavours(self):
         for flavour in (PurePosixPath, PureWindowsPath):
-            with self.subTest(flavour=flavour.__name__), mock.patch.object(paths, 'Path', flavour):
-                for value in ('/absolute', '\\absolute', 'C:\\reports', 'C:reports', '//server/share', '\\\\server\\share'):
+            with (
+                self.subTest(flavour=flavour.__name__),
+                mock.patch.object(paths, "Path", flavour),
+            ):
+                for value in (
+                    "/absolute",
+                    "\\absolute",
+                    "C:\\reports",
+                    "C:reports",
+                    "//server/share",
+                    "\\\\server\\share",
+                ):
                     self.assertIsNotNone(paths.reports_dir_problem(value), value)
-                for value in ('site/reports', 'site/custom reports', 'reports'):
+                for value in ("site/reports", "site/custom reports", "reports"):
                     self.assertIsNone(paths.reports_dir_problem(value), value)
 
-    @unittest.skipUnless(HAS_YAML and HAS_COMPOSE_WHEEL,
-                         'the offline example installer needs both PyYAML and the sc-compose Python wheel')
+    @unittest.skipUnless(
+        HAS_YAML and HAS_COMPOSE_WHEEL,
+        "the offline example installer needs both PyYAML and the sc-compose Python wheel",
+    )
     def test_public_example_rebuilds_from_exact_real_inputs(self):
         root = Path(__file__).resolve().parents[2]
         example = root / "site/examples/crosscheck-report"
-        provenance = json.loads((example / "inputs/source.json").read_text(encoding="utf-8"))
+        provenance = json.loads(
+            (example / "inputs/source.json").read_text(encoding="utf-8")
+        )
         for name, digest in provenance["sha256"].items():
-            self.assertEqual(hashlib.sha256((example / "inputs" / name).read_bytes()).hexdigest(), digest)
-        environment = {k: v for k, v in os.environ.items() if k not in ("TYPESAFE_API_KEY", "SC_PROJECT")}
-        result = subprocess.run([sys.executable, str(example / "run.py"), "--output", str(self.root / "example")],
-                                capture_output=True, text=True, encoding="utf-8", env=environment)
+            self.assertEqual(
+                hashlib.sha256((example / "inputs" / name).read_bytes()).hexdigest(),
+                digest,
+            )
+        environment = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("TYPESAFE_API_KEY", "SC_PROJECT")
+        }
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(example / "run.py"),
+                "--output",
+                str(self.root / "example"),
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            env=environment,
+        )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         data = json.loads(result.stdout)["data"]
-        self.assertEqual(data["totals"], {"records": 42, "entries": 613, "requests": 89, "restriction_shown": 4, "overlap_shown": 6})
+        self.assertEqual(
+            data["totals"],
+            {
+                "records": 42,
+                "entries": 613,
+                "requests": 89,
+                "restriction_shown": 4,
+                "overlap_shown": 6,
+            },
+        )
         model = json.loads(Path(data["sidecar"]).read_text(encoding="utf-8"))
-        raw_entries = [entry for source in model["inputs"] for entry in source["result"]["data"]["entries"]]
+        raw_entries = [
+            entry
+            for source in model["inputs"]
+            for entry in source["result"]["data"]["entries"]
+        ]
         self.assertEqual(len(raw_entries), 613)
         for raw, enriched in zip(raw_entries, model["entries"]):
             self.assertEqual({key: enriched[key] for key in raw}, raw)
         expected_files = {Path("report.html"), Path("report.json")}
-        expected_files.update(path.relative_to(example) for path in (example / "report").rglob("*") if path.is_file())
+        expected_files.update(
+            path.relative_to(example)
+            for path in (example / "report").rglob("*")
+            if path.is_file()
+        )
         actual_root = self.root / "example"
-        actual_files = {path.relative_to(actual_root) for path in actual_root.rglob("*") if path.is_file()}
+        actual_files = {
+            path.relative_to(actual_root)
+            for path in actual_root.rglob("*")
+            if path.is_file()
+        }
         self.assertEqual(actual_files, expected_files)
         for relative in sorted(expected_files):
-            self.assertEqual((actual_root / relative).read_bytes(), (example / relative).read_bytes(), str(relative))
+            self.assertEqual(
+                (actual_root / relative).read_bytes(),
+                (example / relative).read_bytes(),
+                str(relative),
+            )
 
     def test_cli_usage_cutoff_dependency_and_cancellation_envelopes(self):
-        for extra in (['--restriction-cutoff', 'nan'], ['--overlap-cutoff', '2'], ['--name', '../bad']):
+        for extra in (
+            ["--restriction-cutoff", "nan"],
+            ["--overlap-cutoff", "2"],
+            ["--name", "../bad"],
+        ):
             out = io.StringIO()
             with contextlib.redirect_stdout(out):
-                code = report.main([str(self.input), '--index', str(self.index), '--out', str(self.root / 'out'), *extra])
-            self.assertEqual((code, json.loads(out.getvalue())['error']['code']), (2, 'VALIDATION.INPUT'))
-        with mock.patch.object(report.shutil, 'which', return_value=None):
-            self.assertEqual(report.build(self.args(), now=NOW).error.code, 'DEPENDENCY.SC_COMPOSE')
+                code = report.main(
+                    [
+                        str(self.input),
+                        "--index",
+                        str(self.index),
+                        "--out",
+                        str(self.root / "out"),
+                        *extra,
+                    ]
+                )
+            self.assertEqual(
+                (code, json.loads(out.getvalue())["error"]["code"]),
+                (2, "VALIDATION.INPUT"),
+            )
+        with mock.patch.object(report.shutil, "which", return_value=None):
+            self.assertEqual(
+                report.build(self.args(), now=NOW).error.code, "DEPENDENCY.SC_COMPOSE"
+            )
         out = io.StringIO()
-        with mock.patch.object(report, 'build', side_effect=KeyboardInterrupt), contextlib.redirect_stdout(out):
-            code = report.run_main(lambda: report.main([str(self.input), '--index', str(self.index)]))
+        with (
+            mock.patch.object(report, "build", side_effect=KeyboardInterrupt),
+            contextlib.redirect_stdout(out),
+        ):
+            code = report.run_main(
+                lambda: report.main([str(self.input), "--index", str(self.index)])
+            )
         self.assertEqual(code, 130)
-        self.assertEqual(json.loads(out.getvalue())['error']['code'], 'CANCELED')
+        self.assertEqual(json.loads(out.getvalue())["error"]["code"], "CANCELED")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

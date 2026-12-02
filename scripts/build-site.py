@@ -14,6 +14,7 @@ Sources:
 
 Usage: python3 scripts/build-site.py
 """
+
 from __future__ import annotations
 
 import datetime as dt
@@ -70,11 +71,15 @@ def page(title: str, body: str) -> str:
 
 
 def nav() -> str:
-    return ('<nav><a href="../index.html">Home</a> · <a href="../announcements/index.html">Announcements</a>'
-            ' · <a href="../reports/index.html">Reports</a> · <a href="../diagrams/index.html">Diagrams</a></nav>')
+    return (
+        '<nav><a href="../index.html">Home</a> · <a href="../announcements/index.html">Announcements</a>'
+        ' · <a href="../reports/index.html">Reports</a> · <a href="../diagrams/index.html">Diagrams</a></nav>'
+    )
 
 
-def collect(pattern_glob: str) -> list[tuple[pathlib.Path, dt.datetime | None, int, str]]:
+def collect(
+    pattern_glob: str,
+) -> list[tuple[pathlib.Path, dt.datetime | None, int, str]]:
     """Date-stamped files under SITE, newest first. Undated files sort last.
 
     Returns (path, when, sequence, label). The sequence breaks ties between runs
@@ -105,7 +110,9 @@ def collect(pattern_glob: str) -> list[tuple[pathlib.Path, dt.datetime | None, i
                     when = None
                 label = m.group(3).replace("-", " ").replace("_", " ").title()
         out.append((path, when, seq, label))
-    out.sort(key=lambda t: (t[1] is not None, t[1] or dt.datetime.min, t[2]), reverse=True)
+    out.sort(
+        key=lambda t: (t[1] is not None, t[1] or dt.datetime.min, t[2]), reverse=True
+    )
     return out
 
 
@@ -114,8 +121,12 @@ def build_reports() -> int:
     if items:
         entries = "\n".join(
             f'      <li><a href="{html.escape(p.relative_to(SITE / "reports").as_posix())}">'
-            f'{html.escape(label)}</a>'
-            + (f' <span class="sub">{when:%Y-%m-%d}{f" · run {seq}" if seq else ""}</span>' if when else "")
+            f"{html.escape(label)}</a>"
+            + (
+                f' <span class="sub">{when:%Y-%m-%d}{f" · run {seq}" if seq else ""}</span>'
+                if when
+                else ""
+            )
             + "</li>"
             for p, when, seq, label in items
         )
@@ -129,14 +140,18 @@ def build_reports() -> int:
 {listing}
     <footer>Generated from <code>site/reports/</code>. Report filenames are
     <code>YYYYMMDD-HHMMSS-name.html</code>; history is the accumulation of files.</footer>"""
-    (SITE / "reports" / "index.html").write_text(page("Reports", body), encoding="utf-8")
+    (SITE / "reports" / "index.html").write_text(
+        page("Reports", body), encoding="utf-8"
+    )
     return len(items)
 
 
 def build_diagrams() -> int:
     items = collect("diagrams/**/*.html")
-    items.extend((p, when, seq, p.parent.name.replace("-", " "))
-                 for p, when, seq, _label in collect("examples/*/report.html"))
+    items.extend(
+        (p, when, seq, p.parent.name.replace("-", " "))
+        for p, when, seq, _label in collect("examples/*/report.html")
+    )
     if items:
         entries = "\n".join(
             f'      <li><a href="{html.escape(posixpath.relpath(p.relative_to(SITE).as_posix(), "diagrams"))}">{html.escape(label)}</a></li>'
@@ -144,14 +159,18 @@ def build_diagrams() -> int:
         )
         listing = f"    <ul>\n{entries}\n    </ul>"
     else:
-        listing = ('    <p class="empty">No diagrams yet. Exported diagrams (self-contained '
-                   'HTML, e.g. from a graph or Mermaid render) belong in <code>site/diagrams/</code>.</p>')
+        listing = (
+            '    <p class="empty">No diagrams yet. Exported diagrams (self-contained '
+            "HTML, e.g. from a graph or Mermaid render) belong in <code>site/diagrams/</code>.</p>"
+        )
     body = f"""    <h1>Diagrams</h1>
     <p class="sub">Architecture and flow diagrams as browsable HTML.</p>
 {nav()}
 {listing}
     <footer>Generated from <code>site/diagrams/</code> and <code>site/examples/</code>.</footer>"""
-    (SITE / "diagrams" / "index.html").write_text(page("Diagrams", body), encoding="utf-8")
+    (SITE / "diagrams" / "index.html").write_text(
+        page("Diagrams", body), encoding="utf-8"
+    )
     return len(items)
 
 
@@ -161,7 +180,7 @@ def build_announcements() -> int:
         text = md.read_text(encoding="utf-8")
         title = (TITLE.search(text).group(1) if TITLE.search(text) else md.stem).strip()
         when = None
-        if (m := RELEASED.search(text)):
+        if m := RELEASED.search(text):
             try:
                 when = dt.datetime.strptime(m.group(1), "%B %d, %Y").date()
             except ValueError:
@@ -171,7 +190,11 @@ def build_announcements() -> int:
     if rows:
         entries = "\n".join(
             f'      <li><a href="{html.escape(md.with_suffix(".html").name)}">{html.escape(title)}</a>'
-            + (f' <span class="sub">{when:%B} {when.day}, {when.year}</span>' if when else "")
+            + (
+                f' <span class="sub">{when:%B} {when.day}, {when.year}</span>'
+                if when
+                else ""
+            )
             + "</li>"
             for when, title, md in rows
         )
@@ -183,7 +206,9 @@ def build_announcements() -> int:
 {nav()}
 {listing}
     <footer>Generated from <code>site/announcements/*.md</code>.</footer>"""
-    (SITE / "announcements" / "index.html").write_text(page("Announcements", body), encoding="utf-8")
+    (SITE / "announcements" / "index.html").write_text(
+        page("Announcements", body), encoding="utf-8"
+    )
     return len(rows)
 
 
@@ -209,7 +234,9 @@ def render_markdown_to_html(md: pathlib.Path) -> None:
                 in_list = True
             out.append(f"      <li>{inline(html.escape(line[2:]))}</li>")
         elif line.startswith(">"):
-            out.append(f'    <blockquote>{inline(html.escape(line.lstrip("> ")))}</blockquote>')
+            out.append(
+                f"    <blockquote>{inline(html.escape(line.lstrip('> ')))}</blockquote>"
+            )
         else:
             out.append(f"    <p>{inline(html.escape(line))}</p>")
     if in_list:
@@ -234,7 +261,9 @@ def main() -> None:
     n_reports = build_reports()
     n_diagrams = build_diagrams()
     n_ann = build_announcements()
-    print(f"OK: {n_reports} report(s), {n_diagrams} diagram(s), {n_ann} announcement(s)")
+    print(
+        f"OK: {n_reports} report(s), {n_diagrams} diagram(s), {n_ann} announcement(s)"
+    )
 
 
 if __name__ == "__main__":

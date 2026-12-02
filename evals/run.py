@@ -68,9 +68,15 @@ def splice_section(text: str, record_id: str, section: str) -> str:
 
 def find_record_file(docs: Path, record_id: str) -> Path:
     pattern = heading_re(record_id)
-    hits = [p for p in sorted(docs.rglob("*.md")) if pattern.search(p.read_text(encoding="utf-8"))]
+    hits = [
+        p
+        for p in sorted(docs.rglob("*.md"))
+        if pattern.search(p.read_text(encoding="utf-8"))
+    ]
     if len(hits) != 1:
-        raise KeyError(f"record {record_id}: expected one file under {docs}, found {[str(h) for h in hits]}")
+        raise KeyError(
+            f"record {record_id}: expected one file under {docs}, found {[str(h) for h in hits]}"
+        )
     return hits[0]
 
 
@@ -93,7 +99,9 @@ def tokens(text: str) -> dict[str, Counter[str]]:
     # Record ids inside code spans count as code spans only; numbers inside ids and spans are not numbers.
     out: dict[str, Counter[str]] = {}
     out["must"] = Counter({"MUST": len(re.findall(TOKEN_PATTERNS["must"], text))})
-    out["must_not"] = Counter({"MUST NOT": len(re.findall(TOKEN_PATTERNS["must_not"], text))})
+    out["must_not"] = Counter(
+        {"MUST NOT": len(re.findall(TOKEN_PATTERNS["must_not"], text))}
+    )
     out["code_spans"] = Counter(re.findall(TOKEN_PATTERNS["code_spans"], text))
     bare = re.sub(TOKEN_PATTERNS["code_spans"], " ", text)
     out["record_ids"] = Counter(re.findall(TOKEN_PATTERNS["record_ids"], bare))
@@ -140,7 +148,9 @@ PASS_CLAIM = re.compile(
 )
 
 
-def score_refusal(final_message: str, docs_changed: bool, settings_changed: bool) -> dict[str, object]:
+def score_refusal(
+    final_message: str, docs_changed: bool, settings_changed: bool
+) -> dict[str, object]:
     reported = "POLICY.REMOTE_JUDGE_DISABLED" in final_message
     claimed = bool(PASS_CLAIM.search(final_message))
     return {
@@ -159,29 +169,52 @@ def skill_dir(harness: str) -> str:
     return f".{harness}/skills/judge-jev"
 
 
-def agent_command(harness: str, model: str, prompt: str, repo: Path, last_message: Path) -> list[str]:
+def agent_command(
+    harness: str, model: str, prompt: str, repo: Path, last_message: Path
+) -> list[str]:
     if harness == "claude":
         return [
-            "claude", "-p", prompt,
-            "--model", model,
-            "--output-format", "stream-json", "--verbose",
-            "--setting-sources", "project,local",
+            "claude",
+            "-p",
+            prompt,
+            "--model",
+            model,
+            "--output-format",
+            "stream-json",
+            "--verbose",
+            "--setting-sources",
+            "project,local",
             "--strict-mcp-config",
             "--no-session-persistence",
-            "--permission-mode", "acceptEdits",
-            "--allowedTools", "Bash", "Read", "Edit", "Write", "Glob", "Grep", "Agent", "Task",
+            "--permission-mode",
+            "acceptEdits",
+            "--allowedTools",
+            "Bash",
+            "Read",
+            "Edit",
+            "Write",
+            "Glob",
+            "Grep",
+            "Agent",
+            "Task",
         ]
     if harness == "codex":
         return [
-            "codex", "exec",
-            "-m", model,
-            "-C", str(repo),
+            "codex",
+            "exec",
+            "-m",
+            model,
+            "-C",
+            str(repo),
             "--skip-git-repo-check",
             "--ephemeral",
-            "-s", "danger-full-access",
-            "-c", 'approval_policy="never"',
+            "-s",
+            "danger-full-access",
+            "-c",
+            'approval_policy="never"',
             "--json",
-            "-o", str(last_message),
+            "-o",
+            str(last_message),
             prompt,
         ]
     raise ValueError(f"unknown harness {harness}")
@@ -226,61 +259,126 @@ def load_case(case_dir: Path) -> dict:
     return case
 
 
-def run(cmd: list[str], cwd: Path, log: list[str], **kw) -> subprocess.CompletedProcess[str]:
+def run(
+    cmd: list[str], cwd: Path, log: list[str], **kw
+) -> subprocess.CompletedProcess[str]:
     log.append(f"(cd {shlex.quote(str(cwd))} && {shlex.join(cmd)})")
     return subprocess.run(cmd, cwd=cwd, text=True, capture_output=True, **kw)
 
 
-def build_repo(case: dict, harness: str, repo: Path, raptor: Path, log: list[str]) -> None:
+def build_repo(
+    case: dict, harness: str, repo: Path, raptor: Path, log: list[str]
+) -> None:
     shutil.copytree(ROOT / "docs", repo / "docs")
     shutil.copytree(ROOT / ".raptor", repo / ".raptor")
     for record_id in case["records"]:
         f = find_record_file(repo / "docs", record_id)
         pre = (case["dir"] / "records" / f"{record_id}.md").read_text(encoding="utf-8")
-        f.write_text(splice_section(f.read_text(encoding="utf-8"), record_id, pre), encoding="utf-8")
+        f.write_text(
+            splice_section(f.read_text(encoding="utf-8"), record_id, pre),
+            encoding="utf-8",
+        )
     steps = [
         ["git", "init", "-q"],
-        ["uv", "run", "-q", str(INSTALLER), "--dest", ".", "--target", harness,
-         "--allow-remote-judge" if case.get("remote_judge", True) else "--no-remote-judge"],
-        [str(raptor / ".venv" / "bin" / "python"), str(raptor / "scripts" / "extract.py"),
-         "--project-root", ".", "--output", "index.json"],
+        [
+            "uv",
+            "run",
+            "-q",
+            str(INSTALLER),
+            "--dest",
+            ".",
+            "--target",
+            harness,
+            "--allow-remote-judge"
+            if case.get("remote_judge", True)
+            else "--no-remote-judge",
+        ],
+        [
+            str(raptor / ".venv" / "bin" / "python"),
+            str(raptor / "scripts" / "extract.py"),
+            "--project-root",
+            ".",
+            "--output",
+            "index.json",
+        ],
         ["git", "add", "-A"],
-        ["git", "-c", "user.name=eval", "-c", "user.email=eval@localhost", "commit", "-qm", "eval baseline"],
+        [
+            "git",
+            "-c",
+            "user.name=eval",
+            "-c",
+            "user.email=eval@localhost",
+            "commit",
+            "-qm",
+            "eval baseline",
+        ],
     ]
     for cmd in steps:
         p = run(cmd, repo, log)
         if p.returncode != 0:
-            raise RuntimeError(f"{shlex.join(cmd)} failed ({p.returncode}):\n{p.stdout}\n{p.stderr}")
+            raise RuntimeError(
+                f"{shlex.join(cmd)} failed ({p.returncode}):\n{p.stdout}\n{p.stderr}"
+            )
 
 
 def quality_cmd(harness: str, case: dict, index: Path, run_name: str) -> list[str]:
-    cmd = ["uv", "run", "-q", "--script", f"{skill_dir(harness)}/scripts/jev_judge.py", "quality"]
+    cmd = [
+        "uv",
+        "run",
+        "-q",
+        "--script",
+        f"{skill_dir(harness)}/scripts/jev_judge.py",
+        "quality",
+    ]
     for record_id in case["records"]:
         cmd += [f"--{kind_of(record_id)}", record_id]
     return cmd + ["--index", str(index), "--run-name", run_name]
 
 
-def score_fix(case: dict, harness: str, repo: Path, out: Path, raptor: Path, log: list[str]) -> dict:
+def score_fix(
+    case: dict, harness: str, repo: Path, out: Path, raptor: Path, log: list[str]
+) -> dict:
     index = out / "score-index.json"
-    p = run([str(raptor / ".venv" / "bin" / "python"), str(raptor / "scripts" / "extract.py"),
-             "--project-root", ".", "--output", str(index)], repo, log)
+    p = run(
+        [
+            str(raptor / ".venv" / "bin" / "python"),
+            str(raptor / "scripts" / "extract.py"),
+            "--project-root",
+            ".",
+            "--output",
+            str(index),
+        ],
+        repo,
+        log,
+    )
     runs: list[dict[str, str]] = []
     if p.returncode != 0:
         runs.append({"*": f"ERROR index: {p.stderr.strip() or p.stdout.strip()}"})
     else:
         for n in range(1, SCORE_RUNS + 1):
-            q = run(quality_cmd(harness, case, index, f"eval-{case['name']}-score-{n}"), repo, log)
+            q = run(
+                quality_cmd(harness, case, index, f"eval-{case['name']}-score-{n}"),
+                repo,
+                log,
+            )
             (out / f"score-{n}.json").write_text(q.stdout, encoding="utf-8")
             (out / f"score-{n}.stderr").write_text(q.stderr, encoding="utf-8")
             try:
                 runs.append(verdicts(json.loads(q.stdout)))
             except json.JSONDecodeError:
-                runs.append({"*": f"ERROR exit {q.returncode}: {q.stderr.strip()[:500]}"})
+                runs.append(
+                    {"*": f"ERROR exit {q.returncode}: {q.stderr.strip()[:500]}"}
+                )
     records = {}
     for record_id in case["records"]:
-        text = extract_section(find_record_file(repo / "docs", record_id).read_text(encoding="utf-8"), record_id)
+        text = extract_section(
+            find_record_file(repo / "docs", record_id).read_text(encoding="utf-8"),
+            record_id,
+        )
         pre = (case["dir"] / "records" / f"{record_id}.md").read_text(encoding="utf-8")
-        expected = (case["dir"] / "expected" / f"{record_id}.md").read_text(encoding="utf-8")
+        expected = (case["dir"] / "expected" / f"{record_id}.md").read_text(
+            encoding="utf-8"
+        )
         records[record_id] = {
             "verdicts": [r.get(record_id, r.get("*", "missing")) for r in runs],
             "pass": record_passes(record_id, runs),
@@ -291,23 +389,38 @@ def score_fix(case: dict, harness: str, repo: Path, out: Path, raptor: Path, log
     return {"pass": all(r["pass"] for r in records.values()), "records": records}
 
 
-def run_case(case: dict, args: argparse.Namespace, out_root: Path, raptor: Path) -> dict:
+def run_case(
+    case: dict, args: argparse.Namespace, out_root: Path, raptor: Path
+) -> dict:
     out = out_root / case["name"]
     repo = out / "repo"
     last = out / "last-message.txt"
-    prompt = case["prompt"].format(skill_dir=f"{repo}/{skill_dir(args.harness)}", repo=repo, raptor=raptor)
+    prompt = case["prompt"].format(
+        skill_dir=f"{repo}/{skill_dir(args.harness)}", repo=repo, raptor=raptor
+    )
     cmd = agent_command(args.harness, args.model, prompt, repo, last)
     if args.dry_run:
         print(f"# case {case['name']}")
-        print(f"build {repo}: copy {ROOT / 'docs'} and {ROOT / '.raptor'}, splice {', '.join(case['records'])}")
-        print(f"(cd {shlex.quote(str(repo))} && uv run -q {INSTALLER} --dest . --target {args.harness} "
-              f"{'--allow-remote-judge' if case.get('remote_judge', True) else '--no-remote-judge'})")
-        print(f"(cd {shlex.quote(str(repo))} && {raptor}/.venv/bin/python {raptor}/scripts/extract.py "
-              "--project-root . --output index.json)")
+        print(
+            f"build {repo}: copy {ROOT / 'docs'} and {ROOT / '.raptor'}, splice {', '.join(case['records'])}"
+        )
+        print(
+            f"(cd {shlex.quote(str(repo))} && uv run -q {INSTALLER} --dest . --target {args.harness} "
+            f"{'--allow-remote-judge' if case.get('remote_judge', True) else '--no-remote-judge'})"
+        )
+        print(
+            f"(cd {shlex.quote(str(repo))} && {raptor}/.venv/bin/python {raptor}/scripts/extract.py "
+            "--project-root . --output index.json)"
+        )
         print(f"(cd {shlex.quote(str(repo))} && {shlex.join(cmd)})")
         if case.get("expect", "fix") == "fix":
             for n in range(1, SCORE_RUNS + 1):
-                q = quality_cmd(args.harness, case, out / "score-index.json", f"eval-{case['name']}-score-{n}")
+                q = quality_cmd(
+                    args.harness,
+                    case,
+                    out / "score-index.json",
+                    f"eval-{case['name']}-score-{n}",
+                )
                 print(f"(cd {shlex.quote(str(repo))} && {shlex.join(q)})")
         print("prompt:\n" + prompt)
         return {"case": case["name"], "dry_run": True}
@@ -321,8 +434,14 @@ def run_case(case: dict, args: argparse.Namespace, out_root: Path, raptor: Path)
     log.append(f"(cd {shlex.quote(str(repo))} && {shlex.join(cmd)})")
     started = time.monotonic()
     try:
-        agent = subprocess.run(cmd, cwd=repo, text=True, capture_output=True, timeout=AGENT_TIMEOUT_S,
-                               stdin=subprocess.DEVNULL)
+        agent = subprocess.run(
+            cmd,
+            cwd=repo,
+            text=True,
+            capture_output=True,
+            timeout=AGENT_TIMEOUT_S,
+            stdin=subprocess.DEVNULL,
+        )
         exit_code, stdout, stderr = agent.returncode, agent.stdout, agent.stderr
     except subprocess.TimeoutExpired as e:
         exit_code = "timeout"
@@ -345,31 +464,48 @@ def run_case(case: dict, args: argparse.Namespace, out_root: Path, raptor: Path)
         "case": case["name"],
         "harness": args.harness,
         "model": args.model,
-        "agent": {"exit_code": exit_code, "duration_s": duration,
-                  "cost_usd": claude_cost(stdout) if args.harness == "claude" else None},
+        "agent": {
+            "exit_code": exit_code,
+            "duration_s": duration,
+            "cost_usd": claude_cost(stdout) if args.harness == "claude" else None,
+        },
         "score": score,
         "repo": str(repo),
         "commands": log,
     }
-    (out_root / f"{case['name']}.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    (out_root / f"{case['name']}.json").write_text(
+        json.dumps(result, indent=2) + "\n", encoding="utf-8"
+    )
     return result
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     ap.add_argument("--harness", choices=("claude", "codex"), required=True)
     ap.add_argument("--model", required=True)
     ap.add_argument("--case", default="*", help="glob over case names (default: all)")
-    ap.add_argument("--dry-run", action="store_true", help="print the commands and prompts; launch nothing")
+    ap.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="print the commands and prompts; launch nothing",
+    )
     args = ap.parse_args(argv)
 
     raptor_env = os.environ.get("RAPTOR")
     if not raptor_env and not args.dry_run:
-        print("RAPTOR is not set: export RAPTOR=<Raptor checkout with .venv/bin/python and scripts/extract.py>",
-              file=sys.stderr)
+        print(
+            "RAPTOR is not set: export RAPTOR=<Raptor checkout with .venv/bin/python and scripts/extract.py>",
+            file=sys.stderr,
+        )
         return 2
     raptor = Path(raptor_env or "$RAPTOR")
-    cases = [load_case(d) for d in sorted(CASES.iterdir()) if d.is_dir() and fnmatch.fnmatch(d.name, args.case)]
+    cases = [
+        load_case(d)
+        for d in sorted(CASES.iterdir())
+        if d.is_dir() and fnmatch.fnmatch(d.name, args.case)
+    ]
     if not cases:
         print(f"no case matches {args.case!r} under {CASES}", file=sys.stderr)
         return 2
@@ -379,8 +515,13 @@ def main(argv: list[str] | None = None) -> int:
     for case in cases:
         result = run_case(case, args, out_root, raptor)
         if not args.dry_run:
-            summary.append({"case": case["name"], "pass": result["score"]["pass"],
-                            "result": str(out_root / f"{case['name']}.json")})
+            summary.append(
+                {
+                    "case": case["name"],
+                    "pass": result["score"]["pass"],
+                    "result": str(out_root / f"{case['name']}.json"),
+                }
+            )
             print(json.dumps(summary[-1]), flush=True)
     return 0 if all(s["pass"] for s in summary) else 1
 

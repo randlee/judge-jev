@@ -85,12 +85,20 @@ def main() -> int:
         archive = Path(temporary) / asset
         subprocess.run(
             [
-                "gh", "release", "download", f"v{VERSION}",
-                "--repo", "randlee/sc-compose",
-                "--pattern", asset,
-                "--dir", temporary,
+                "gh",
+                "release",
+                "download",
+                f"v{VERSION}",
+                "--repo",
+                "randlee/sc-compose",
+                "--pattern",
+                asset,
+                "--dir",
+                temporary,
             ],
-            check=True, stdin=subprocess.DEVNULL, timeout=DOWNLOAD_TIMEOUT_SECONDS,
+            check=True,
+            stdin=subprocess.DEVNULL,
+            timeout=DOWNLOAD_TIMEOUT_SECONDS,
         )
         actual = hashlib.sha256(archive.read_bytes()).hexdigest()
         if actual != expected:
@@ -105,8 +113,14 @@ def main() -> int:
         target = install_dir / binary_name
         shutil.copy2(matches[0], target)
         target.chmod(target.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    version = subprocess.run([str(target), "--version"], capture_output=True, text=True, check=True,
-                             stdin=subprocess.DEVNULL, timeout=VERSION_TIMEOUT_SECONDS).stdout.strip()
+    version = subprocess.run(
+        [str(target), "--version"],
+        capture_output=True,
+        text=True,
+        check=True,
+        stdin=subprocess.DEVNULL,
+        timeout=VERSION_TIMEOUT_SECONDS,
+    ).stdout.strip()
     if version != f"sc-compose {VERSION}":
         raise RuntimeError(f"unexpected sc-compose version: {version}")
     github_path = os.environ.get("GITHUB_PATH")
@@ -123,14 +137,26 @@ def run(entry=None) -> int:
     try:
         return (entry or main)()
     except subprocess.TimeoutExpired as exc:
-        print(f"install_sc_compose_ci: subprocess timed out after {exc.timeout}s: {exc.cmd!r}", file=sys.stderr)
+        print(
+            f"install_sc_compose_ci: subprocess timed out after {exc.timeout}s: {exc.cmd!r}",
+            file=sys.stderr,
+        )
         return 2
-    except (RuntimeError, OSError, subprocess.CalledProcessError, tarfile.TarError, zipfile.BadZipFile) as exc:
+    except (
+        RuntimeError,
+        OSError,
+        subprocess.CalledProcessError,
+        tarfile.TarError,
+        zipfile.BadZipFile,
+    ) as exc:
         # exit 2, like every judge-jev CLI: the install could not be done (there is no exit 1)
         print(f"install_sc_compose_ci: {exc}", file=sys.stderr)
         return 2
     except Exception as exc:  # noqa: BLE001 - anything else is still "could not install", not a traceback
-        print(f"install_sc_compose_ci: unexpected {type(exc).__name__}: {exc}", file=sys.stderr)
+        print(
+            f"install_sc_compose_ci: unexpected {type(exc).__name__}: {exc}",
+            file=sys.stderr,
+        )
         return 2
 
 
