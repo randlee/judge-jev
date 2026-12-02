@@ -1,4 +1,5 @@
 """Run offline test children with closed input and a failure-only hang backstop."""
+
 import subprocess
 
 CHILD_HANG_GUARD_SECONDS = 120
@@ -9,7 +10,9 @@ def run_child(args, *, hang_guard=CHILD_HANG_GUARD_SECONDS, **options):
         if reserved in options:
             raise TypeError(f"run_child controls {reserved}")
     if not 0 < hang_guard <= CHILD_HANG_GUARD_SECONDS:
-        raise ValueError("hang_guard must be positive and no greater than the suite backstop")
+        raise ValueError(
+            "hang_guard must be positive and no greater than the suite backstop"
+        )
     payload = options.pop("input", None)
     options.update(capture_output=True, timeout=hang_guard)
     if payload is None:

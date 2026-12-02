@@ -22,32 +22,49 @@ from unittest import mock
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins" / "sc-judge-jev"
 from layout_support import SCRIPTS  # noqa: E402 - the scripts as installed
+
 ERROR_KEYS = {"code", "message", "recoverable", "suggested_action"}
 
 
 def clean_env():
     keep = ("PATH", "HOME", "SYSTEMROOT", "TMPDIR", "TEMP", "TMP", "PYTHONPATH")
     # An explicitly empty environment key fails closed before native-store fallback.
-    return {**{k: os.environ[k] for k in keep if k in os.environ}, "TYPESAFE_API_KEY": ""}
+    return {
+        **{k: os.environ[k] for k in keep if k in os.environ},
+        "TYPESAFE_API_KEY": "",
+    }
 
 
 class ConventionCase(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
         self.d = Path(self.td.name).resolve()
-        _log_environment = mock.patch.dict(os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")})
+        _log_environment = mock.patch.dict(
+            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        )
         _log_environment.start()
         self.addCleanup(_log_environment.stop)
         self.addCleanup(self.td.cleanup)
 
     def run_script(self, script, *argv):
-        proc = run_child([sys.executable, str(script), *argv], cwd=str(self.d), env=clean_env(),
-                              text=True, encoding="utf-8")
-        self.assertNotEqual(proc.returncode, 1, f"{script.name} {argv} exited 1: {proc.stdout}{proc.stderr}")
+        proc = run_child(
+            [sys.executable, str(script), *argv],
+            cwd=str(self.d),
+            env=clean_env(),
+            text=True,
+            encoding="utf-8",
+        )
+        self.assertNotEqual(
+            proc.returncode,
+            1,
+            f"{script.name} {argv} exited 1: {proc.stdout}{proc.stderr}",
+        )
         try:
             out = json.loads(proc.stdout)
         except json.JSONDecodeError:
-            self.fail(f"{script.name} {argv} printed no JSON envelope: {proc.stdout!r} {proc.stderr!r}")
+            self.fail(
+                f"{script.name} {argv} printed no JSON envelope: {proc.stdout!r} {proc.stderr!r}"
+            )
         return proc.returncode, out
 
     def ran(self, script, *argv):
@@ -74,21 +91,37 @@ class OtherScripts(ConventionCase):
         run_child(["git", "init", "-q", str(self.d)], check=True)
         try:
             import yaml  # noqa: F401
-        except ImportError:  # the settings script needs PyYAML; its absence is a could-not-run error
+        except (
+            ImportError
+        ):  # the settings script needs PyYAML; its absence is a could-not-run error
             self.failed(script, "show", code="DEPENDENCY.PYYAML")
             return
-        self.assertIsNone(self.ran(script, "show")["allow_remote_judge"])  # never asked: a negative answer, exit 0
+        self.assertIsNone(
+            self.ran(script, "show")["allow_remote_judge"]
+        )  # never asked: a negative answer, exit 0
         self.failed(script, "set", "allow_remote_judge", "maybe")
 
     def test_installer(self):
-        self.failed(PLUGIN / "install.py", "--dest", str(self.d), "--target", "zz", code="VALIDATION.INPUT")
+        self.failed(
+            PLUGIN / "install.py",
+            "--dest",
+            str(self.d),
+            "--target",
+            "zz",
+            code="VALIDATION.INPUT",
+        )
 
     def test_installer_status_of_an_empty_folder_is_a_negative_answer(self):
-        self.assertEqual(self.ran(PLUGIN / "install.py", "--dest", str(self.d), "--status")["state"], "not_installed")
+        self.assertEqual(
+            self.ran(PLUGIN / "install.py", "--dest", str(self.d), "--status")["state"],
+            "not_installed",
+        )
 
 
 SHIPPED_TEXT = ("*.md", "*.j2", "*.yaml", "*.json")
-EXIT_ONE = re.compile(r"\bexit(?:s|ed|ing)?\s+(?:code\s+|status\s+)?1\b|\bexit\s+\$\?", re.IGNORECASE)
+EXIT_ONE = re.compile(
+    r"\bexit(?:s|ed|ing)?\s+(?:code\s+|status\s+)?1\b|\bexit\s+\$\?", re.IGNORECASE
+)
 
 
 class NoExitOneInJudgeJevText(unittest.TestCase):
@@ -100,12 +133,19 @@ class NoExitOneInJudgeJevText(unittest.TestCase):
         for pattern in SHIPPED_TEXT:
             # Script templates (*.py.j2) are code: their docstrings state the convention
             # ("There is no exit 1"); prompts must not mention it.
-            files.extend(p for root in roots for p in root.rglob(pattern)
-                         if p.is_file() and not p.name.endswith(".py.j2"))
+            files.extend(
+                p
+                for root in roots
+                for p in root.rglob(pattern)
+                if p.is_file() and not p.name.endswith(".py.j2")
+            )
         self.assertGreater(len(files), 10)
-        hits = [f"{p.relative_to(ROOT)}:{n}: {line.strip()}"
-                for p in files for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
-                if EXIT_ONE.search(line)]
+        hits = [
+            f"{p.relative_to(ROOT)}:{n}: {line.strip()}"
+            for p in files
+            for n, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1)
+            if EXIT_ONE.search(line)
+        ]
         self.assertEqual(hits, [])
 
 

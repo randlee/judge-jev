@@ -59,14 +59,20 @@ def no_home():
     def home(cls):
         raise RuntimeError(NO_HOME)
 
-    with mock.patch("os.path.expanduser", side_effect=lambda p: p), \
-            mock.patch.object(Path, "expanduser", expanduser), \
-            mock.patch.object(Path, "home", classmethod(home)):
+    with (
+        mock.patch("os.path.expanduser", side_effect=lambda p: p),
+        mock.patch.object(Path, "expanduser", expanduser),
+        mock.patch.object(Path, "home", classmethod(home)),
+    ):
         yield
 
 
 def child_env(**extra):
-    environment = {k: v for k, v in os.environ.items() if k not in ("TYPESAFE_API_KEY", "PYTHONUTF8")}
+    environment = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("TYPESAFE_API_KEY", "PYTHONUTF8")
+    }
     environment.update(extra)
     return environment
 
@@ -107,7 +113,10 @@ class NoHomeDirectoryTests(Scratch):
         settings.parent.mkdir(parents=True)
         settings.write_text("schema_version: 1\n", encoding="utf-8")
         lock = root / ".sc" / "judge-jev" / "install-lock.json"
-        lock.write_text('{"files": {".claude/skills/judge-jev/scripts/jev_judge.py": ""}}', encoding="utf-8")
+        lock.write_text(
+            '{"files": {".claude/skills/judge-jev/scripts/jev_judge.py": ""}}',
+            encoding="utf-8",
+        )
         script = root / ".claude" / "skills" / "judge-jev" / "scripts" / "jev_judge.py"
         script.parent.mkdir(parents=True)
         script.write_text("", encoding="utf-8")
@@ -115,7 +124,9 @@ class NoHomeDirectoryTests(Scratch):
             self.assertEqual(paths.find_settings(child), settings)
             self.assertEqual(paths.find_lock(child), lock)
             self.assertEqual(paths.find_installs(child), (root, [script]))
-            self.assertEqual(paths.trusted_script(script, child), (True, f"nearest install {root}"))
+            self.assertEqual(
+                paths.trusted_script(script, child), (True, f"nearest install {root}")
+            )
             self.assertIsNone(paths.global_location(child))
 
     def test_machine_wide_globals_are_still_refused(self):
@@ -125,7 +136,10 @@ class NoHomeDirectoryTests(Scratch):
                     why = paths.global_location(Path(system) / "skills" / "judge-jev")
                     self.assertIsNotNone(why)
                     self.assertIn("global location", why)
-            self.assertEqual(paths.global_roots(), [paths._resolve(Path(p)) for p in paths.SYSTEM_GLOBALS])
+            self.assertEqual(
+                paths.global_roots(),
+                [paths._resolve(Path(p)) for p in paths.SYSTEM_GLOBALS],
+            )
 
     def test_a_known_home_still_stops_the_walk_and_is_global(self):
         home = self.tmp / "home"
@@ -142,17 +156,26 @@ class NoHomeDirectoryTests(Scratch):
             code = settings_mod.main(["show", "--repository-root", str(self.tmp)])
         envelope = json.loads(out.getvalue())
         if not trs.HAS_YAML:
-            self.assertEqual((code, envelope["error"]["code"]), (2, "DEPENDENCY.PYYAML"))
+            self.assertEqual(
+                (code, envelope["error"]["code"]), (2, "DEPENDENCY.PYYAML")
+            )
             return
-        self.assertEqual((code, envelope["success"], envelope["error"]), (0, True, None), envelope)
+        self.assertEqual(
+            (code, envelope["success"], envelope["error"]), (0, True, None), envelope
+        )
         self.assertIsNone(envelope["data"]["allow_remote_judge"])
 
     def test_install_destination_check(self):
         from test_install import inst
+
         with no_home():
             ok = inst.check_dest(self.tmp)
             tilde = inst.check_dest(Path("~"))
-            system = inst.check_dest(Path(paths.SYSTEM_GLOBALS[0])) if Path(paths.SYSTEM_GLOBALS[0]).is_dir() else None
+            system = (
+                inst.check_dest(Path(paths.SYSTEM_GLOBALS[0]))
+                if Path(paths.SYSTEM_GLOBALS[0]).is_dir()
+                else None
+            )
         self.assertTrue(ok.ok, ok)
         self.assertEqual(ok.value, self.tmp)
         self.assertEqual(tilde.error.code, "INSTALL.DEST")
@@ -183,8 +206,15 @@ class Utf8OutputTests(Scratch):
     }
 
     def run_cp1252(self, argv, **kw):
-        proc = run_child([sys.executable, *map(str, argv)], cwd=str(self.tmp), env=child_env(PYTHONIOENCODING="cp1252"), **kw)
-        stdout = proc.stdout.decode("utf-8")  # strict: a cp1252 byte such as 0xb7 raises here
+        proc = run_child(
+            [sys.executable, *map(str, argv)],
+            cwd=str(self.tmp),
+            env=child_env(PYTHONIOENCODING="cp1252"),
+            **kw,
+        )
+        stdout = proc.stdout.decode(
+            "utf-8"
+        )  # strict: a cp1252 byte such as 0xb7 raises here
         stderr = proc.stderr.decode("utf-8")
         return proc.returncode, stdout, stderr
 
@@ -208,13 +238,17 @@ class Utf8OutputTests(Scratch):
         root = self.tmp / f"r{DOT}po"
         root.mkdir()
         run_child(["git", "init", "-q", str(root)], check=True)
-        code, out, err = self.run_cp1252([SCRIPTS / "judge_jev_settings.py", "show", "--repository-root", root])
+        code, out, err = self.run_cp1252(
+            [SCRIPTS / "judge_jev_settings.py", "show", "--repository-root", root]
+        )
         self.assertEqual(err, "")
         envelope = json.loads(out)
         if envelope["success"]:
             self.assertEqual(code, 0)
         else:  # without PyYAML the settings script cannot run; the envelope is still UTF-8
-            self.assertEqual((code, envelope["error"]["code"]), (2, "DEPENDENCY.PYYAML"))
+            self.assertEqual(
+                (code, envelope["error"]["code"]), (2, "DEPENDENCY.PYYAML")
+            )
 
     def test_session_start_hook_line_is_utf8(self):
         repo = self.tmp / f"r{DOT}po"
@@ -222,7 +256,9 @@ class Utf8OutputTests(Scratch):
         lock = repo / ".sc" / "judge-jev" / "install-lock.json"
         lock.parent.mkdir(parents=True)
         lock.write_text(json.dumps({"version": "0.0.1"}), encoding="utf-8")
-        payload = json.dumps({"cwd": str(repo), "hook_event_name": "SessionStart"}, ensure_ascii=False)
+        payload = json.dumps(
+            {"cwd": str(repo), "hook_event_name": "SessionStart"}, ensure_ascii=False
+        )
         code, out, err = self.run_cp1252([HOOK], input=payload.encode("utf-8"))
         self.assertEqual((code, err), (0, ""))
         self.assertTrue(out.startswith("judge-jev 0.0.1 installed, "), out)

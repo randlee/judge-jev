@@ -18,6 +18,7 @@ unrendered sources.
 unless ``JUDGE_JEV_REQUIRE_SC_COMPOSE=1`` (the CI installer job), where a
 missing wheel is a failure.
 """
+
 from __future__ import annotations
 
 import atexit
@@ -38,7 +39,9 @@ INSTALL = PLUGIN / "install"
 TEMPLATES = INSTALL / "templates"
 HARNESS = INSTALL / "harness"
 SKILL_SRC = TEMPLATES / "skills" / "judge-jev"
-SCRIPT_TEMPLATES = SKILL_SRC / "scripts"   # the *.py.j2 sources; SCRIPTS (below) is their render
+SCRIPT_TEMPLATES = (
+    SKILL_SRC / "scripts"
+)  # the *.py.j2 sources; SCRIPTS (below) is their render
 AGENT_TEMPLATES = TEMPLATES / "agents"
 TARGETS = ("claude", "codex", "cursor")
 REQUIRE_SC_COMPOSE = os.environ.get("JUDGE_JEV_REQUIRE_SC_COMPOSE") == "1"
@@ -52,7 +55,9 @@ def installer():
     """install.py, imported once as a module."""
     global _installer
     if _installer is None:
-        spec = importlib.util.spec_from_file_location("sc_judge_jev_install", PLUGIN / "install.py")
+        spec = importlib.util.spec_from_file_location(
+            "sc_judge_jev_install", PLUGIN / "install.py"
+        )
         module = importlib.util.module_from_spec(spec)
         sys.modules[spec.name] = module
         spec.loader.exec_module(module)
@@ -66,8 +71,12 @@ def sc_compose():
     found = inst.check_sc_compose()
     if isinstance(found, inst.Err):
         if REQUIRE_SC_COMPOSE:
-            raise AssertionError(f"JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but sc-compose is unavailable: {found.error.message}")
-        raise unittest.SkipTest(f"sc-compose wheel not importable here ({found.error.message})")
+            raise AssertionError(
+                f"JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but sc-compose is unavailable: {found.error.message}"
+            )
+        raise unittest.SkipTest(
+            f"sc-compose wheel not importable here ({found.error.message})"
+        )
     return found.value
 
 
@@ -116,21 +125,43 @@ def render_cli(template: Path, out: Path) -> None:
     """
     binary = shutil.which("sc-compose")
     if binary is None:
-        raise RuntimeError("the script tests need a rendered install: the sc-compose wheel or the sc-compose CLI "
-                           "(scripts/install_sc_compose_ci.py) must be available")
+        raise RuntimeError(
+            "the script tests need a rendered install: the sc-compose wheel or the sc-compose CLI "
+            "(scripts/install_sc_compose_ci.py) must be available"
+        )
     inst = installer()
     package = inst.load_package()
     if isinstance(package, inst.Err):
         raise AssertionError(package.error.message)
     package = package.value
     out.parent.mkdir(parents=True, exist_ok=True)
-    proc = run_child([binary, "render", "--root", str(template.parent), "--strict",
-                           "--var", f"version={package.version}", "--var", f"sc_decidr_version={package.sc_decidr_version}",
-                           "--var", f"sitr_version={package.sitr_version}",
-                           "--file", str(template), "--output", str(out)],
-                          text=True, encoding="utf-8", errors="replace", check=False)
+    proc = run_child(
+        [
+            binary,
+            "render",
+            "--root",
+            str(template.parent),
+            "--strict",
+            "--var",
+            f"version={package.version}",
+            "--var",
+            f"sc_decidr_version={package.sc_decidr_version}",
+            "--var",
+            f"sitr_version={package.sitr_version}",
+            "--file",
+            str(template),
+            "--output",
+            str(out),
+        ],
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
     if proc.returncode != 0:
-        raise RuntimeError(f"sc-compose render {template.name} failed: {proc.stderr[-2000:]}")
+        raise RuntimeError(
+            f"sc-compose render {template.name} failed: {proc.stderr[-2000:]}"
+        )
     data = out.read_bytes()
     if not data.endswith(b"\n"):
         out.write_bytes(data + b"\n")
@@ -183,13 +214,25 @@ def installed_scripts(root: Path, target: str = "claude", lock: bool = True) -> 
     shutil.copytree(SCRIPTS, dest, ignore=shutil.ignore_patterns("__pycache__"))
     if lock:
         lock_path = root / ".sc" / "judge-jev" / "install-lock.json"
-        record = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.is_file() else {
-            "package": "sc-judge-jev", "version": "test", "targets": [], "files": {}}
+        record = (
+            json.loads(lock_path.read_text(encoding="utf-8"))
+            if lock_path.is_file()
+            else {
+                "package": "sc-judge-jev",
+                "version": "test",
+                "targets": [],
+                "files": {},
+            }
+        )
         if target not in record["targets"]:
             record["targets"].append(target)
         for path in sorted(dest.rglob("*")):
             if path.is_file():
-                record["files"][path.relative_to(root).as_posix()] = hashlib.sha256(path.read_bytes()).hexdigest()
+                record["files"][path.relative_to(root).as_posix()] = hashlib.sha256(
+                    path.read_bytes()
+                ).hexdigest()
         lock_path.parent.mkdir(parents=True, exist_ok=True)
-        lock_path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        lock_path.write_text(
+            json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8"
+        )
     return dest

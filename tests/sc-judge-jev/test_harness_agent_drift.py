@@ -16,7 +16,11 @@ from layout_support import AGENT_TEMPLATES, HARNESS, rendered_agent
 
 ROOT = Path(__file__).resolve().parents[2]
 HARNESSES = ("claude", "codex", "cursor")
-AGENTS = tuple(sorted(p.name[: -len(".j2")] for p in AGENT_TEMPLATES.glob("*.md.j2"))) if AGENT_TEMPLATES.is_dir() else ()
+AGENTS = (
+    tuple(sorted(p.name[: -len(".j2")] for p in AGENT_TEMPLATES.glob("*.md.j2")))
+    if AGENT_TEMPLATES.is_dir()
+    else ()
+)
 HARNESS_PATH = re.compile(r"\.(claude|codex|cursor)/")
 
 
@@ -49,13 +53,22 @@ class HarnessAgentDriftTests(unittest.TestCase):
             for harness in HARNESSES:
                 path = rendered_agent(harness, name)
                 self.assertTrue(path.is_file(), f"missing {path}")
-                bodies[harness] = body_after_frontmatter(path.read_text(encoding="utf-8"), path)
+                bodies[harness] = body_after_frontmatter(
+                    path.read_text(encoding="utf-8"), path
+                )
             baseline = bodies["claude"]
             for harness in HARNESSES[1:]:
-                self.assertEqual(baseline, bodies[harness], explain(name, "claude", baseline, harness, bodies[harness]))
+                self.assertEqual(
+                    baseline,
+                    bodies[harness],
+                    explain(name, "claude", baseline, harness, bodies[harness]),
+                )
 
     def test_every_harness_ships_the_same_agent_frontmatter_files(self):
-        names = {h: sorted(p.name for p in (HARNESS / h / "agents").glob("*.md")) for h in HARNESSES}
+        names = {
+            h: sorted(p.name for p in (HARNESS / h / "agents").glob("*.md"))
+            for h in HARNESSES
+        }
         for harness in HARNESSES:
             self.assertEqual(names[harness], list(AGENTS), harness)
 
@@ -64,13 +77,17 @@ class HarnessAgentDriftTests(unittest.TestCase):
         for harness in HARNESSES:
             path = HARNESS / harness / "registry.yaml"
             self.assertTrue(path.is_file(), f"missing {path}")
-            normalized[harness] = HARNESS_PATH.sub(".HARNESS/", path.read_text(encoding="utf-8"))
+            normalized[harness] = HARNESS_PATH.sub(
+                ".HARNESS/", path.read_text(encoding="utf-8")
+            )
         baseline = normalized["claude"]
         for harness in HARNESSES[1:]:
             self.assertEqual(
                 baseline,
                 normalized[harness],
-                explain("registry.yaml", "claude", baseline, harness, normalized[harness]),
+                explain(
+                    "registry.yaml", "claude", baseline, harness, normalized[harness]
+                ),
             )
 
 

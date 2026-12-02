@@ -1,4 +1,5 @@
 """Controlled report rendering and retained historical panel integrity; no live calls."""
+
 import json
 from pathlib import Path
 import shutil
@@ -17,18 +18,45 @@ class IntegrationReports(unittest.TestCase):
         sc_compose()
         if shutil.which("sc-compose") is None:
             if REQUIRE_SC_COMPOSE:
-                self.fail("JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but sc-compose CLI is unavailable")
+                self.fail(
+                    "JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but sc-compose CLI is unavailable"
+                )
             self.skipTest("sc-compose CLI is unavailable")
-        values = dict(platform="controlled platform", run_utc="controlled time", owner="controlled owner",
-                      judge_jev_commit="controlled revision", sc_agent_version="controlled version",
-                      python_version="controlled Python", command_and_cases="install --dest <checkout>",
-                      outcome="render check only", evidence_and_failures="A & B <diagnostic>")
+        values = dict(
+            platform="controlled platform",
+            run_utc="controlled time",
+            owner="controlled owner",
+            judge_jev_commit="controlled revision",
+            sc_agent_version="controlled version",
+            python_version="controlled Python",
+            command_and_cases="install --dest <checkout>",
+            outcome="render check only",
+            evidence_and_failures="A & B <diagnostic>",
+        )
         with tempfile.TemporaryDirectory() as directory:
-            variables, output = Path(directory) / "values.json", Path(directory) / "panel.xhtml"
+            variables, output = (
+                Path(directory) / "values.json",
+                Path(directory) / "panel.xhtml",
+            )
             variables.write_text(json.dumps(values), encoding="utf-8")
-            run_child(["sc-compose", "render", "--root", ".", "--file",
-                            "templates/integration-report/report.xhtml.j2", "--var-file", str(variables),
-                            "--strict", "--output", str(output)], cwd=ROOT, check=True, hang_guard=60)
+            run_child(
+                [
+                    "sc-compose",
+                    "render",
+                    "--root",
+                    ".",
+                    "--file",
+                    "templates/integration-report/report.xhtml.j2",
+                    "--var-file",
+                    str(variables),
+                    "--strict",
+                    "--output",
+                    str(output),
+                ],
+                cwd=ROOT,
+                check=True,
+                hang_guard=60,
+            )
             text = "".join(ET.parse(output).getroot().itertext())
             self.assertIn(values["command_and_cases"], text)
             self.assertIn(values["evidence_and_failures"], text)
@@ -45,11 +73,15 @@ class IntegrationReports(unittest.TestCase):
                     self.panels.append(dict(attrs)["srcdoc"])
 
         reports = ROOT / "site/reports"
-        panel = (reports / "20261116-0-integration/macos.xhtml").read_text(encoding="utf-8")
+        panel = (reports / "20261116-0-integration/macos.xhtml").read_text(
+            encoding="utf-8"
+        )
         self.assertIn("--dest <checkout>", "".join(ET.fromstring(panel).itertext()))
         self.assertNotIn("&amp;lt;checkout", panel)
         page = RunPage()
         page.feed((reports / "20261116-0-integration.html").read_text(encoding="utf-8"))
         self.assertEqual(page.panels, [panel])
-        record = json.loads((reports / "20261116-0-integration/20261116-0-integration.json").read_text())
+        record = json.loads(
+            (reports / "20261116-0-integration/20261116-0-integration.json").read_text()
+        )
         self.assertEqual(record["created_at"], "2026-11-16T15:15:00Z")

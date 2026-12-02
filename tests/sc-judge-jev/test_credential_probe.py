@@ -1,4 +1,5 @@
 """Check the installed credential hints without reading a real key or keychain."""
+
 import re
 import tempfile
 import unittest
@@ -20,8 +21,11 @@ class CredentialProbeTests(unittest.TestCase):
             for index, template in enumerate(templates):
                 output = root / f"rendered-{index}.md"
                 render_cli(template, output)
-                match = re.search(r'^if \[ -f \.env \]; then\n.*?^fi$',
-                                  output.read_text(encoding="utf-8"), re.M | re.S)
+                match = re.search(
+                    r"^if \[ -f \.env \]; then\n.*?^fi$",
+                    output.read_text(encoding="utf-8"),
+                    re.M | re.S,
+                )
                 self.assertIsNotNone(match, template)
                 probes.append(match.group())
             self.assertEqual(probes[0], probes[1])
@@ -38,8 +42,14 @@ class CredentialProbeTests(unittest.TestCase):
                         if dotenv:
                             (Path(cwd) / ".env").write_text("", encoding="utf-8")
                         env = {"TYPESAFE_API_KEY": "test-key"} if key else {}
-                        result = run_child(["sh", "-c", probes[0]], cwd=cwd, env=env,
-                                           text=True, encoding="utf-8", check=True)
+                        result = run_child(
+                            ["sh", "-c", probes[0]],
+                            cwd=cwd,
+                            env=env,
+                            text=True,
+                            encoding="utf-8",
+                            check=True,
+                        )
                         self.assertEqual(result.stdout.strip(), expected)
                         self.assertEqual(result.stderr, "")
 

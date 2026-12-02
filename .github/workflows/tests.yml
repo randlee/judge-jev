@@ -10,6 +10,18 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  format:
+    # Formatting only (no `ruff check`): every tracked .py, i.e. product code,
+    # plugin/skill scripts, gate scripts and tests. Nothing is excluded.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+      - run: python -m pip install "ruff==0.17.6"
+      - run: ruff format --check .
+
   unit:
     strategy:
       fail-fast: false

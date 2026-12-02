@@ -9,6 +9,7 @@ Tree panels need no input: they are drawn from the shipped tree files. A change 
 file; templates/quality-panels/examples/ holds three, and README.md beside the templates gives the fields.
 Nothing here calls a model.
 """
+
 import argparse, json, re, shutil, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,14 +19,29 @@ import quality_tree_vars
 
 ROOT = Path(__file__).resolve().parents[1]
 TEMPLATES = ROOT / "templates/quality-panels"
-QUESTIONS = ROOT / "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
+QUESTIONS = (
+    ROOT / "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
+)
 KINDS = ("req", "nfr", "adr")
-EXAMPLES = tuple(TEMPLATES / "examples" / f"{name}.json" for name in ("REQ-SAG-0702", "NFR-SAG-0004", "ADR-SAG-0018"))
+EXAMPLES = tuple(
+    TEMPLATES / "examples" / f"{name}.json"
+    for name in ("REQ-SAG-0702", "NFR-SAG-0004", "ADR-SAG-0018")
+)
 
-RECORD_ID = re.compile(r"[A-Za-z0-9._-]+")   # names fix-<id>.panel.xhtml, so it cannot leave <out-dir>
+RECORD_ID = re.compile(
+    r"[A-Za-z0-9._-]+"
+)  # names fix-<id>.panel.xhtml, so it cannot leave <out-dir>
 RECORD_FIELDS = ("id", "kind", "kind_label", "title", "repo", "from", "to", "evidence")
 RESULT_FIELDS = ("before", "after", "summary")
-EDIT_FIELDS = ("where", "check_id", "check_label", "fault", "before", "after", "meaning")
+EDIT_FIELDS = (
+    "where",
+    "check_id",
+    "check_label",
+    "fault",
+    "before",
+    "after",
+    "meaning",
+)
 EDIT_OPTIONAL = ("bar", "note", "named", "named_by", "named_share")
 
 
@@ -37,10 +53,19 @@ class InputError(Exception):
         self.code, self.message, self.suggested_action = code, message, suggested_action
 
     def to_json(self) -> dict:
-        return {"success": False, "error": {"code": self.code, "message": self.message, "suggested_action": self.suggested_action}}
+        return {
+            "success": False,
+            "error": {
+                "code": self.code,
+                "message": self.message,
+                "suggested_action": self.suggested_action,
+            },
+        }
 
 
-FIX = "Correct the file to the change-file fields in templates/quality-panels/README.md."
+FIX = (
+    "Correct the file to the change-file fields in templates/quality-panels/README.md."
+)
 
 
 def _malformed(source: Path, where: str, why: str) -> InputError:
@@ -77,13 +102,19 @@ def load_changes(source: Path) -> dict:
     try:
         raw = source.read_bytes()
     except OSError as e:
-        raise InputError("INPUT.MISSING", f"{source}: cannot be read ({e.strerror})", "Pass an existing --changes JSON file.")
+        raise InputError(
+            "INPUT.MISSING",
+            f"{source}: cannot be read ({e.strerror})",
+            "Pass an existing --changes JSON file.",
+        )
     try:
         data = json.loads(raw.decode("utf-8"))
     except UnicodeDecodeError as e:
         raise _malformed(source, f"byte {e.start}", "not valid UTF-8")
     except json.JSONDecodeError as e:
-        raise _malformed(source, f"line {e.lineno} column {e.colno}", f"not valid JSON ({e.msg})")
+        raise _malformed(
+            source, f"line {e.lineno} column {e.colno}", f"not valid JSON ({e.msg})"
+        )
     _object(source, data, "(top level)")
     for name in ("record", "result"):
         if name not in data:
@@ -91,11 +122,19 @@ def load_changes(source: Path) -> dict:
     record = _object(source, data["record"], "record")
     _strings(source, record, "record", RECORD_FIELDS)
     if not RECORD_ID.fullmatch(record["id"]):
-        raise _malformed(source, "record.id", f"must match {RECORD_ID.pattern}, not {record['id']!r}")
+        raise _malformed(
+            source, "record.id", f"must match {RECORD_ID.pattern}, not {record['id']!r}"
+        )
     if record["kind"] not in KINDS:
-        raise _malformed(source, "record.kind", f"must be one of {', '.join(KINDS)}, not {record['kind']!r}")
+        raise _malformed(
+            source,
+            "record.kind",
+            f"must be one of {', '.join(KINDS)}, not {record['kind']!r}",
+        )
     _strings(source, _object(source, data["result"], "result"), "result", RESULT_FIELDS)
-    for i, edit in enumerate(_array(source, data, "edits", "(top level)", required=True)):
+    for i, edit in enumerate(
+        _array(source, data, "edits", "(top level)", required=True)
+    ):
         where = f"edits[{i}]"
         _object(source, edit, where)
         _strings(source, edit, where, EDIT_FIELDS, EDIT_OPTIONAL)
@@ -105,7 +144,11 @@ def load_changes(source: Path) -> dict:
             _object(source, seg, f"{where}.segments[{j}]")
             _strings(source, seg, f"{where}.segments[{j}]", ("t", "text"))
             if seg["t"] not in ("same", "ins", "del"):
-                raise _malformed(source, f"{where}.segments[{j}].t", f"must be same, ins or del, not {seg['t']!r}")
+                raise _malformed(
+                    source,
+                    f"{where}.segments[{j}].t",
+                    f"must be same, ins or del, not {seg['t']!r}",
+                )
         for j, add in enumerate(_array(source, edit, "added", where)):
             _object(source, add, f"{where}.added[{j}]")
             _strings(source, add, f"{where}.added[{j}]", ("to", "text"))
@@ -128,23 +171,54 @@ def render(template: str, variables: dict, output: Path) -> str:
     """One sc-compose render: the CLI when it is on PATH (as the other report scripts use), else the wheel."""
     source = TEMPLATES / template
     if shutil.which("sc-compose"):
-        with tempfile.TemporaryDirectory() as scratch:      # the variables file stays out of <out-dir>
+        with (
+            tempfile.TemporaryDirectory() as scratch
+        ):  # the variables file stays out of <out-dir>
             var_file = Path(scratch) / "vars.json"
-            var_file.write_text(json.dumps(variables, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
-            done = subprocess.run(["sc-compose", "render", "--file", str(source), "--var-file", str(var_file), "--output", str(output)],
-                                  capture_output=True, text=True, cwd=ROOT, stdin=subprocess.DEVNULL, timeout=120)
+            var_file.write_text(
+                json.dumps(variables, ensure_ascii=False, indent=1) + "\n",
+                encoding="utf-8",
+            )
+            done = subprocess.run(
+                [
+                    "sc-compose",
+                    "render",
+                    "--file",
+                    str(source),
+                    "--var-file",
+                    str(var_file),
+                    "--output",
+                    str(output),
+                ],
+                capture_output=True,
+                text=True,
+                cwd=ROOT,
+                stdin=subprocess.DEVNULL,
+                timeout=120,
+            )
         if done.returncode:
             raise ValueError("sc-compose render failed: " + done.stdout + done.stderr)
     else:
         import sc_compose
-        composed = sc_compose.compose_file(sc_compose.ComposeRequest(str(TEMPLATES), sc_compose.ComposeMode.file(str(source)), vars_input=variables))
+
+        composed = sc_compose.compose_file(
+            sc_compose.ComposeRequest(
+                str(TEMPLATES),
+                sc_compose.ComposeMode.file(str(source)),
+                vars_input=variables,
+            )
+        )
         output.write_text(composed.rendered_text, encoding="utf-8")
-    ET.parse(output)                                      # every panel and the page must be well-formed XHTML
+    ET.parse(output)  # every panel and the page must be well-formed XHTML
     return output.read_text(encoding="utf-8")
 
 
 def tree_panel(kind: str, out: Path, questions: Path = QUESTIONS) -> Path:
-    variables = quality_tree_vars.load(questions / f"quality-{kind}.json", TEMPLATES / "labels.json", f"assets/questions/quality-{kind}.json")
+    variables = quality_tree_vars.load(
+        questions / f"quality-{kind}.json",
+        TEMPLATES / "labels.json",
+        f"assets/questions/quality-{kind}.json",
+    )
     target = out / f"tree-{kind}.panel.xhtml"
     render("quality-tree-panel.xhtml.j2", variables, target)
     return target
@@ -157,32 +231,59 @@ def change_panel(variables: dict, out: Path) -> Path:
 
 
 def page(out: Path, changes: list) -> Path:
-    loaded = [load_changes(Path(source)) for source in changes]   # every file is checked before anything renders
+    loaded = [
+        load_changes(Path(source)) for source in changes
+    ]  # every file is checked before anything renders
     first = {}
     for source, variables in zip(changes, loaded):
         rid = variables["record"]["id"]
         if rid in first:
-            raise _malformed(Path(source), "record.id", f"{rid!r} is also the record in {first[rid]}; each record needs its own file")
+            raise _malformed(
+                Path(source),
+                "record.id",
+                f"{rid!r} is also the record in {first[rid]}; each record needs its own file",
+            )
         first[rid] = source
     out.mkdir(parents=True, exist_ok=True)
     trees, fixes = [], []
     for kind in KINDS:
         made = tree_panel(kind, out)
-        trees.append({"anchor": f"tree-{kind}", "nav": f"{kind.upper()} tree", "html": made.read_text(encoding="utf-8")})
+        trees.append(
+            {
+                "anchor": f"tree-{kind}",
+                "nav": f"{kind.upper()} tree",
+                "html": made.read_text(encoding="utf-8"),
+            }
+        )
     for variables in loaded:
         made = change_panel(variables, out)
         record = variables["record"]
-        fixes.append({"anchor": f"fix-{record['id']}", "nav": f"{record['id']} fixed", "html": made.read_text(encoding="utf-8")})
+        fixes.append(
+            {
+                "anchor": f"fix-{record['id']}",
+                "nav": f"{record['id']} fixed",
+                "html": made.read_text(encoding="utf-8"),
+            }
+        )
     groups = [{"title": "What is asked", "panels": trees}]
     if fixes:
         groups.append({"title": "Records that were fixed", "panels": fixes})
     target = out / "index.html"
-    render("report-page.xhtml.j2", {
-        "page": {"title": "judge-jev quality: the trees" + (" and the fixes" if fixes else ""), "eyebrow": "judge-jev · quality mode",
-                 "lede": "What judge-jev asks about a REQ, an NFR and an ADR, drawn from the tree files it runs"
-                         + (", and real records that failed and were fixed." if fixes else "."),
-                 "foot": "Rendered by sc-compose from templates/quality-panels. Tree panels read the tree files; fix panels read one JSON file each."},
-        "groups": groups}, target)
+    render(
+        "report-page.xhtml.j2",
+        {
+            "page": {
+                "title": "judge-jev quality: the trees"
+                + (" and the fixes" if fixes else ""),
+                "eyebrow": "judge-jev · quality mode",
+                "lede": "What judge-jev asks about a REQ, an NFR and an ADR, drawn from the tree files it runs"
+                + (", and real records that failed and were fixed." if fixes else "."),
+                "foot": "Rendered by sc-compose from templates/quality-panels. Tree panels read the tree files; fix panels read one JSON file each.",
+            },
+            "groups": groups,
+        },
+        target,
+    )
     return target
 
 
