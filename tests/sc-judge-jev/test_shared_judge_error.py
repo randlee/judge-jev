@@ -1,4 +1,5 @@
 """One ClientError, defined in the shared client: a graph-layer error reaches the CLI envelope as it was built."""
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,13 +21,21 @@ class SharedClientError(unittest.TestCase):
     def test_a_graph_error_reaches_the_cli_envelope_with_its_original_code(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "t.ttl"
-            path.write_text(BRANCH_TTL.replace("jj:goto t:b:done", "jj:goto t:b:wave-1"), encoding="utf-8")  # a cycle: a SHACL violation
-            graph_error = jev_graph.validate_tree(jev_graph.load_tree(str(path)).value).error
+            path.write_text(
+                BRANCH_TTL.replace("jj:goto t:b:done", "jj:goto t:b:wave-1"),
+                encoding="utf-8",
+            )  # a cycle: a SHACL violation
+            graph_error = jev_graph.validate_tree(
+                jev_graph.load_tree(str(path)).value
+            ).error
             code, out = run_cli(["validate", "--tree", str(path)])
         self.assertIsInstance(graph_error, decidr_client.ClientError)
         self.assertEqual(graph_error.code, "QUALITY.TREE")
         self.assertEqual(code, 2)
-        self.assertEqual((out["success"], out["error"]["code"], out["error"]["message"]), (False, "QUALITY.TREE", graph_error.message))
+        self.assertEqual(
+            (out["success"], out["error"]["code"], out["error"]["message"]),
+            (False, "QUALITY.TREE", graph_error.message),
+        )
         self.assertEqual(out["error"]["suggested_action"], graph_error.action)
         self.assertEqual(out["data"], jj.redact_sensitive(graph_error.data))
 

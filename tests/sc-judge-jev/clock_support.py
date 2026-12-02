@@ -1,9 +1,12 @@
 """A controlled UTC clock for date-path tests; no wall-clock reads."""
+
 import datetime
 from types import SimpleNamespace
 from unittest import mock
 
-FIXED_UTC = datetime.datetime(2026, 11, 13, 23, 59, 59, 999999, tzinfo=datetime.timezone.utc)
+FIXED_UTC = datetime.datetime(
+    2026, 11, 13, 23, 59, 59, 999999, tzinfo=datetime.timezone.utc
+)
 
 
 def utc_clock():

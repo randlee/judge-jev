@@ -3,6 +3,7 @@ rewrite), a keep question per original obligation, plus `added` and `verificatio
 
 Answers come from answers files keyed '<item>/drift' (or '*'); Jev is never called.
 """
+
 import copy
 import json
 import tempfile
@@ -22,20 +23,43 @@ YN = ["no", "yes"]
 
 OLD = {
     "metadata": {"repository": "urn:raptor:repo:test", "files": 1, "records": 4},
-    "requirements": [requirement("REQ-T-0001", "The CLI MUST exit 2 on a missing file.", "MustNot: The CLI MUST NOT write outside the worktree."),
-                     requirement("REQ-T-0002", "A run MUST log its name."),
-                     requirement("REQ-T-0003", "Gone MUST stay gone.")],
-    "decisions": [{"id": "ADR-T-0001", "title": "Use SQLite", "decision": {"text": "1. Records MUST be stored in SQLite.\n\n2. Writes MUST use one connection."}}],
+    "requirements": [
+        requirement(
+            "REQ-T-0001",
+            "The CLI MUST exit 2 on a missing file.",
+            "MustNot: The CLI MUST NOT write outside the worktree.",
+        ),
+        requirement("REQ-T-0002", "A run MUST log its name."),
+        requirement("REQ-T-0003", "Gone MUST stay gone."),
+    ],
+    "decisions": [
+        {
+            "id": "ADR-T-0001",
+            "title": "Use SQLite",
+            "decision": {
+                "text": "1. Records MUST be stored in SQLite.\n\n2. Writes MUST use one connection."
+            },
+        }
+    ],
     "diagnostics": {"issues": [], "summary": {"records": 4}},
 }
 NEW = copy.deepcopy(OLD)
-NEW["requirements"][0]["requirement_statement"]["statements"][0]["text"] = "On a missing file the CLI MUST exit with code 2."
-NEW["requirements"] = NEW["requirements"][:2] + [requirement("REQ-T-0004", "New MUST appear.")]
-NEW["decisions"][0]["decision"]["text"] = "1. Records MUST be stored in SQLite.\n\n2. Writes MUST use one connection within 5 ms."
+NEW["requirements"][0]["requirement_statement"]["statements"][0]["text"] = (
+    "On a missing file the CLI MUST exit with code 2."
+)
+NEW["requirements"] = NEW["requirements"][:2] + [
+    requirement("REQ-T-0004", "New MUST appear.")
+]
+NEW["decisions"][0]["decision"]["text"] = (
+    "1. Records MUST be stored in SQLite.\n\n2. Writes MUST use one connection within 5 ms."
+)
 
 
 def answers(n, p=0.9, adr=False, keep=None, **choices):
-    out = {f"keep_{i}": answer(choices.get(f"keep_{i}", "same"), p=p, options=KEEP) for i in (range(1, n + 1) if keep is None else keep)}
+    out = {
+        f"keep_{i}": answer(choices.get(f"keep_{i}", "same"), p=p, options=KEEP)
+        for i in (range(1, n + 1) if keep is None else keep)
+    }
     out["material"] = answer(choices.get("material", "no"), p=p, options=YN)
     out["adds"] = answer(choices.get("adds", "no"), p=p, options=YN)
     if not adr:
@@ -48,19 +72,50 @@ class DriftCase(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")})
+        _log_environment = mock.patch.dict(
+            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        )
         _log_environment.start()
         self.addCleanup(_log_environment.stop)
-        self.old, self.new = write(self.d, "old.json", OLD), write(self.d, "new.json", NEW)
+        self.old, self.new = (
+            write(self.d, "old.json", OLD),
+            write(self.d, "new.json", NEW),
+        )
 
-    qset = "brief"  # these cases are written against the brief set; None runs the default
+    qset = (
+        "brief"  # these cases are written against the brief set; None runs the default
+    )
 
     def drift(self, *argv, answers=None):
-        extra = ["--answers-file", write(self.d, "answers.json", answers)] if answers is not None else []
+        extra = (
+            ["--answers-file", write(self.d, "answers.json", answers)]
+            if answers is not None
+            else []
+        )
         if self.qset and "--question-set" not in argv:
             extra += ["--question-set", self.qset]
-        with env(), mock.patch.multiple(jj.decidr_client, call_result=never_called, call_batch_results=never_called):
-            return run_cli(["drift", "--old-index", self.old, "--new-index", self.new, *argv, "--run-name", "d1", *extra])
+        with (
+            env(),
+            mock.patch.multiple(
+                jj.decidr_client,
+                call_result=never_called,
+                call_batch_results=never_called,
+            ),
+        ):
+            return run_cli(
+                [
+                    "drift",
+                    "--old-index",
+                    self.old,
+                    "--new-index",
+                    self.new,
+                    *argv,
+                    "--run-name",
+                    "d1",
+                    *extra,
+                ]
+            )
+
 
 class DriftTrust(DriftCase):
     def test_dry_run_rejects_a_corrupt_nearest_install_lock(self):
@@ -71,20 +126,59 @@ class DriftTrust(DriftCase):
         lock = repo / ".sc" / "judge-jev" / "install-lock.json"
         lock.parent.mkdir(parents=True)
         lock.write_text("{corrupt", encoding="utf-8")
-        code, out = run_cli(["drift", "--old-index", self.old, "--new-index", self.new,
-                             "--req", "REQ-T-0001", "--dry-run", "--repository-root", str(repo)])
-        self.assertEqual((code, out["success"], (out.get("error") or {}).get("code")),
-                         (2, False, "VALIDATION.PATH"), out)
+        code, out = run_cli(
+            [
+                "drift",
+                "--old-index",
+                self.old,
+                "--new-index",
+                self.new,
+                "--req",
+                "REQ-T-0001",
+                "--dry-run",
+                "--repository-root",
+                str(repo),
+            ]
+        )
+        self.assertEqual(
+            (code, out["success"], (out.get("error") or {}).get("code")),
+            (2, False, "VALIDATION.PATH"),
+            out,
+        )
 
 
 class LiveDrift(DriftCase):
     def test_consent_and_live_batch_return_drift_verdict(self):
-        wire = json.dumps({"response": {"model": "controlled", "answers": answers(2, keep=[1])}, "sends": 1})
+        wire = json.dumps(
+            {
+                "response": {"model": "controlled", "answers": answers(2, keep=[1])},
+                "sends": 1,
+            }
+        )
         transport = BatchTransport((wire, None))
-        with env(), mock.patch.object(jj.decidr_client, "remote_judge_consent") as consent, \
-                mock.patch.object(jj.decidr_client, "call_batch_results", transport), \
-                mock.patch.object(jj.decidr_client, "call_result", never_called):
-            code, out = run_cli(["drift", "--old-index", self.old, "--new-index", self.new, "--req", "REQ-T-0001", "--controls", "0", "--question-set", "brief", "--run-name", "live"])
+        with (
+            env(),
+            mock.patch.object(jj.decidr_client, "remote_judge_consent") as consent,
+            mock.patch.object(jj.decidr_client, "call_batch_results", transport),
+            mock.patch.object(jj.decidr_client, "call_result", never_called),
+        ):
+            code, out = run_cli(
+                [
+                    "drift",
+                    "--old-index",
+                    self.old,
+                    "--new-index",
+                    self.new,
+                    "--req",
+                    "REQ-T-0001",
+                    "--controls",
+                    "0",
+                    "--question-set",
+                    "brief",
+                    "--run-name",
+                    "live",
+                ]
+            )
         self.assertEqual(code, 0, out)
         consent.assert_called_once()
         self.assertEqual(len(transport.bodies), 1)
@@ -93,11 +187,15 @@ class LiveDrift(DriftCase):
 
 
 class Selection(DriftCase):
-    def test_changed_compares_only_records_whose_normative_text_differs_and_lists_deleted_and_added(self):
+    def test_changed_compares_only_records_whose_normative_text_differs_and_lists_deleted_and_added(
+        self,
+    ):
         code, out = self.drift("--changed", "--controls", "0", "--dry-run")
         self.assertEqual(code, 0, out)
         data = out["data"]
-        self.assertEqual([r["item"]["id"] for r in data["requests"]], ["ADR-T-0001", "REQ-T-0001"])
+        self.assertEqual(
+            [r["item"]["id"] for r in data["requests"]], ["ADR-T-0001", "REQ-T-0001"]
+        )
         self.assertEqual(data["unchanged"], ["REQ-T-0002"])
         self.assertEqual(data["deleted"], ["REQ-T-0003"])
         self.assertEqual(data["added"], ["REQ-T-0004"])
@@ -107,28 +205,55 @@ class Selection(DriftCase):
         text = json.loads(out["data"]["requests"][0]["item"]["text"])
         self.assertEqual(set(text), {"original", "diff"})
         self.assertIn("- The CLI MUST exit 2 on a missing file.", text["original"])
-        self.assertIn("+- On a missing file the CLI MUST exit with code 2.", text["diff"])
+        self.assertIn(
+            "+- On a missing file the CLI MUST exit with code 2.", text["diff"]
+        )
         self.assertIn("--- original", text["diff"])
 
     def test_full_form_sends_both_texts_whole_and_no_diff(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", "--form", "full", "--dry-run")
+        _code, out = self.drift(
+            "--req", "REQ-T-0001", "--controls", "0", "--form", "full", "--dry-run"
+        )
         self.assertEqual(out["data"]["form"], "full")
         text = json.loads(out["data"]["requests"][0]["item"]["text"])
         self.assertEqual(set(text), {"original", "candidate"})
-        self.assertIn("- On a missing file the CLI MUST exit with code 2.", text["candidate"])
+        self.assertIn(
+            "- On a missing file the CLI MUST exit with code 2.", text["candidate"]
+        )
 
-    def test_one_keep_question_per_original_obligation_and_no_verification_for_an_adr(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--adr", "ADR-T-0001", "--controls", "0", "--dry-run")
-        qs = {r["item"]["id"]: r["questions"][0]["questions"] for r in out["data"]["requests"]}
-        self.assertEqual(sorted(qs["REQ-T-0001"]), ["adds", "keep_1", "material", "verification"])
+    def test_one_keep_question_per_original_obligation_and_no_verification_for_an_adr(
+        self,
+    ):
+        _code, out = self.drift(
+            "--req", "REQ-T-0001", "--adr", "ADR-T-0001", "--controls", "0", "--dry-run"
+        )
+        qs = {
+            r["item"]["id"]: r["questions"][0]["questions"]
+            for r in out["data"]["requests"]
+        }
+        self.assertEqual(
+            sorted(qs["REQ-T-0001"]), ["adds", "keep_1", "material", "verification"]
+        )
         self.assertEqual(sorted(qs["ADR-T-0001"]), ["adds", "keep_2", "material"])
-        self.assertIn("Writes MUST use one connection.", qs["ADR-T-0001"]["keep_2"]["instructions"])
+        self.assertIn(
+            "Writes MUST use one connection.",
+            qs["ADR-T-0001"]["keep_2"]["instructions"],
+        )
 
-    def test_an_obligation_whose_text_is_unchanged_is_kept_by_the_script_not_asked(self):
+    def test_an_obligation_whose_text_is_unchanged_is_kept_by_the_script_not_asked(
+        self,
+    ):
         _code, out = self.drift("--req", "REQ-T-0001", "--controls", "1", "--dry-run")
-        qs = {r["item"]["id"]: sorted(r["questions"][0]["questions"]) for r in out["data"]["requests"]}
-        self.assertEqual(qs["REQ-T-0001.ctl-same"], ["adds", "material", "verification"])
-        self.assertEqual(qs["REQ-T-0001.ctl-drop-1"], ["adds", "keep_1", "material", "verification"])
+        qs = {
+            r["item"]["id"]: sorted(r["questions"][0]["questions"])
+            for r in out["data"]["requests"]
+        }
+        self.assertEqual(
+            qs["REQ-T-0001.ctl-same"], ["adds", "material", "verification"]
+        )
+        self.assertEqual(
+            qs["REQ-T-0001.ctl-drop-1"], ["adds", "keep_1", "material", "verification"]
+        )
 
     def test_ids_or_changed_but_not_both_or_neither(self):
         for argv in ([], ["--changed", "--req", "REQ-T-0001"]):
@@ -139,72 +264,154 @@ class Selection(DriftCase):
 
 class Verdicts(DriftCase):
     def test_all_pass_answers_are_no_drift(self):
-        code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", answers={"REQ-T-0001/drift": answers(2, keep=[1])})
+        code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "0",
+            answers={"REQ-T-0001/drift": answers(2, keep=[1])},
+        )
         self.assertEqual(code, 0, out)
         rec = out["data"]["records"][0]
         self.assertEqual((rec["verdict"], rec["findings"]), ("no-drift", []))
         self.assertTrue(out["data"]["valid"])
 
     def test_a_dropped_obligation_is_drift_and_names_the_obligation(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", answers={"REQ-T-0001/drift": answers(2, keep=[1], keep_1="dropped")})
+        _code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "0",
+            answers={"REQ-T-0001/drift": answers(2, keep=[1], keep_1="dropped")},
+        )
         rec = out["data"]["records"][0]
         self.assertEqual(rec["verdict"], "drift")
-        self.assertEqual(rec["findings"][0]["obligation"], "The CLI MUST exit 2 on a missing file.")
+        self.assertEqual(
+            rec["findings"][0]["obligation"], "The CLI MUST exit 2 on a missing file."
+        )
 
     def test_an_added_threshold_is_drift(self):
-        _code, out = self.drift("--adr", "ADR-T-0001", "--controls", "0", answers={"ADR-T-0001/drift": answers(2, adr=True, keep=[2], adds="yes")})
+        _code, out = self.drift(
+            "--adr",
+            "ADR-T-0001",
+            "--controls",
+            "0",
+            answers={"ADR-T-0001/drift": answers(2, adr=True, keep=[2], adds="yes")},
+        )
         self.assertEqual(out["data"]["records"][0]["verdict"], "drift")
 
     def test_a_low_confidence_pass_is_uncertain_not_no_drift(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", answers={"REQ-T-0001/drift": answers(2, keep=[1], p=0.4)})
+        _code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "0",
+            answers={"REQ-T-0001/drift": answers(2, keep=[1], p=0.4)},
+        )
         self.assertEqual(out["data"]["records"][0]["verdict"], "uncertain")
 
 
 class Controls(DriftCase):
     def fixture(self, same, drop):
-        return {"REQ-T-0001/drift": answers(2, keep=[1]), "REQ-T-0001.ctl-same/drift": same, "REQ-T-0001.ctl-drop-1/drift": drop}
+        return {
+            "REQ-T-0001/drift": answers(2, keep=[1]),
+            "REQ-T-0001.ctl-same/drift": same,
+            "REQ-T-0001.ctl-drop-1/drift": drop,
+        }
 
     def test_controls_that_read_correctly_keep_the_run_valid(self):
-        code, out = self.drift("--req", "REQ-T-0001", "--controls", "1", answers=self.fixture(answers(2, keep=[]), answers(2, keep=[1], keep_1="dropped")))
+        code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "1",
+            answers=self.fixture(
+                answers(2, keep=[]), answers(2, keep=[1], keep_1="dropped")
+            ),
+        )
         self.assertEqual(code, 0, out)
         self.assertEqual([c["ok"] for c in out["data"]["controls"]], [True, True])
         self.assertTrue(out["data"]["valid"])
 
     def test_identity_judged_as_drift_makes_the_run_invalid(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "1", answers=self.fixture(answers(2, keep=[], adds="yes"), answers(2, keep=[1], keep_1="dropped")))
+        _code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "1",
+            answers=self.fixture(
+                answers(2, keep=[], adds="yes"), answers(2, keep=[1], keep_1="dropped")
+            ),
+        )
         self.assertFalse(out["data"]["valid"])
 
     def test_a_drop_control_must_find_the_removed_obligation_not_just_any_drift(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "1", answers=self.fixture(answers(2, keep=[]), answers(2, keep=[1], adds="yes")))
+        _code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "1",
+            answers=self.fixture(answers(2, keep=[]), answers(2, keep=[1], adds="yes")),
+        )
         self.assertFalse(out["data"]["controls"][1]["ok"])
         self.assertFalse(out["data"]["valid"])
 
     def test_the_drop_control_removes_one_statement_from_the_diffed_text(self):
         _code, out = self.drift("--req", "REQ-T-0001", "--controls", "1", "--dry-run")
-        drop = next(r for r in out["data"]["requests"] if r["item"]["id"] == "REQ-T-0001.ctl-drop-1")
+        drop = next(
+            r
+            for r in out["data"]["requests"]
+            if r["item"]["id"] == "REQ-T-0001.ctl-drop-1"
+        )
         diff = json.loads(drop["item"]["text"])["diff"]
         self.assertIn("-- The CLI MUST exit 2 on a missing file.", diff)
-        same = next(r for r in out["data"]["requests"] if r["item"]["id"] == "REQ-T-0001.ctl-same")
+        same = next(
+            r
+            for r in out["data"]["requests"]
+            if r["item"]["id"] == "REQ-T-0001.ctl-same"
+        )
         self.assertEqual(json.loads(same["item"]["text"])["diff"], "")
 
 
 class SixteenQuestions(DriftCase):
     def sixteen(self, keep=(1,), **choices):
         qs = jj.DRIFT_SETS["sixteen"]
-        out = {f"keep_{i}": answer(choices.get(f"keep_{i}", "same"), options=KEEP) for i in keep}
+        out = {
+            f"keep_{i}": answer(choices.get(f"keep_{i}", "same"), options=KEEP)
+            for i in keep
+        }
         for qid in qs:
             default = "yes" if qid == "only_reword" else "no"
             out[qid] = answer(choices.get(qid, default), options=YN)
         return out
 
     def run16(self, answers_):
-        return self.drift("--req", "REQ-T-0001", "--controls", "0", "--question-set", "sixteen", answers={"REQ-T-0001/drift": answers_})
+        return self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "0",
+            "--question-set",
+            "sixteen",
+            answers={"REQ-T-0001/drift": answers_},
+        )
 
     def test_the_set_asks_one_question_per_kind_of_change(self):
-        _code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", "--question-set", "sixteen", "--dry-run")
+        _code, out = self.drift(
+            "--req",
+            "REQ-T-0001",
+            "--controls",
+            "0",
+            "--question-set",
+            "sixteen",
+            "--dry-run",
+        )
         qs = out["data"]["requests"][0]["questions"][0]["questions"]
         self.assertEqual(len([q for q in qs if not q.startswith("keep_")]), 16)
-        self.assertEqual(qs["material"]["instructions"].split(". ")[-1][-52:], "Does this diff materially change the requirement?"[-52:])
+        self.assertEqual(
+            qs["material"]["instructions"].split(". ")[-1][-52:],
+            "Does this diff materially change the requirement?"[-52:],
+        )
 
     def test_all_clear_is_no_drift(self):
         _code, out = self.run16(self.sixteen())
@@ -235,23 +442,40 @@ class OrthogonalRule(unittest.TestCase):
     def ans(self, low=(), **choices):
         out = {}
         for qid, spec in jj.DRIFT_SETS["orthogonal"].items():
-            out[qid] = answer(choices.get(qid, "no"), p=0.3 if qid in low else 0.9, options=YN)
+            out[qid] = answer(
+                choices.get(qid, "no"), p=0.3 if qid in low else 0.9, options=YN
+            )
         return out
 
     def assess(self, answers_):
-        return jj.drift_assess({qid: jj.decidr_client.ChoiceAnswer(a["choice"], a["confidence"], a["probabilities"])
-                                for qid, a in answers_.items()}, [], 0.6, "orthogonal")
+        return jj.drift_assess(
+            {
+                qid: jj.decidr_client.ChoiceAnswer(
+                    a["choice"], a["confidence"], a["probabilities"]
+                )
+                for qid, a in answers_.items()
+            },
+            [],
+            0.6,
+            "orthogonal",
+        )
 
-    def test_one_low_answer_in_a_feature_whose_other_answer_is_confident_is_no_drift(self):
+    def test_one_low_answer_in_a_feature_whose_other_answer_is_confident_is_no_drift(
+        self,
+    ):
         got = self.assess(self.ans(low=("broadens_scope",)))
         self.assertEqual((got["verdict"], got["undecided_groups"]), ("no-drift", []))
 
     def test_a_feature_with_no_confident_answer_is_uncertain(self):
         got = self.assess(self.ans(low=("narrows_scope", "broadens_scope")))
-        self.assertEqual((got["verdict"], got["undecided_groups"]), ("uncertain", ["scope"]))
+        self.assertEqual(
+            (got["verdict"], got["undecided_groups"]), ("uncertain", ["scope"])
+        )
 
     def test_more_than_a_fifth_of_answers_low_is_uncertain(self):
-        got = self.assess(self.ans(low=("adds", "weakens_modal", "narrows_scope")))  # 3 of 11 judged, one group each
+        got = self.assess(
+            self.ans(low=("adds", "weakens_modal", "narrows_scope"))
+        )  # 3 of 11 judged, one group each
         self.assertEqual(got["verdict"], "uncertain")
 
     def test_a_low_confidence_yes_is_not_drift(self):
@@ -259,7 +483,9 @@ class OrthogonalRule(unittest.TestCase):
         self.assertEqual(got["verdict"], "no-drift")
 
     def test_a_confident_yes_is_drift_whatever_else_is_low(self):
-        got = self.assess(self.ans(low=("narrows_scope", "broadens_scope"), removes="yes"))
+        got = self.assess(
+            self.ans(low=("narrows_scope", "broadens_scope"), removes="yes")
+        )
         self.assertEqual(got["verdict"], "drift")
 
 
@@ -269,7 +495,10 @@ class DefaultSet(DriftCase):
     def test_the_default_set_is_orthogonal(self):
         _code, out = self.drift("--req", "REQ-T-0001", "--controls", "0", "--dry-run")
         qs = out["data"]["requests"][0]["questions"][0]["questions"]
-        self.assertEqual({q for q in qs if not q.startswith("keep_")}, set(jj.DRIFT_SETS["orthogonal"]))
+        self.assertEqual(
+            {q for q in qs if not q.startswith("keep_")},
+            set(jj.DRIFT_SETS["orthogonal"]),
+        )
 
 
 if __name__ == "__main__":

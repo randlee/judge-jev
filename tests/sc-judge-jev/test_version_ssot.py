@@ -4,6 +4,7 @@ Discovery is by glob (scripts/check_version_sync.py: REQUIRED_GLOBS must each
 declare a version, SCANNED_GLOBS catch any other declaration), so a new agent,
 reference, registry or manifest cannot escape the check.
 """
+
 from pathlib import Path
 import importlib.util
 import shutil
@@ -15,7 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def _load_sync():
-    spec = importlib.util.spec_from_file_location("check_version_sync", ROOT / "scripts" / "check_version_sync.py")
+    spec = importlib.util.spec_from_file_location(
+        "check_version_sync", ROOT / "scripts" / "check_version_sync.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -38,7 +41,11 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
 
     def test_every_shipped_version_equals_version_file(self):
         drift = sync.ssot_drift(ROOT, self.version)
-        self.assertEqual(drift, [], "drift from VERSION %s:\n  %s" % (self.version, "\n  ".join(drift)))
+        self.assertEqual(
+            drift,
+            [],
+            "drift from VERSION %s:\n  %s" % (self.version, "\n  ".join(drift)),
+        )
 
     def test_discovery_covers_every_required_class(self):
         found = dict(sync.version_declarations(ROOT))
@@ -58,21 +65,34 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
             agents = ROOT / plugin / "install" / "harness" / harness / "agents"
             expected.append(f"{plugin}/install/harness/{harness}/registry.yaml")
             found_agents = sorted(agents.glob("*.md"))
-            self.assertEqual(len(found_agents), len(sorted((ROOT / plugin / "install" / "harness" / "claude"
-                                                             / "agents").glob("*.md"))), harness)
+            self.assertEqual(
+                len(found_agents),
+                len(
+                    sorted(
+                        (
+                            ROOT / plugin / "install" / "harness" / "claude" / "agents"
+                        ).glob("*.md")
+                    )
+                ),
+                harness,
+            )
             expected.extend(f.relative_to(ROOT).as_posix() for f in found_agents)
         for rel in expected:
             self.assertIn(rel, found)
             self.assertTrue(found[rel], f"{rel} declares no version")
 
     def test_every_install_template_takes_the_version_from_the_render(self):
-        templates = sorted((ROOT / "plugins/sc-judge-jev/install/templates").rglob("*.md.j2"))
+        templates = sorted(
+            (ROOT / "plugins/sc-judge-jev/install/templates").rglob("*.md.j2")
+        )
         self.assertTrue(templates)
         self.assertEqual(sync.template_drift(ROOT), [])
 
     def test_changelog_has_unreleased_or_version_section(self):
         text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-        self.assertRegex(text, rf"(?m)^## (Unreleased|{self.version.replace('.', r'[.]')})\b")
+        self.assertRegex(
+            text, rf"(?m)^## (Unreleased|{self.version.replace('.', r'[.]')})\b"
+        )
 
     def test_planted_drift_is_reported_by_path(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -83,7 +103,10 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
             target = root / rel
             text = target.read_text(encoding="utf-8")
             self.assertIn(f"version: {self.version}", text)
-            target.write_text(text.replace(f"version: {self.version}", "version: 0.0.1", 1), encoding="utf-8")
+            target.write_text(
+                text.replace(f"version: {self.version}", "version: 0.0.1", 1),
+                encoding="utf-8",
+            )
             drift = sync.ssot_drift(root, self.version)
             self.assertEqual(drift, [f"{rel}: 0.0.1 != VERSION {self.version}"])
 
@@ -95,9 +118,14 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
             target = root / rel
             text = target.read_text(encoding="utf-8")
             self.assertIn("version: {{ version }}", text)
-            target.write_text(text.replace("version: {{ version }}", f"version: {self.version}", 1), encoding="utf-8")
-            self.assertEqual(sync.ssot_drift(root, self.version),
-                             [f"{rel}: rendered version must be {{{{ version }}}}, not a literal"])
+            target.write_text(
+                text.replace("version: {{ version }}", f"version: {self.version}", 1),
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                sync.ssot_drift(root, self.version),
+                [f"{rel}: rendered version must be {{{{ version }}}}, not a literal"],
+            )
 
     def test_new_unversioned_agent_cannot_escape(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -105,7 +133,9 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
             _copy_shipped(root)
             rel = "plugins/sc-judge-jev/install/harness/codex/agents/new-agent.md"
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
-            (root / rel).write_text("---\nname: new-agent\n---\n\nbody\n", encoding="utf-8")
+            (root / rel).write_text(
+                "---\nname: new-agent\n---\n\nbody\n", encoding="utf-8"
+            )
             drift = sync.ssot_drift(root, self.version)
             self.assertIn(f"{rel}: declares no version (must be {self.version})", drift)
 
@@ -113,8 +143,15 @@ class VersionSingleSourceOfTruthTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _copy_shipped(root)
-            (root / "CHANGELOG.md").write_text("# Changelog\n\n## 9.9.9\n", encoding="utf-8")
-            self.assertEqual(sync.ssot_drift(root, self.version), [f"CHANGELOG.md has neither a '## Unreleased' section nor a '## {self.version}' entry"])
+            (root / "CHANGELOG.md").write_text(
+                "# Changelog\n\n## 9.9.9\n", encoding="utf-8"
+            )
+            self.assertEqual(
+                sync.ssot_drift(root, self.version),
+                [
+                    f"CHANGELOG.md has neither a '## Unreleased' section nor a '## {self.version}' entry"
+                ],
+            )
 
 
 if __name__ == "__main__":

@@ -9,6 +9,7 @@ are acceptable, the ordered routing and verdict rules, the second wave, and the 
     gen_tree_diagrams.py           write the pages
     gen_tree_diagrams.py --check   exit 2 when a committed page differs from what the trees give (used by the tests)
 """
+
 from __future__ import annotations
 
 import json
@@ -16,9 +17,18 @@ import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-QUESTIONS = ROOT / "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
+QUESTIONS = (
+    ROOT / "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
+)
 OUT = ROOT / "docs/diagrams/trees"
-TREES = ("quality-req", "quality-nfr", "quality-adr", "diag-req", "diag-nfr", "diag-adr")
+TREES = (
+    "quality-req",
+    "quality-nfr",
+    "quality-adr",
+    "diag-req",
+    "diag-nfr",
+    "diag-adr",
+)
 SOURCE = "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
 
 
@@ -53,7 +63,10 @@ def routed(node: dict, nodes: dict) -> dict:
     """Question id -> choices that lead to another wave."""
     out: dict = {}
     for rule in node.get("next") or []:
-        if "questions" in nodes.get(rule["goto"], {}) and len(rule.get("when", {})) == 1:
+        if (
+            "questions" in nodes.get(rule["goto"], {})
+            and len(rule.get("when", {})) == 1
+        ):
             for q, c in rule["when"].items():
                 out.setdefault(q, set()).update(_choices(c))
     return out
@@ -63,7 +76,11 @@ def _cond(rule: dict) -> str:
     parts = []
     for key, joiner in (("when", " and "), ("all", " and "), ("any", " or ")):
         if rule.get(key):
-            parts.append(joiner.join(f"{q} = {' / '.join(_choices(c))}" for q, c in rule[key].items()))
+            parts.append(
+                joiner.join(
+                    f"{q} = {' / '.join(_choices(c))}" for q, c in rule[key].items()
+                )
+            )
     return " and ".join(parts) or "otherwise"
 
 
@@ -75,7 +92,11 @@ def render(tree: dict) -> str:
         if name in leaves:
             continue
         bad, onward = rejected(node, nodes), routed(node, nodes)
-        scope = "once per MUST / MUST NOT statement" if node.get("per") == "statement" else "once per record"
+        scope = (
+            "once per MUST / MUST NOT statement"
+            if node.get("per") == "statement"
+            else "once per record"
+        )
         if node.get("only_matched"):
             scope += ", only the statements the rule matched"
         lines.append(f'    subgraph {_sid(name)}["{name}: {scope}"]')
@@ -92,20 +113,38 @@ def render(tree: dict) -> str:
                 else:
                     mark = "✓"
                 rows.append(f"{mark} {_esc(choice)}")
-            label = f"<b>{qid}</b>" + (" (diagnostic)" if qid.startswith("d_") else "") + "<br/>" + "<br/>".join(rows)
+            label = (
+                f"<b>{qid}</b>"
+                + (" (diagnostic)" if qid.startswith("d_") else "")
+                + "<br/>"
+                + "<br/>".join(rows)
+            )
             lines.append(f'        {_sid(name, qid)}["{label}"]')
         lines.append("    end")
         rules = node.get("next") or node.get("verdict_rules") or []
         prev = _sid(name)
         for i, rule in enumerate(rules, 1):
             target = rule.get("goto") or ("verdict_" + rule["verdict"])
-            dest = _sid(target) if target in nodes and target not in leaves else _sid("verdict", nodes.get(target, {}).get("verdict", rule.get("verdict", target)))
+            dest = (
+                _sid(target)
+                if target in nodes and target not in leaves
+                else _sid(
+                    "verdict",
+                    nodes.get(target, {}).get("verdict", rule.get("verdict", target)),
+                )
+            )
             if _cond(rule) == "otherwise":
-                lines.append(f"    {prev} --> {dest}" if i == 1 else f"    {prev} -- no --> {dest}")
+                lines.append(
+                    f"    {prev} --> {dest}"
+                    if i == 1
+                    else f"    {prev} -- no --> {dest}"
+                )
                 break
             rid = _sid(name, "r", str(i))
             lines.append(f'    {rid}{{"{i}. {_esc(_cond(rule))}?"}}')
-            lines.append(f"    {prev} --> {rid}" if i == 1 else f"    {prev} -- no --> {rid}")
+            lines.append(
+                f"    {prev} --> {rid}" if i == 1 else f"    {prev} -- no --> {rid}"
+            )
             lines.append(f"    {rid} -- yes --> {dest}")
             prev = rid
         for qid in node["questions"]:
@@ -119,12 +158,22 @@ def render(tree: dict) -> str:
 
 def page(tree_id: str) -> str:
     tree = json.loads((QUESTIONS / f"{tree_id}.json").read_text(encoding="utf-8"))
-    gating = [q for n in tree["nodes"].values() for q in n.get("questions", {}) if not q.startswith("d_")]
-    diag = [q for n in tree["nodes"].values() for q in n.get("questions", {}) if q.startswith("d_")]
+    gating = [
+        q
+        for n in tree["nodes"].values()
+        for q in n.get("questions", {})
+        if not q.startswith("d_")
+    ]
+    diag = [
+        q
+        for n in tree["nodes"].values()
+        for q in n.get("questions", {})
+        if q.startswith("d_")
+    ]
     return f"""<!-- Generated by scripts/gen_tree_diagrams.py from {SOURCE}/{tree_id}.json. Do not edit; rerun the script. -->
-# Tree `{tree_id}` ({tree['kind'].upper()})
+# Tree `{tree_id}` ({tree["kind"].upper()})
 
-Reader: anyone judging or fixing a {tree['kind'].upper()} record who needs to know what Jev is asked and why a
+Reader: anyone judging or fixing a {tree["kind"].upper()} record who needs to know what Jev is asked and why a
 verdict came out as it did. Source: [`{tree_id}.json`](../../../{SOURCE}/{tree_id}.json).
 
 ```mermaid
@@ -135,8 +184,8 @@ Marks: ✓ acceptable, ✗ gives verdict no, → asks the next wave, · diagnost
 Rules are tried in order; the first that matches decides. In a per-statement wave a rule matches when any one
 statement matches it.
 
-- Gate questions: {', '.join(f'`{q}`' for q in gating)}.
-- Diagnostic questions: {', '.join(f'`{q}`' for q in diag) or 'none'}. They explain a weak answer and never gate.
+- Gate questions: {", ".join(f"`{q}`" for q in gating)}.
+- Diagnostic questions: {", ".join(f"`{q}`" for q in diag) or "none"}. They explain a weak answer and never gate.
 - The pass gate over three runs is in [../gate.md](../gate.md).
 """
 

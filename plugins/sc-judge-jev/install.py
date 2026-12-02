@@ -138,7 +138,7 @@ def template_body(text: str) -> str:
     end = text.find("\n---\n", 4)
     if end < 0:
         raise ValueError("unterminated frontmatter")
-    return text[end + len("\n---\n"):]
+    return text[end + len("\n---\n") :]
 
 
 def _load_plain_script(name: str) -> ModuleType:
@@ -151,26 +151,40 @@ def _load_plain_script(name: str) -> ModuleType:
     path = SCRIPTS_DIR / f"{name}.py.j2"
     body = template_body(path.read_text(encoding="utf-8"))
     if any(token in body for token in TEMPLATE_SYNTAX):
-        raise RuntimeError(f"{path.name} uses template syntax; the installer cannot import it unrendered")
+        raise RuntimeError(
+            f"{path.name} uses template syntax; the installer cannot import it unrendered"
+        )
     module = ModuleType(f"sc_judge_jev_install_{name}")
     module.__file__ = str(path)
-    sys.modules[module.__name__] = module  # dataclasses resolve their module through sys.modules
+    sys.modules[module.__name__] = (
+        module  # dataclasses resolve their module through sys.modules
+    )
     exec(compile(body, str(path), "exec"), module.__dict__)
     return module
 
 
 _result = _load_plain_script("result")
 _paths = _load_plain_script("judge_jev_paths")
-Err, Ok, Result, ToolError, err, utf8_stdio = (_result.Err, _result.Ok, _result.Result, _result.ToolError,
-                                               _result.err, _result.utf8_stdio)
-find_lock, find_settings, global_location = _paths.find_lock, _paths.find_settings, _paths.global_location
+Err, Ok, Result, ToolError, err, utf8_stdio = (
+    _result.Err,
+    _result.Ok,
+    _result.Result,
+    _result.ToolError,
+    _result.err,
+    _result.utf8_stdio,
+)
+find_lock, find_settings, global_location = (
+    _paths.find_lock,
+    _paths.find_settings,
+    _paths.global_location,
+)
 
 PACKAGE = "sc-judge-jev"
 LEGACY_PATH = INSTALL_DIR / "legacy-owned.json"
 LOCK_RELPATH = ".sc/judge-jev/install-lock.json"
 BACKUP_DIR = ".backup"
 TARGETS = ("claude", "codex", "cursor")
-REGISTRY = "registry.yaml"   # per-target file installed in the skill directory
+REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 7, 0)
 SC_COMPOSE_CEILING_MAJOR = 2
@@ -196,9 +210,9 @@ class Package:
     version: str
     sc_decidr_version: str
     sitr_version: str
-    skill: Tuple[str, ...]                    # paths under .<target>/skills/judge-jev/
-    rendered: frozenset                       # skill paths rendered from <rel>.j2
-    agents: Tuple[str, ...]                   # agent file names, the same for every target
+    skill: Tuple[str, ...]  # paths under .<target>/skills/judge-jev/
+    rendered: frozenset  # skill paths rendered from <rel>.j2
+    agents: Tuple[str, ...]  # agent file names, the same for every target
     legacy_skill: Dict[str, Set[str]]
     legacy_agents: Dict[str, Dict[str, Set[str]]]
 
@@ -207,11 +221,17 @@ def _read_json(path: Path, code: str) -> Result[Any, ToolError]:
     try:
         return Ok(json.loads(path.read_text(encoding="utf-8")))
     except (OSError, UnicodeError) as exc:
-        return err(code, f"{path} could not be read: {type(exc).__name__}: {exc}",
-                   "Reinstall the plugin (or restore plugins/sc-judge-jev in a source checkout).")
+        return err(
+            code,
+            f"{path} could not be read: {type(exc).__name__}: {exc}",
+            "Reinstall the plugin (or restore plugins/sc-judge-jev in a source checkout).",
+        )
     except json.JSONDecodeError as exc:
-        return err(code, f"{path} is not valid JSON: {exc.msg}",
-                   "Reinstall the plugin, or regenerate it with scripts/gen_install_data.py in a source checkout.")
+        return err(
+            code,
+            f"{path} is not valid JSON: {exc.msg}",
+            "Reinstall the plugin, or regenerate it with scripts/gen_install_data.py in a source checkout.",
+        )
 
 
 def is_install_template(path: Path) -> bool:
@@ -227,7 +247,11 @@ def is_install_template(path: Path) -> bool:
 
 
 def _tree(base: Path) -> List[Path]:
-    return sorted(p for p in base.rglob("*") if p.is_file() and not IGNORED & set(p.relative_to(base).parts))
+    return sorted(
+        p
+        for p in base.rglob("*")
+        if p.is_file() and not IGNORED & set(p.relative_to(base).parts)
+    )
 
 
 def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
@@ -243,16 +267,24 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
     try:
         runtime_text = runtime_template.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
-        return err(bad, f"{runtime_template} could not be read: {type(exc).__name__}: {exc}")
-    decidr_match = re.search(r'^\s*#\s*"sc-decidr==([0-9]+\.[0-9]+\.[0-9]+)",\s*$', runtime_text, re.M)
+        return err(
+            bad, f"{runtime_template} could not be read: {type(exc).__name__}: {exc}"
+        )
+    decidr_match = re.search(
+        r'^\s*#\s*"sc-decidr==([0-9]+\.[0-9]+\.[0-9]+)",\s*$', runtime_text, re.M
+    )
     if decidr_match is None:
-        return err(bad, f"{runtime_template} must pin sc-decidr to an exact X.Y.Z version")
+        return err(
+            bad, f"{runtime_template} must pin sc-decidr to an exact X.Y.Z version"
+        )
     sc_decidr_version = decidr_match.group(1)
     sitr_version = sc_decidr_version
     agents_src = plugin_dir / "install" / "templates" / "agents"
     harness = plugin_dir / "install" / "harness"
     if not skill_src.is_dir():
-        return err(bad, f"{plugin_dir} has no install/templates/ tree", "Reinstall the plugin.")
+        return err(
+            bad, f"{plugin_dir} has no install/templates/ tree", "Reinstall the plugin."
+        )
     skill: List[str] = []
     rendered: Set[str] = set()
     for path in _tree(skill_src):
@@ -264,12 +296,20 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
     if "SKILL.md" not in rendered:
         return err(bad, f"install/templates/skills/{SKILL_NAME}/SKILL.md.j2 is missing")
     if REGISTRY in skill:
-        return err(bad, f"install/templates/skills/{SKILL_NAME}/{REGISTRY} would shadow the per-target registry")
+        return err(
+            bad,
+            f"install/templates/skills/{SKILL_NAME}/{REGISTRY} would shadow the per-target registry",
+        )
     skill.append(REGISTRY)
     agents = []
-    for path in _tree(agents_src) if agents_src.is_dir() else []:  # a package may ship no agents
+    for path in (
+        _tree(agents_src) if agents_src.is_dir() else []
+    ):  # a package may ship no agents
         if not is_install_template(path) or path.parent != agents_src:
-            return err(bad, f"{path.relative_to(plugin_dir).as_posix()} is not an agent template")
+            return err(
+                bad,
+                f"{path.relative_to(plugin_dir).as_posix()} is not an agent template",
+            )
         agents.append(path.name[: -len(".j2")])
     for target in TARGETS:
         for name in [*(f"agents/{a}" for a in agents), REGISTRY]:
@@ -281,54 +321,100 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
     lg = legacy.value
     try:
         legacy_skill = {rel: set(shas) for rel, shas in lg["skill"].items()}
-        legacy_agents = {t: {n: set(s) for n, s in lg["agents"].get(t, {}).items()} for t in TARGETS}
+        legacy_agents = {
+            t: {n: set(s) for n, s in lg["agents"].get(t, {}).items()} for t in TARGETS
+        }
     except (KeyError, TypeError, AttributeError) as exc:
-        return err(bad, f"install/legacy-owned.json is malformed ({exc})", "Regenerate it with scripts/gen_install_data.py.")
-    return Ok(Package(version, sc_decidr_version, sitr_version, tuple(sorted(skill)), frozenset(rendered), tuple(agents),
-                      legacy_skill, legacy_agents))
+        return err(
+            bad,
+            f"install/legacy-owned.json is malformed ({exc})",
+            "Regenerate it with scripts/gen_install_data.py.",
+        )
+    return Ok(
+        Package(
+            version,
+            sc_decidr_version,
+            sitr_version,
+            tuple(sorted(skill)),
+            frozenset(rendered),
+            tuple(agents),
+            legacy_skill,
+            legacy_agents,
+        )
+    )
 
 
 # ---------------------------------------------------------------- dependencies
 
 
 def check_sc_compose() -> Result[Any, ToolError]:
-    action = (f"Run with `uv run {Path(__file__).name}` (it installs {SC_COMPOSE_SPEC} itself), or "
-              f"python3 -m pip install '{SC_COMPOSE_SPEC}' (CPython 3.11 wheels).")
+    action = (
+        f"Run with `uv run {Path(__file__).name}` (it installs {SC_COMPOSE_SPEC} itself), or "
+        f"python3 -m pip install '{SC_COMPOSE_SPEC}' (CPython 3.11 wheels)."
+    )
     try:
         module = importlib.import_module("sc_compose")
     except ImportError as exc:
-        return err("DEPENDENCY.SC_COMPOSE", f"the sc-compose wheel is not importable: {exc}", action)
+        return err(
+            "DEPENDENCY.SC_COMPOSE",
+            f"the sc-compose wheel is not importable: {exc}",
+            action,
+        )
     try:
         from importlib import metadata
+
         version = metadata.version("sc-compose")
-    except Exception as exc:  # metadata lookups raise several types; any means "unknown"
-        return err("DEPENDENCY.SC_COMPOSE", f"the sc-compose wheel version is unknown: {type(exc).__name__}", action)
+    except (
+        Exception
+    ) as exc:  # metadata lookups raise several types; any means "unknown"
+        return err(
+            "DEPENDENCY.SC_COMPOSE",
+            f"the sc-compose wheel version is unknown: {type(exc).__name__}",
+            action,
+        )
     parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)", version)
     triple = tuple(int(p) for p in parts.groups()) if parts else None
-    if triple is None or triple < SC_COMPOSE_FLOOR or triple[0] >= SC_COMPOSE_CEILING_MAJOR:
-        return err("DEPENDENCY.SC_COMPOSE", f"the sc-compose wheel is {version}; this installer needs {SC_COMPOSE_SPEC}",
-                   action, data={"version": version})
+    if (
+        triple is None
+        or triple < SC_COMPOSE_FLOOR
+        or triple[0] >= SC_COMPOSE_CEILING_MAJOR
+    ):
+        return err(
+            "DEPENDENCY.SC_COMPOSE",
+            f"the sc-compose wheel is {version}; this installer needs {SC_COMPOSE_SPEC}",
+            action,
+            data={"version": version},
+        )
     return Ok(module)
 
 
 # ---------------------------------------------------------------- rendering
 
 
-def render_template(sc_compose: Any, template: Path, version: str,
-                    extra_variables: Optional[Dict[str, str]] = None) -> Result[str, ToolError]:
+def render_template(
+    sc_compose: Any,
+    template: Path,
+    version: str,
+    extra_variables: Optional[Dict[str, str]] = None,
+) -> Result[str, ToolError]:
     """Strict sc-compose render with package metadata and declared runtime versions."""
     template = template.resolve()
     variables = {"version": version, **(extra_variables or {})}
     request = sc_compose.ComposeRequest(
-        str(template.parent), sc_compose.ComposeMode.file(str(template)),
+        str(template.parent),
+        sc_compose.ComposeMode.file(str(template)),
         vars_input=variables,
-        policy=sc_compose.ComposePolicy(strict_undeclared_variables=True))
+        policy=sc_compose.ComposePolicy(strict_undeclared_variables=True),
+    )
     try:
         text = sc_compose.compose_file(request).rendered_text
     except sc_compose.ScComposeError as exc:
         detail = str(exc.args[0]) if exc.args else str(exc)
-        return err("RENDER.FAILED", f"sc-compose could not render {template.name}: {detail}",
-                   "Fix the template; tests/sc-judge-jev/test_install.py renders every template.")
+        return err(
+            "RENDER.FAILED",
+            f"sc-compose could not render {template.name}: {detail}",
+            "Fix the template; tests/sc-judge-jev/test_install.py renders every template.",
+        )
     if not text.endswith("\n"):
         text += "\n"
     return Ok(text)
@@ -337,7 +423,9 @@ def render_template(sc_compose: Any, template: Path, version: str,
 class Renderer:
     """Renders and caches the installed bytes of one package and version."""
 
-    def __init__(self, sc_compose: Any, package: Package, plugin_dir: Path = PLUGIN_DIR) -> None:
+    def __init__(
+        self, sc_compose: Any, package: Package, plugin_dir: Path = PLUGIN_DIR
+    ) -> None:
         self.sc_compose = sc_compose
         self.package = package
         self.plugin_dir = plugin_dir
@@ -349,9 +437,15 @@ class Renderer:
     def _render(self, template: Path) -> Result[str, ToolError]:
         key = str(template)
         if key not in self._cache:
-            out = render_template(self.sc_compose, template, self.package.version,
-                                  {"sc_decidr_version": self.package.sc_decidr_version,
-                                   "sitr_version": self.package.sitr_version})
+            out = render_template(
+                self.sc_compose,
+                template,
+                self.package.version,
+                {
+                    "sc_decidr_version": self.package.sc_decidr_version,
+                    "sitr_version": self.package.sitr_version,
+                },
+            )
             if isinstance(out, Err):
                 return out
             self._cache[key] = out.value
@@ -394,11 +488,21 @@ def read_lock(root: Path) -> Result[Optional[Lock], ToolError]:
     if isinstance(loaded, Err):
         return err("INSTALL.LOCK_INVALID", loaded.error.message, fix)
     d = loaded.value
-    if (not isinstance(d, dict) or d.get("package") != PACKAGE or not isinstance(d.get("files"), dict)
-            or not isinstance(d.get("targets"), list)
-            or any(t not in TARGETS for t in d["targets"])
-            or not all(isinstance(k, str) and isinstance(v, str) for k, v in d["files"].items())):
-        return err("INSTALL.LOCK_INVALID", f"{LOCK_RELPATH} is not an {PACKAGE} install record", fix)
+    if (
+        not isinstance(d, dict)
+        or d.get("package") != PACKAGE
+        or not isinstance(d.get("files"), dict)
+        or not isinstance(d.get("targets"), list)
+        or any(t not in TARGETS for t in d["targets"])
+        or not all(
+            isinstance(k, str) and isinstance(v, str) for k, v in d["files"].items()
+        )
+    ):
+        return err(
+            "INSTALL.LOCK_INVALID",
+            f"{LOCK_RELPATH} is not an {PACKAGE} install record",
+            fix,
+        )
     return Ok(Lock(str(d.get("version")), tuple(d["targets"]), dict(d["files"])))
 
 
@@ -419,22 +523,34 @@ def harness_installed(root: Path, target: str) -> bool:
     return (root / f".{target}" / "skills" / SKILL_NAME).exists()
 
 
-def choose_targets(root: Path, lock: Optional[Lock], requested: List[str]) -> TargetReasons:
+def choose_targets(
+    root: Path, lock: Optional[Lock], requested: List[str]
+) -> TargetReasons:
     """Every harness the destination uses, plus the requested ones; --target only adds."""
     reasons: TargetReasons = {}
     for target in TARGETS:
-        why = [name for name, hit in (("locked", lock is not None and target in lock.targets),
-                                      ("installed", harness_installed(root, target)),
-                                      ("present", harness_present(root, target)),
-                                      ("requested", target in requested)) if hit]
+        why = [
+            name
+            for name, hit in (
+                ("locked", lock is not None and target in lock.targets),
+                ("installed", harness_installed(root, target)),
+                ("present", harness_present(root, target)),
+                ("requested", target in requested),
+            )
+            if hit
+        ]
         if why:
             reasons[target] = why
     return reasons or {"claude": ["default"]}
 
 
 def lock_text(version: str, targets: List[str], files: Dict[str, str]) -> str:
-    body = {"package": PACKAGE, "version": version, "targets": targets,
-            "files": dict(sorted(files.items()))}
+    body = {
+        "package": PACKAGE,
+        "version": version,
+        "targets": targets,
+        "files": dict(sorted(files.items())),
+    }
     return json.dumps(body, indent=2) + "\n"
 
 
@@ -469,8 +585,11 @@ def _load_yaml() -> Result[Any, ToolError]:
     try:
         return Ok(importlib.import_module("yaml"))
     except ImportError:
-        return err("DEPENDENCY.PYYAML", f"PyYAML is required to read and write {SETTINGS_RELPATH} and is not installed",
-                   f"Run with `uv run {Path(__file__).name}`, or install it: python3 -m pip install pyyaml")
+        return err(
+            "DEPENDENCY.PYYAML",
+            f"PyYAML is required to read and write {SETTINGS_RELPATH} and is not installed",
+            f"Run with `uv run {Path(__file__).name}`, or install it: python3 -m pip install pyyaml",
+        )
 
 
 def _strict_loader(yaml: Any) -> type:
@@ -484,7 +603,9 @@ def _strict_loader(yaml: Any) -> type:
                 except TypeError:
                     break  # unhashable key: PyYAML reports it below
                 if duplicate:
-                    raise yaml.constructor.ConstructorError(None, None, f"duplicate key {key!r}", key_node.start_mark)
+                    raise yaml.constructor.ConstructorError(
+                        None, None, f"duplicate key {key!r}", key_node.start_mark
+                    )
                 seen.add(key)
             return super().construct_mapping(node, deep=deep)
 
@@ -493,33 +614,59 @@ def _strict_loader(yaml: Any) -> type:
 
 def parse_settings(text: str, yaml: Any) -> Result[Settings, ToolError]:
     path = SETTINGS_RELPATH
-    fix = (f"Edit {path}: it must hold 'schema_version: {SCHEMA_VERSION}' and optionally "
-           "'allow_remote_judge: true' or 'allow_remote_judge: false'.")
+    fix = (
+        f"Edit {path}: it must hold 'schema_version: {SCHEMA_VERSION}' and optionally "
+        "'allow_remote_judge: true' or 'allow_remote_judge: false'."
+    )
     try:
-        data: Any = yaml.load(text, Loader=_strict_loader(yaml))  # a SafeLoader subclass
+        data: Any = yaml.load(
+            text, Loader=_strict_loader(yaml)
+        )  # a SafeLoader subclass
     except yaml.YAMLError as exc:
         return err("SETTINGS.MALFORMED", f"{path} is not valid YAML: {exc}", fix)
     if not isinstance(data, dict):
-        return err("SETTINGS.MALFORMED", f"{path} must be a YAML mapping, got {type(data).__name__}", fix)
+        return err(
+            "SETTINGS.MALFORMED",
+            f"{path} must be a YAML mapping, got {type(data).__name__}",
+            fix,
+        )
     unknown = sorted(str(k) for k in data if k not in SETTINGS_KEYS)
     if unknown:
-        return err("SETTINGS.UNKNOWN_KEY", f"{path} has unknown key(s): {', '.join(unknown)}",
-                   f"Remove them; supported keys are {', '.join(SETTINGS_KEYS)}.", data={"unknown_keys": unknown})
+        return err(
+            "SETTINGS.UNKNOWN_KEY",
+            f"{path} has unknown key(s): {', '.join(unknown)}",
+            f"Remove them; supported keys are {', '.join(SETTINGS_KEYS)}.",
+            data={"unknown_keys": unknown},
+        )
     version = data.get("schema_version")
     if type(version) is not int or version != SCHEMA_VERSION:
-        return err("SETTINGS.SCHEMA_VERSION",
-                   f"{path} schema_version is {version!r}; this plugin reads schema_version {SCHEMA_VERSION}",
-                   fix, data={"schema_version": version if isinstance(version, (int, str)) else None})
+        return err(
+            "SETTINGS.SCHEMA_VERSION",
+            f"{path} schema_version is {version!r}; this plugin reads schema_version {SCHEMA_VERSION}",
+            fix,
+            data={
+                "schema_version": version if isinstance(version, (int, str)) else None
+            },
+        )
     remote = data.get("allow_remote_judge")
     if "allow_remote_judge" in data and type(remote) is not bool:
-        return err("SETTINGS.INVALID_REMOTE_JUDGE", f"{path} allow_remote_judge is {remote!r}; expected true or false", fix)
+        return err(
+            "SETTINGS.INVALID_REMOTE_JUDGE",
+            f"{path} allow_remote_judge is {remote!r}; expected true or false",
+            fix,
+        )
     reports = data.get("reports_dir")
     if "reports_dir" in data:
         problem = _paths.reports_dir_problem(reports)
         if problem:
-            return err("SETTINGS.INVALID_REPORTS_DIR", f"{path} reports_dir {problem}",
-                       "Set reports_dir to a relative folder such as site/reports/judge-jev.")
-    return Ok(Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports))
+            return err(
+                "SETTINGS.INVALID_REPORTS_DIR",
+                f"{path} reports_dir {problem}",
+                "Set reports_dir to a relative folder such as site/reports/judge-jev.",
+            )
+    return Ok(
+        Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports)
+    )
 
 
 def settings_path(root: Path) -> Path:
@@ -537,24 +684,38 @@ def read_settings(root: Path) -> Result[Optional[Settings], ToolError]:
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as exc:
-        return err("SETTINGS.UNREADABLE", f"{SETTINGS_RELPATH} could not be read: {type(exc).__name__}",
-                   f"Make {SETTINGS_RELPATH} a readable UTF-8 file.")
+        return err(
+            "SETTINGS.UNREADABLE",
+            f"{SETTINGS_RELPATH} could not be read: {type(exc).__name__}",
+            f"Make {SETTINGS_RELPATH} a readable UTF-8 file.",
+        )
     return parse_settings(text, yaml.value)
 
 
 def render_settings(settings: Settings) -> str:
     """The committed form: header comment, purpose line, one key per line (absent keys are omitted)."""
-    if settings.allow_remote_judge is not None and type(settings.allow_remote_judge) is not bool:
-        raise ValueError(f"render_settings got allow_remote_judge {settings.allow_remote_judge!r}")  # caller bug
+    if (
+        settings.allow_remote_judge is not None
+        and type(settings.allow_remote_judge) is not bool
+    ):
+        raise ValueError(
+            f"render_settings got allow_remote_judge {settings.allow_remote_judge!r}"
+        )  # caller bug
     text = SETTINGS_HEADER.format(schema_version=settings.schema_version)
     if settings.allow_remote_judge is not None:
-        text += REMOTE_JUDGE_LINES.format(value="true" if settings.allow_remote_judge else "false")
+        text += REMOTE_JUDGE_LINES.format(
+            value="true" if settings.allow_remote_judge else "false"
+        )
     if settings.reports_dir is not None:
         problem = _paths.reports_dir_problem(settings.reports_dir)
         if problem:
             raise ValueError(f"reports_dir {problem}")
         text += "# reports_dir: relative to the folder holding .sc/.\n"
-        text += "reports_dir: " + json.dumps(settings.reports_dir, ensure_ascii=False) + "\n"
+        text += (
+            "reports_dir: "
+            + json.dumps(settings.reports_dir, ensure_ascii=False)
+            + "\n"
+        )
     return text
 
 
@@ -567,7 +728,9 @@ def write_settings(root: Path, settings: Settings) -> Result[Path, ToolError]:
     text = render_settings(settings)
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix=".settings.", suffix=".tmp", dir=str(path.parent))
+        fd, tmp = tempfile.mkstemp(
+            prefix=".settings.", suffix=".tmp", dir=str(path.parent)
+        )
         try:
             with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
@@ -577,11 +740,16 @@ def write_settings(root: Path, settings: Settings) -> Result[Path, ToolError]:
                 os.unlink(tmp)
             raise
     except OSError as exc:
-        return err("SETTINGS.WRITE_FAILED", f"could not write {SETTINGS_RELPATH}: {type(exc).__name__}: {exc}",
-                   f"Check permissions on {path.parent}.")
+        return err(
+            "SETTINGS.WRITE_FAILED",
+            f"could not write {SETTINGS_RELPATH}: {type(exc).__name__}: {exc}",
+            f"Check permissions on {path.parent}.",
+        )
     reread = parse_settings(text, yaml.value)
     if isinstance(reread, Err) or reread.value != settings:
-        raise AssertionError("rendered settings do not round-trip")  # bug, not an expected failure
+        raise AssertionError(
+            "rendered settings do not round-trip"
+        )  # bug, not an expected failure
     return Ok(path)
 
 
@@ -607,7 +775,9 @@ class Plan:
     version: str
     targets: List[str]
     target_reasons: TargetReasons = field(default_factory=dict)
-    writes: Dict[str, Tuple[bytes, bool]] = field(default_factory=dict)  # key -> (bytes, executable)
+    writes: Dict[str, Tuple[bytes, bool]] = field(
+        default_factory=dict
+    )  # key -> (bytes, executable)
     create: List[str] = field(default_factory=list)
     replace: List[str] = field(default_factory=list)
     unchanged: List[str] = field(default_factory=list)
@@ -618,7 +788,9 @@ class Plan:
     lock_files: Dict[str, str] = field(default_factory=dict)
     remote_judge_change: Optional[dict] = None
     reports_dir: Optional[str] = None  # preserved when changing remote consent
-    allow_remote_judge: Optional[bool] = None  # the value the settings file holds after the install
+    allow_remote_judge: Optional[bool] = (
+        None  # the value the settings file holds after the install
+    )
 
 
 def _skill_prefix(target: str) -> str:
@@ -629,7 +801,9 @@ def _agents_prefix(target: str) -> str:
     return f".{target}/agents/"
 
 
-def wanted_files(package: Package, renderer: Renderer, targets: List[str]) -> Result[Dict[str, Tuple[bytes, bool]], ToolError]:
+def wanted_files(
+    package: Package, renderer: Renderer, targets: List[str]
+) -> Result[Dict[str, Tuple[bytes, bool]], ToolError]:
     out: Dict[str, Tuple[bytes, bool]] = {}
     for target in targets:
         for rel in package.skill:
@@ -637,7 +811,9 @@ def wanted_files(package: Package, renderer: Renderer, targets: List[str]) -> Re
             if isinstance(data, Err):
                 return data
             src = renderer.skill_source(rel, target)
-            executable = bool(src.stat().st_mode & stat.S_IXUSR)  # a script template keeps its source's mode
+            executable = bool(
+                src.stat().st_mode & stat.S_IXUSR
+            )  # a script template keeps its source's mode
             out[_skill_prefix(target) + rel] = (data.value, executable)
         for name in package.agents:
             data = renderer.agent_file(target, name)
@@ -647,12 +823,14 @@ def wanted_files(package: Package, renderer: Renderer, targets: List[str]) -> Re
     return Ok(out)
 
 
-def known_bytes(key: str, package: Package, renderer: Renderer) -> Result[Set[str], ToolError]:
+def known_bytes(
+    key: str, package: Package, renderer: Renderer
+) -> Result[Set[str], ToolError]:
     """sha256 of every byte string this package (any version) shipped at ``key``."""
     shas: Set[str] = set()
     for target in TARGETS:
         if key.startswith(_skill_prefix(target)):
-            rel = key[len(_skill_prefix(target)):]
+            rel = key[len(_skill_prefix(target)) :]
             shas |= package.legacy_skill.get(rel, set())
             if rel in package.skill:
                 data = renderer.skill_file(rel, target)
@@ -660,7 +838,7 @@ def known_bytes(key: str, package: Package, renderer: Renderer) -> Result[Set[st
                     return data
                 shas.add(sha256(data.value))
         elif key.startswith(_agents_prefix(target)):
-            name = key[len(_agents_prefix(target)):]
+            name = key[len(_agents_prefix(target)) :]
             shas |= package.legacy_agents[target].get(name, set())
             if name in package.agents:
                 data = renderer.agent_file(target, name)
@@ -680,12 +858,21 @@ def _problem(plan: Plan, code: str, key: str, message: str) -> None:
     plan.problems.append({"code": code, "path": key, "message": message})
 
 
-def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optional[Settings], lock: Optional[Lock],
-               requested_targets: List[str], overwrite: bool) -> Result[Plan, ToolError]:
+def build_plan(
+    root: Path,
+    package: Package,
+    renderer: Renderer,
+    settings: Optional[Settings],
+    lock: Optional[Lock],
+    requested_targets: List[str],
+    overwrite: bool,
+) -> Result[Plan, ToolError]:
     """Everything the install would do. Reads the destination; writes nothing."""
     reasons = choose_targets(root, lock, requested_targets)
     targets = list(reasons)
-    plan = Plan(root=root, version=package.version, targets=targets, target_reasons=reasons)
+    plan = Plan(
+        root=root, version=package.version, targets=targets, target_reasons=reasons
+    )
     wanted = wanted_files(package, renderer, targets)
     if isinstance(wanted, Err):
         return wanted
@@ -705,13 +892,23 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
     for target in targets:
         skill_dir = root / f".{target}" / "skills" / SKILL_NAME
         if skill_dir.is_symlink() or (skill_dir.exists() and not skill_dir.is_dir()):
-            _problem(plan, "SKILL.NOT_A_DIRECTORY", _skill_prefix(target).rstrip("/"),
-                     f"{_skill_prefix(target).rstrip('/')} exists and is not a directory; move it aside and rerun")
+            _problem(
+                plan,
+                "SKILL.NOT_A_DIRECTORY",
+                _skill_prefix(target).rstrip("/"),
+                f"{_skill_prefix(target).rstrip('/')} exists and is not a directory; move it aside and rerun",
+            )
             foreign.add(target)
             continue
-        if not skill_dir.is_dir() or any(k.startswith(_skill_prefix(target)) for k in locked):
+        if not skill_dir.is_dir() or any(
+            k.startswith(_skill_prefix(target)) for k in locked
+        ):
             continue
-        files = [p for p in skill_dir.rglob("*") if p.is_file() and not IGNORED & set(p.relative_to(skill_dir).parts)]
+        files = [
+            p
+            for p in skill_dir.rglob("*")
+            if p.is_file() and not IGNORED & set(p.relative_to(skill_dir).parts)
+        ]
         if not files:
             continue
         mine = False
@@ -724,16 +921,25 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
                 break
         if not mine:
             foreign.add(target)
-            _problem(plan, "SKILL.FOREIGN_DIR", _skill_prefix(target).rstrip("/"),
-                     f"{_skill_prefix(target).rstrip('/')} exists and holds no file {PACKAGE} shipped; "
-                     "move it aside and rerun")
+            _problem(
+                plan,
+                "SKILL.FOREIGN_DIR",
+                _skill_prefix(target).rstrip("/"),
+                f"{_skill_prefix(target).rstrip('/')} exists and holds no file {PACKAGE} shipped; "
+                "move it aside and rerun",
+            )
 
     for key, (data, executable) in sorted(wanted_map.items()):
         if any(key.startswith(_skill_prefix(t)) for t in foreign):
             continue
         path = root / key
         if path.is_symlink() or (path.exists() and not path.is_file()):
-            _problem(plan, "FILE.NOT_REGULAR", key, f"{key} exists and is not a regular file; move it aside and rerun")
+            _problem(
+                plan,
+                "FILE.NOT_REGULAR",
+                key,
+                f"{key} exists and is not a regular file; move it aside and rerun",
+            )
             continue
         if path.is_file():
             current = path.read_bytes()
@@ -744,10 +950,20 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
                 if overwrite:
                     plan.backup.append(key)
                 elif state.value is None:
-                    _problem(plan, "FILE.MODIFIED", key, f"{key} was modified since {PACKAGE} installed it{hint}")
+                    _problem(
+                        plan,
+                        "FILE.MODIFIED",
+                        key,
+                        f"{key} was modified since {PACKAGE} installed it{hint}",
+                    )
                     continue
                 else:
-                    _problem(plan, "FILE.UNOWNED", key, f"{key} exists and is not {PACKAGE}'s{hint}")
+                    _problem(
+                        plan,
+                        "FILE.UNOWNED",
+                        key,
+                        f"{key} exists and is not {PACKAGE}'s{hint}",
+                    )
                     continue
             if current == data and key not in plan.backup:
                 plan.unchanged.append(key)
@@ -773,8 +989,12 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
             plan.backup.append(key)
             plan.remove.append(key)
         else:
-            _problem(plan, "FILE.MODIFIED_RETIRED", key,
-                     f"{key} was modified since {PACKAGE} installed it, and this version no longer ships it{hint}")
+            _problem(
+                plan,
+                "FILE.MODIFIED_RETIRED",
+                key,
+                f"{key} was modified since {PACKAGE} installed it, and this version no longer ships it{hint}",
+            )
     if lock is None:
         for target in targets:
             if target in foreign:
@@ -795,19 +1015,27 @@ def build_plan(root: Path, package: Package, renderer: Renderer, settings: Optio
                     plan.backup.append(key)
                     plan.remove.append(key)
                 else:
-                    plan.warnings.append(f"{key}: an earlier {PACKAGE} version shipped this path, but these bytes are "
-                                         "not one it shipped; left in place (move it aside, or rerun with --overwrite)")
+                    plan.warnings.append(
+                        f"{key}: an earlier {PACKAGE} version shipped this path, but these bytes are "
+                        "not one it shipped; left in place (move it aside, or rerun with --overwrite)"
+                    )
     for target in targets:
         skill_dir = root / f".{target}" / "skills" / SKILL_NAME
         if target in foreign or not skill_dir.is_dir():
             continue
         for path in sorted(skill_dir.rglob("*")):
             key = path.relative_to(root).as_posix()
-            if path.is_file() and key not in handled and not IGNORED & set(path.relative_to(skill_dir).parts):
+            if (
+                path.is_file()
+                and key not in handled
+                and not IGNORED & set(path.relative_to(skill_dir).parts)
+            ):
                 plan.warnings.append(f"{key}: not a {PACKAGE} file; left in place")
 
     plan.reports_dir = settings.reports_dir if settings is not None else None
-    plan.allow_remote_judge = settings.allow_remote_judge if settings is not None else None
+    plan.allow_remote_judge = (
+        settings.allow_remote_judge if settings is not None else None
+    )
     plan.backup = sorted(set(plan.backup))
     plan.remove = sorted(set(plan.remove))
     return Ok(plan)
@@ -821,8 +1049,14 @@ def _prune(root: Path, start: Path, stop: Path) -> None:
     current = start
     while current != stop and stop in current.parents and current.is_dir():
         entries = list(current.iterdir())
-        if any(e.name not in IGNORED or (e.is_file() and e.name != ".DS_Store") for e in entries):
-            if not all(e.is_dir() and e.name == "__pycache__" or e.name == ".DS_Store" for e in entries):
+        if any(
+            e.name not in IGNORED or (e.is_file() and e.name != ".DS_Store")
+            for e in entries
+        ):
+            if not all(
+                e.is_dir() and e.name == "__pycache__" or e.name == ".DS_Store"
+                for e in entries
+            ):
                 return
         for e in entries:
             if e.is_dir():
@@ -852,7 +1086,9 @@ def apply_plan(plan: Plan) -> Result[List[str], ToolError]:
             if not path.is_file() or path.read_bytes() != data:
                 path.write_bytes(data)
             if executable and os.name != "nt":
-                path.chmod(path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+                path.chmod(
+                    path.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH
+                )
         for key in plan.remove:
             path = root / key
             if path.is_file():
@@ -862,13 +1098,25 @@ def apply_plan(plan: Plan) -> Result[List[str], ToolError]:
         lock_path = root.joinpath(*LOCK_RELPATH.split("/"))
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = lock_path.with_name(lock_path.name + ".tmp")
-        tmp.write_text(lock_text(plan.version, plan.targets, plan.lock_files), encoding="utf-8")
+        tmp.write_text(
+            lock_text(plan.version, plan.targets, plan.lock_files), encoding="utf-8"
+        )
         os.replace(tmp, lock_path)
     except OSError as exc:
-        return err("INSTALL.WRITE_FAILED", f"writing the install failed: {type(exc).__name__}: {exc}",
-                   "Fix the reported path (permissions, disk space), then rerun; the lock file is written last.")
+        return err(
+            "INSTALL.WRITE_FAILED",
+            f"writing the install failed: {type(exc).__name__}: {exc}",
+            "Fix the reported path (permissions, disk space), then rerun; the lock file is written last.",
+        )
     if plan.remote_judge_change is not None:
-        saved = write_settings(root, Settings(schema_version=SCHEMA_VERSION, allow_remote_judge=plan.allow_remote_judge, reports_dir=plan.reports_dir))
+        saved = write_settings(
+            root,
+            Settings(
+                schema_version=SCHEMA_VERSION,
+                allow_remote_judge=plan.allow_remote_judge,
+                reports_dir=plan.reports_dir,
+            ),
+        )
         if isinstance(saved, Err):
             return saved
     changed = plan.create + plan.replace + plan.remove
@@ -897,21 +1145,30 @@ def check_dest(dest: Path, plugin_dir: Path = PLUGIN_DIR) -> Result[Path, ToolEr
     try:
         dest = dest.expanduser()
     except (KeyError, RuntimeError):  # "~" with no determinable home directory
-        return err("INSTALL.DEST", f"--dest {str(dest)!r} starts with '~' but the home directory cannot be determined",
-                   "Pass the folder as an absolute path.")
+        return err(
+            "INSTALL.DEST",
+            f"--dest {str(dest)!r} starts with '~' but the home directory cannot be determined",
+            "Pass the folder as an absolute path.",
+        )
     if not dest.is_dir():
-        return err("INSTALL.DEST", f"--dest {str(dest)!r} is not a directory",
-                   "Pass an existing folder: a repository, or a parent folder holding repositories.")
+        return err(
+            "INSTALL.DEST",
+            f"--dest {str(dest)!r} is not a directory",
+            "Pass an existing folder: a repository, or a parent folder holding repositories.",
+        )
     root = dest.resolve()
     why = global_location(root)
     plugin = plugin_dir.resolve()
     if why is None and (root == plugin or plugin in root.parents):
         why = f"{root} is inside the plugin directory {plugin}"
     if why is not None:
-        return err("INSTALL.DEST_GLOBAL", f"--dest refused: {why}",
-                   "judge-jev installs per folder, never globally: pass a repository or a parent folder of "
-                   "repositories (not the home directory, ~/.claude, ~/.codex, ~/.cursor, ~/.agents or a plugin cache).",
-                   data={"dest": str(root)})
+        return err(
+            "INSTALL.DEST_GLOBAL",
+            f"--dest refused: {why}",
+            "judge-jev installs per folder, never globally: pass a repository or a parent folder of "
+            "repositories (not the home directory, ~/.claude, ~/.codex, ~/.cursor, ~/.agents or a plugin cache).",
+            data={"dest": str(root)},
+        )
     return Ok(root)
 
 
@@ -929,39 +1186,65 @@ def status(dest: Path, plugin_dir: Path = PLUGIN_DIR) -> Result[dict, ToolError]
         return lock
     covering = None
     if lock.value is None:
-        above = find_lock(root.value.parent) if root.value.parent != root.value else None
+        above = (
+            find_lock(root.value.parent) if root.value.parent != root.value else None
+        )
         if above is not None:
             parent_root = above.parent.parent.parent
             found = read_lock(parent_root)
-            covering = {"root": str(parent_root), "version": found.value.version if isinstance(found, Ok) and found.value else None,
-                        "valid": isinstance(found, Ok)}
+            covering = {
+                "root": str(parent_root),
+                "version": found.value.version
+                if isinstance(found, Ok) and found.value
+                else None,
+                "valid": isinstance(found, Ok),
+            }
     installed = lock.value.version if lock.value is not None else None
-    missing = [t for t in TARGETS if harness_present(root.value, t) and not harness_installed(root.value, t)]
+    missing = [
+        t
+        for t in TARGETS
+        if harness_present(root.value, t) and not harness_installed(root.value, t)
+    ]
     have, want = version_tuple(installed), version_tuple(mine)
     if installed is None:
-        state, message = "not_installed", f"not installed in {root.value}, installer {mine}"
+        state, message = (
+            "not_installed",
+            f"not installed in {root.value}, installer {mine}",
+        )
         if covering is not None:
-            message += f" (an install at {covering['root']} covers it: {covering['version']})"
+            message += (
+                f" (an install at {covering['root']} covers it: {covering['version']})"
+            )
     elif have is None or want is None or have < want:
         state, message = "older", f"installed {installed}, installer {mine}"
     elif have == want:
         state, message = "current", f"installed {installed}, installer {mine}"
     else:
-        state, message = "newer", f"installed {installed} is newer than installer {mine}"
+        state, message = (
+            "newer",
+            f"installed {installed} is newer than installer {mine}",
+        )
     if missing:
-        message += ("; no judge-jev in " + ", ".join(f".{t}/" for t in missing)
-                    + " (rerun the installer without --target to install every harness)")
-    return Ok({
-        "package": PACKAGE,
-        "dest": str(root.value),
-        "installer_version": mine,
-        "installed_version": installed,
-        "installed_targets": list(lock.value.targets) if lock.value is not None else [],
-        "missing_targets": missing,
-        "covering_install": covering,
-        "state": state,
-        "message": message,
-    })
+        message += (
+            "; no judge-jev in "
+            + ", ".join(f".{t}/" for t in missing)
+            + " (rerun the installer without --target to install every harness)"
+        )
+    return Ok(
+        {
+            "package": PACKAGE,
+            "dest": str(root.value),
+            "installer_version": mine,
+            "installed_version": installed,
+            "installed_targets": list(lock.value.targets)
+            if lock.value is not None
+            else [],
+            "missing_targets": missing,
+            "covering_install": covering,
+            "state": state,
+            "message": message,
+        }
+    )
 
 
 def install(opts: Options, *, plugin_dir: Path = PLUGIN_DIR) -> Result[dict, ToolError]:
@@ -972,7 +1255,9 @@ def install(opts: Options, *, plugin_dir: Path = PLUGIN_DIR) -> Result[dict, Too
     package = load_package(plugin_dir)
     if isinstance(package, Err):
         return package
-    settings = read_settings(root.value)  # the destination's own file: the one this install writes
+    settings = read_settings(
+        root.value
+    )  # the destination's own file: the one this install writes
     if isinstance(settings, Err):
         return settings
     lock = read_lock(root.value)
@@ -982,28 +1267,49 @@ def install(opts: Options, *, plugin_dir: Path = PLUGIN_DIR) -> Result[dict, Too
     if isinstance(sc_compose, Err):
         return sc_compose
     renderer = Renderer(sc_compose.value, package.value, plugin_dir)
-    planned = build_plan(root.value, package.value, renderer, settings.value, lock.value, opts.targets, opts.overwrite)
+    planned = build_plan(
+        root.value,
+        package.value,
+        renderer,
+        settings.value,
+        lock.value,
+        opts.targets,
+        opts.overwrite,
+    )
     if isinstance(planned, Err):
         return planned
     plan = planned.value
-    if opts.allow_remote_judge is not None and opts.allow_remote_judge != plan.allow_remote_judge:
-        plan.remote_judge_change = {"path": SETTINGS_RELPATH, "from": plan.allow_remote_judge, "to": opts.allow_remote_judge}
+    if (
+        opts.allow_remote_judge is not None
+        and opts.allow_remote_judge != plan.allow_remote_judge
+    ):
+        plan.remote_judge_change = {
+            "path": SETTINGS_RELPATH,
+            "from": plan.allow_remote_judge,
+            "to": opts.allow_remote_judge,
+        }
         plan.allow_remote_judge = opts.allow_remote_judge
     if plan.problems:
-        return err("INSTALL.CONFLICT",
-                   f"{len(plan.problems)} file(s) are in the way; nothing was written: "
-                   + "; ".join(p["message"] for p in plan.problems),
-                   "Restore or move each listed file and rerun, or rerun with --overwrite to move them to .backup/.",
-                   data={"problems": plan.problems})
+        return err(
+            "INSTALL.CONFLICT",
+            f"{len(plan.problems)} file(s) are in the way; nothing was written: "
+            + "; ".join(p["message"] for p in plan.problems),
+            "Restore or move each listed file and rerun, or rerun with --overwrite to move them to .backup/.",
+            data={"problems": plan.problems},
+        )
     repository = enclosing_repository(root.value)
     notes = []
     if plan.allow_remote_judge is None:
-        notes.append(f"{SETTINGS_RELPATH} does not set allow_remote_judge, so live Jev calls are refused. Ask the user "
-                     "once whether record text may be sent to TypeSafe (Jev), then rerun with --allow-remote-judge or "
-                     "--no-remote-judge (or run 'judge_jev_settings.py set allow_remote_judge true|false') and commit it.")
+        notes.append(
+            f"{SETTINGS_RELPATH} does not set allow_remote_judge, so live Jev calls are refused. Ask the user "
+            "once whether record text may be sent to TypeSafe (Jev), then rerun with --allow-remote-judge or "
+            "--no-remote-judge (or run 'judge_jev_settings.py set allow_remote_judge true|false') and commit it."
+        )
     if repository is None:
-        notes.append(f"{root.value} is not a repository: repositories below it inherit this install and its "
-                     f"{SETTINGS_RELPATH} (the nearest settings file wins, so a repository can override it with its own).")
+        notes.append(
+            f"{root.value} is not a repository: repositories below it inherit this install and its "
+            f"{SETTINGS_RELPATH} (the nearest settings file wins, so a repository can override it with its own)."
+        )
     data: Dict[str, Any] = {
         "package": PACKAGE,
         "version": plan.version,
@@ -1055,28 +1361,62 @@ def _targets(value: str) -> List[str]:
     for part in value.split(","):
         name = part.strip().lstrip(".")
         if name not in TARGETS:
-            raise argparse.ArgumentTypeError(f"unknown target {part.strip()!r}; choose from {', '.join(TARGETS)}")
+            raise argparse.ArgumentTypeError(
+                f"unknown target {part.strip()!r}; choose from {', '.join(TARGETS)}"
+            )
         out.append(name)
     return out
 
 
 def _parser() -> argparse.ArgumentParser:
-    p = _JsonArgumentParser(prog="install.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--dest", required=True,
-                   help="the folder to install into: a repository, or a parent folder holding repositories")
-    p.add_argument("--status", action="store_true",
-                   help="read-only: compare this installer's version with the destination's install lock")
-    p.add_argument("--target", type=_targets, action="append", default=None, metavar="claude,codex,cursor",
-                   help="harness directories to add (repeatable or comma-separated); every harness the folder "
-                        "uses is always included: locked, installed or present (default claude when none)")
-    p.add_argument("--overwrite", action="store_true",
-                   help=f"move modified or foreign files in the way to {BACKUP_DIR}/<UTC>/ and install over them")
-    p.add_argument("--dry-run", action="store_true", help="print the plan and write nothing")
+    p = _JsonArgumentParser(
+        prog="install.py",
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    p.add_argument(
+        "--dest",
+        required=True,
+        help="the folder to install into: a repository, or a parent folder holding repositories",
+    )
+    p.add_argument(
+        "--status",
+        action="store_true",
+        help="read-only: compare this installer's version with the destination's install lock",
+    )
+    p.add_argument(
+        "--target",
+        type=_targets,
+        action="append",
+        default=None,
+        metavar="claude,codex,cursor",
+        help="harness directories to add (repeatable or comma-separated); every harness the folder "
+        "uses is always included: locked, installed or present (default claude when none)",
+    )
+    p.add_argument(
+        "--overwrite",
+        action="store_true",
+        help=f"move modified or foreign files in the way to {BACKUP_DIR}/<UTC>/ and install over them",
+    )
+    p.add_argument(
+        "--dry-run", action="store_true", help="print the plan and write nothing"
+    )
     remote = p.add_mutually_exclusive_group()
-    remote.add_argument("--allow-remote-judge", dest="allow_remote_judge", action="store_const", const=True, default=None,
-                        help="record allow_remote_judge: true (the user agreed record text may be sent to TypeSafe)")
-    remote.add_argument("--no-remote-judge", dest="allow_remote_judge", action="store_const", const=False,
-                        help="record allow_remote_judge: false (live Jev calls stay refused)")
+    remote.add_argument(
+        "--allow-remote-judge",
+        dest="allow_remote_judge",
+        action="store_const",
+        const=True,
+        default=None,
+        help="record allow_remote_judge: true (the user agreed record text may be sent to TypeSafe)",
+    )
+    remote.add_argument(
+        "--no-remote-judge",
+        dest="allow_remote_judge",
+        action="store_const",
+        const=False,
+        help="record allow_remote_judge: false (live Jev calls stay refused)",
+    )
     return p
 
 
@@ -1084,22 +1424,39 @@ def _envelope(result: Result[Any, ToolError]) -> Tuple[dict, int]:
     if isinstance(result, Ok):
         return {"success": True, "data": result.value, "error": None}, 0
     e = result.error
-    return {"success": False, "data": dict(e.data) if e.data is not None else None, "error": e.to_json()}, ERROR_EXIT
+    return {
+        "success": False,
+        "data": dict(e.data) if e.data is not None else None,
+        "error": e.to_json(),
+    }, ERROR_EXIT
 
 
 def main(argv: Optional[List[str]] = None, *, plugin_dir: Path = PLUGIN_DIR) -> int:
     try:
         args = _parser().parse_args(argv)
         targets = [t for group in (args.target or []) for t in group]
-        opts = Options(dest=Path(args.dest), targets=list(dict.fromkeys(targets)),
-                       overwrite=args.overwrite, dry_run=args.dry_run,
-                       allow_remote_judge=args.allow_remote_judge)
-        if args.status and (args.target or args.overwrite or args.dry_run
-                            or args.allow_remote_judge is not None):
+        opts = Options(
+            dest=Path(args.dest),
+            targets=list(dict.fromkeys(targets)),
+            overwrite=args.overwrite,
+            dry_run=args.dry_run,
+            allow_remote_judge=args.allow_remote_judge,
+        )
+        if args.status and (
+            args.target
+            or args.overwrite
+            or args.dry_run
+            or args.allow_remote_judge is not None
+        ):
             raise _UsageError("install.py: --status takes only --dest")
     except _UsageError as exc:
-        envelope = {"success": False, "data": None,
-                    "error": ToolError("VALIDATION.INPUT", str(exc), "Run 'install.py --help'.").to_json()}
+        envelope = {
+            "success": False,
+            "data": None,
+            "error": ToolError(
+                "VALIDATION.INPUT", str(exc), "Run 'install.py --help'."
+            ).to_json(),
+        }
         print(json.dumps(envelope, indent=2, sort_keys=True))
         return ERROR_EXIT
     try:
@@ -1108,12 +1465,21 @@ def main(argv: Optional[List[str]] = None, *, plugin_dir: Path = PLUGIN_DIR) -> 
         else:
             envelope, code = _envelope(install(opts, plugin_dir=plugin_dir))
     except Exception as exc:  # a bug, not an expected failure
-        envelope = {"success": False, "data": None, "error": ToolError(
-            "SCRIPT.INTERNAL", f"{type(exc).__name__}: {exc}", "Report this with the command line.").to_json()}
+        envelope = {
+            "success": False,
+            "data": None,
+            "error": ToolError(
+                "SCRIPT.INTERNAL",
+                f"{type(exc).__name__}: {exc}",
+                "Report this with the command line.",
+            ).to_json(),
+        }
         code = ERROR_EXIT
     print(json.dumps(envelope, indent=2, sort_keys=True))
     return code
 
 
 if __name__ == "__main__":
-    sys.exit(_result.run_main(main))  # UTF-8 streams; an interrupt is the CANCELED envelope and exit 130
+    sys.exit(
+        _result.run_main(main)
+    )  # UTF-8 streams; an interrupt is the CANCELED envelope and exit 130

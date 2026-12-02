@@ -1,4 +1,5 @@
 """jev_gate.py: the median confidence gate over repeated quality runs, run as installed and offline."""
+
 import json
 from pathlib import Path
 from child_support import run_child
@@ -15,47 +16,102 @@ GATE = SCRIPTS / "jev_gate.py"
 
 def req(record_id, verdict, statements):
     """A quality result for a REQ: ``statements`` is ``[(index, text, {question: (choice, confidence)})]``."""
-    reason = [{"statement": {"index": index, "modal": "Must", "text": text},
-               "answers": [{"id": q, "choice": c, "confidence": conf} for q, (c, conf) in answers.items()]}
-              for index, text, answers in statements]
-    return {"record": {"id": record_id, "kind": "req"}, "verdict": verdict,
-            "waves": [{"node": "wave-1", "per": "statement", "reason": reason, "verdict": verdict}]}
+    reason = [
+        {
+            "statement": {"index": index, "modal": "Must", "text": text},
+            "answers": [
+                {"id": q, "choice": c, "confidence": conf}
+                for q, (c, conf) in answers.items()
+            ],
+        }
+        for index, text, answers in statements
+    ]
+    return {
+        "record": {"id": record_id, "kind": "req"},
+        "verdict": verdict,
+        "waves": [
+            {"node": "wave-1", "per": "statement", "reason": reason, "verdict": verdict}
+        ],
+    }
 
 
 def adr(record_id, verdict, answers):
-    return {"record": {"id": record_id, "kind": "adr"}, "verdict": verdict,
-            "waves": [{"node": "wave-1", "verdict": verdict,
-                       "reason": [{"id": q, "choice": c, "confidence": conf} for q, (c, conf) in answers.items()]}]}
+    return {
+        "record": {"id": record_id, "kind": "adr"},
+        "verdict": verdict,
+        "waves": [
+            {
+                "node": "wave-1",
+                "verdict": verdict,
+                "reason": [
+                    {"id": q, "choice": c, "confidence": conf}
+                    for q, (c, conf) in answers.items()
+                ],
+            }
+        ],
+    }
 
 
 class GateCase(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
         self.d = Path(self.td.name)
-        _log_environment = mock.patch.dict(os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")})
+        _log_environment = mock.patch.dict(
+            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        )
         _log_environment.start()
         self.addCleanup(_log_environment.stop)
         self.addCleanup(self.td.cleanup)
 
     def write(self, name, results, success=True, error=None):
         path = self.d / name
-        envelope = {"success": success, "data": {"results": results} if success else None, "error": error}
+        envelope = {
+            "success": success,
+            "data": {"results": results} if success else None,
+            "error": error,
+        }
         path.write_text(json.dumps(envelope), encoding="utf-8")
         return str(path)
 
     def run_gate(self, *argv):
-        proc = run_child([sys.executable, str(GATE), *argv], text=True, encoding="utf-8")
+        proc = run_child(
+            [sys.executable, str(GATE), *argv], text=True, encoding="utf-8"
+        )
         return proc.returncode, json.loads(proc.stdout), proc.stderr
 
     def gate(self, *argv):
         code, out, err = self.run_gate(*argv)
-        self.assertEqual((code, out["success"], out["error"], err), (0, True, None, ""), out)
+        self.assertEqual(
+            (code, out["success"], out["error"], err), (0, True, None, ""), out
+        )
         return out["data"]
 
-    def three(self, record_id, confidences, verdicts=("yes", "yes", "yes"), text="X MUST do A."):
-        return [self.write(f"r{i}.json", [req(record_id, verdict, [(1, text, {"term": ("none", conf),
-                                                                                "check": ("unit test", 0.9)})])])
-                for i, (conf, verdict) in enumerate(zip(confidences, verdicts))]
+    def three(
+        self,
+        record_id,
+        confidences,
+        verdicts=("yes", "yes", "yes"),
+        text="X MUST do A.",
+    ):
+        return [
+            self.write(
+                f"r{i}.json",
+                [
+                    req(
+                        record_id,
+                        verdict,
+                        [
+                            (
+                                1,
+                                text,
+                                {"term": ("none", conf), "check": ("unit test", 0.9)},
+                            )
+                        ],
+                    )
+                ],
+            )
+            for i, (conf, verdict) in enumerate(zip(confidences, verdicts))
+        ]
 
 
 class MedianGateTests(GateCase):
@@ -65,27 +121,46 @@ class MedianGateTests(GateCase):
         self.assertEqual((data["runs"], data["passed"], data["failed"]), (3, 1, 0))
         self.assertTrue(record["pass"])
         self.assertEqual(record["low"], [])
-        self.assertEqual((record["lowest"]["question"], record["lowest"]["median"]), ("term", 0.64))
+        self.assertEqual(
+            (record["lowest"]["question"], record["lowest"]["median"]), ("term", 0.64)
+        )
 
     def test_a_median_below_the_gate_fails_and_names_the_answer(self):
         data = self.gate(*self.three("REQ-A-0001", (0.61, 0.52, 0.48)))
         record = data["records"][0]
         self.assertFalse(record["pass"])
         (low,) = record["low"]
-        self.assertEqual((low["statement"], low["question"], low["choice"], low["median"], low["confidences"], low["runner_up"]),
-                         (1, "term", "none", 0.52, [0.61, 0.52, 0.48], None))
+        self.assertEqual(
+            (
+                low["statement"],
+                low["question"],
+                low["choice"],
+                low["median"],
+                low["confidences"],
+                low["runner_up"],
+            ),
+            (1, "term", "none", 0.52, [0.61, 0.52, 0.48], None),
+        )
 
     def test_failing_and_weak_records_preserve_each_runs_reasons(self):
         files = []
         for i in range(3):
             records = []
-            for rid, verdict, confidence in (("REQ-A-0001", "no", 0.9), ("REQ-A-0002", "yes", 0.4)):
-                record = req(rid, verdict, [(1, "X MUST do A.", {"term": ("bad", confidence)})])
+            for rid, verdict, confidence in (
+                ("REQ-A-0001", "no", 0.9),
+                ("REQ-A-0002", "yes", 0.4),
+            ):
+                record = req(
+                    rid, verdict, [(1, "X MUST do A.", {"term": ("bad", confidence)})]
+                )
                 answer = record["waves"][0]["reason"][0]["answers"][0]
                 answer["criterion"] = f"Fix: reason {i}"
                 if i != 1:
-                    answer["runner_up"] = {"choice": f"alternative-{i}", "probability": 0.2 + i / 10,
-                                           "criterion": f"alternative reason {i}"}
+                    answer["runner_up"] = {
+                        "choice": f"alternative-{i}",
+                        "probability": 0.2 + i / 10,
+                        "criterion": f"alternative reason {i}",
+                    }
                 records.append(record)
             files.append(self.write(f"reasons-{i}.json", records))
         records = {record["id"]: record for record in self.gate(*files)["records"]}
@@ -94,19 +169,33 @@ class MedianGateTests(GateCase):
             self.assertFalse(record["pass"])
             (entry,) = record["answers"]
             self.assertEqual(entry["criterion"], "Fix: reason 0")
-            self.assertEqual([run["criterion"] for run in entry["runs"]], [f"Fix: reason {i}" for i in range(3)])
+            self.assertEqual(
+                [run["criterion"] for run in entry["runs"]],
+                [f"Fix: reason {i}" for i in range(3)],
+            )
             self.assertEqual([run["choice"] for run in entry["runs"]], ["bad"] * 3)
-            self.assertEqual([run["confidence"] for run in entry["runs"]], [0.9 if rid == "REQ-A-0001" else 0.4] * 3)
+            self.assertEqual(
+                [run["confidence"] for run in entry["runs"]],
+                [0.9 if rid == "REQ-A-0001" else 0.4] * 3,
+            )
             self.assertIsNone(entry["runs"][1]["runner_up"])
-            self.assertEqual(entry["runs"][2]["runner_up"],
-                             {"choice": "alternative-2", "probability": 0.4, "criterion": "alternative reason 2"})
+            self.assertEqual(
+                entry["runs"][2]["runner_up"],
+                {
+                    "choice": "alternative-2",
+                    "probability": 0.4,
+                    "criterion": "alternative reason 2",
+                },
+            )
             self.assertEqual(bool(record["low"]), rid == "REQ-A-0002")
 
     def test_the_aggregate_runner_up_copies_a_runs_criterion_or_is_null(self):
         for with_criterion in (True, False):
             files = []
             for i in range(3):
-                record = req("REQ-A-0003", "yes", [(1, "X MUST do A.", {"term": ("bad", 0.4)})])
+                record = req(
+                    "REQ-A-0003", "yes", [(1, "X MUST do A.", {"term": ("bad", 0.4)})]
+                )
                 answer = record["waves"][0]["reason"][0]["answers"][0]
                 answer["probabilities"] = {"bad": 0.4, "other": 0.35, "third": 0.25}
                 answer["runner_up"] = {"choice": "other", "probability": 0.35}
@@ -114,7 +203,10 @@ class MedianGateTests(GateCase):
                     answer["runner_up"]["criterion"] = f"other reason {i}"
                 files.append(self.write(f"agg-{with_criterion}-{i}.json", [record]))
             (entry,) = self.gate(*files)["records"][0]["answers"]
-            self.assertEqual((entry["runner_up"]["choice"], entry["runner_up"]["probability"]), ("other", 0.35))
+            self.assertEqual(
+                (entry["runner_up"]["choice"], entry["runner_up"]["probability"]),
+                ("other", 0.35),
+            )
             if with_criterion:
                 self.assertEqual(entry["runner_up"]["criterion"], "other reason 0")
             else:
@@ -130,24 +222,69 @@ class MedianGateTests(GateCase):
         record = self.gate(*runs)["records"][0]
         self.assertFalse(record["pass"])
         self.assertEqual(record["verdicts"], ["no", "no", "yes"])
-        self.assertTrue(self.gate(*self.three("REQ-A-0001", (0.9, 0.9, 0.9), verdicts=("no", "yes", "yes")))
-                        ["records"][0]["pass"])
+        self.assertTrue(
+            self.gate(
+                *self.three(
+                    "REQ-A-0001", (0.9, 0.9, 0.9), verdicts=("no", "yes", "yes")
+                )
+            )["records"][0]["pass"]
+        )
 
     def test_diagnostic_answers_never_gate(self):
-        runs = [self.write(f"r{i}.json", [req("REQ-A-0001", "yes", [(1, "X MUST do A.", {
-            "term": ("none", 0.8), "d_term_where": ("reference", 0.1)})])]) for i in range(3)]
+        runs = [
+            self.write(
+                f"r{i}.json",
+                [
+                    req(
+                        "REQ-A-0001",
+                        "yes",
+                        [
+                            (
+                                1,
+                                "X MUST do A.",
+                                {
+                                    "term": ("none", 0.8),
+                                    "d_term_where": ("reference", 0.1),
+                                },
+                            )
+                        ],
+                    )
+                ],
+            )
+            for i in range(3)
+        ]
         record = self.gate(*runs)["records"][0]
         self.assertTrue(record["pass"])
         self.assertEqual(record["lowest"]["question"], "term")
 
     def test_an_adr_gates_on_its_record_level_answers(self):
-        runs = [self.write(f"r{i}.json", [adr("ADR-A-0001", "yes", {"context": ("problem and forces", conf),
-                                                                     "alternatives": ("named with reasons rejected", 1.0)})])
-                for i, conf in enumerate((0.38, 0.41, 0.72))]
+        runs = [
+            self.write(
+                f"r{i}.json",
+                [
+                    adr(
+                        "ADR-A-0001",
+                        "yes",
+                        {
+                            "context": ("problem and forces", conf),
+                            "alternatives": ("named with reasons rejected", 1.0),
+                        },
+                    )
+                ],
+            )
+            for i, conf in enumerate((0.38, 0.41, 0.72))
+        ]
         record = self.gate(*runs)["records"][0]
         self.assertFalse(record["pass"])
-        self.assertEqual((record["kind"], record["low"][0]["statement"], record["low"][0]["question"],
-                          record["low"][0]["median"]), ("adr", None, "context", 0.41))
+        self.assertEqual(
+            (
+                record["kind"],
+                record["low"][0]["statement"],
+                record["low"][0]["question"],
+                record["low"][0]["median"],
+            ),
+            ("adr", None, "context", 0.41),
+        )
 
     def test_one_run_gates_on_that_run(self):
         data = self.gate(self.three("REQ-A-0001", (0.59,), verdicts=("yes",))[0])
@@ -156,58 +293,139 @@ class MedianGateTests(GateCase):
 
 class RunnerUpTests(GateCase):
     def entry(self, conf, probabilities, runner):
-        return {"id": "obligations", "choice": "1", "confidence": conf, "probabilities": probabilities, "runner_up": runner}
+        return {
+            "id": "obligations",
+            "choice": "1",
+            "confidence": conf,
+            "probabilities": probabilities,
+            "runner_up": runner,
+        }
 
     def run_file(self, name, conf, probabilities, runner):
-        result = {"record": {"id": "REQ-A-0001", "kind": "req"}, "verdict": "yes", "waves": [{"node": "wave-1", "reason": [
-            {"statement": {"index": 2, "text": "X MUST do A and B."}, "answers": [self.entry(conf, probabilities, runner)]}]}]}
+        result = {
+            "record": {"id": "REQ-A-0001", "kind": "req"},
+            "verdict": "yes",
+            "waves": [
+                {
+                    "node": "wave-1",
+                    "reason": [
+                        {
+                            "statement": {"index": 2, "text": "X MUST do A and B."},
+                            "answers": [self.entry(conf, probabilities, runner)],
+                        }
+                    ],
+                }
+            ],
+        }
         return self.write(name, [result])
 
-    def test_a_low_answer_names_the_option_jev_nearly_chose_with_its_median_probability_and_criterion(self):
-        two = {"choice": "2", "probability": 0.3, "criterion": "Two independent obligations."}
-        runs = [self.run_file("a.json", 0.48, {"1": 0.61, "2": 0.30, "3": 0.09}, two),
-                self.run_file("b.json", 0.41, {"1": 0.55, "2": 0.38, "3": 0.07}, {**two, "probability": 0.38}),
-                self.run_file("c.json", 0.52, {"1": 0.64, "2": 0.26, "3": 0.10}, {**two, "probability": 0.26})]
+    def test_a_low_answer_names_the_option_jev_nearly_chose_with_its_median_probability_and_criterion(
+        self,
+    ):
+        two = {
+            "choice": "2",
+            "probability": 0.3,
+            "criterion": "Two independent obligations.",
+        }
+        runs = [
+            self.run_file("a.json", 0.48, {"1": 0.61, "2": 0.30, "3": 0.09}, two),
+            self.run_file(
+                "b.json",
+                0.41,
+                {"1": 0.55, "2": 0.38, "3": 0.07},
+                {**two, "probability": 0.38},
+            ),
+            self.run_file(
+                "c.json",
+                0.52,
+                {"1": 0.64, "2": 0.26, "3": 0.10},
+                {**two, "probability": 0.26},
+            ),
+        ]
         (low,) = self.gate(*runs)["records"][0]["low"]
-        self.assertEqual((low["median"], low["runner_up"]),
-                         (0.48, {"choice": "2", "probability": 0.3, "criterion": "Two independent obligations."}))
+        self.assertEqual(
+            (low["median"], low["runner_up"]),
+            (
+                0.48,
+                {
+                    "choice": "2",
+                    "probability": 0.3,
+                    "criterion": "Two independent obligations.",
+                },
+            ),
+        )
 
     def test_runs_without_probabilities_report_no_runner_up(self):
-        (low,) = self.gate(*self.three("REQ-A-0001", (0.5, 0.5, 0.5)))["records"][0]["low"]
+        (low,) = self.gate(*self.three("REQ-A-0001", (0.5, 0.5, 0.5)))["records"][0][
+            "low"
+        ]
         self.assertIsNone(low["runner_up"])
 
     def test_no_runner_up_when_no_other_option_has_any_probability(self):
-        runs = [self.run_file(f"{i}.json", 0.5, {"1": 1.0, "2": 0.0}, None) for i in range(3)]
+        runs = [
+            self.run_file(f"{i}.json", 0.5, {"1": 1.0, "2": 0.0}, None)
+            for i in range(3)
+        ]
         self.assertIsNone(self.gate(*runs)["records"][0]["low"][0]["runner_up"])
 
 
 class ComparabilityTests(GateCase):
     def test_runs_of_different_text_are_not_comparable(self):
-        a = self.write("a.json", [req("REQ-A-0001", "yes", [(1, "X MUST do A.", {"term": ("none", 0.9)})])])
-        b = self.write("b.json", [req("REQ-A-0001", "yes", [(1, "X MUST do B.", {"term": ("none", 0.9)})])])
+        a = self.write(
+            "a.json",
+            [req("REQ-A-0001", "yes", [(1, "X MUST do A.", {"term": ("none", 0.9)})])],
+        )
+        b = self.write(
+            "b.json",
+            [req("REQ-A-0001", "yes", [(1, "X MUST do B.", {"term": ("none", 0.9)})])],
+        )
         record = self.gate(a, b, a)["records"][0]
-        self.assertEqual((record["pass"], record["comparable"], record["low"]), (False, False, []))
+        self.assertEqual(
+            (record["pass"], record["comparable"], record["low"]), (False, False, [])
+        )
 
     def test_a_record_missing_from_a_run_is_not_comparable(self):
-        both = [req("REQ-A-0001", "yes", [(1, "X MUST do A.", {"term": ("none", 0.9)})]),
-                req("REQ-A-0002", "yes", [(1, "Y MUST do B.", {"term": ("none", 0.9)})])]
-        data = self.gate(self.write("a.json", both), self.write("b.json", both[:1]), self.write("c.json", both))
+        both = [
+            req("REQ-A-0001", "yes", [(1, "X MUST do A.", {"term": ("none", 0.9)})]),
+            req("REQ-A-0002", "yes", [(1, "Y MUST do B.", {"term": ("none", 0.9)})]),
+        ]
+        data = self.gate(
+            self.write("a.json", both),
+            self.write("b.json", both[:1]),
+            self.write("c.json", both),
+        )
         by_id = {record["id"]: record for record in data["records"]}
         self.assertTrue(by_id["REQ-A-0001"]["pass"])
-        self.assertEqual((by_id["REQ-A-0002"]["pass"], by_id["REQ-A-0002"]["comparable"]), (False, False))
+        self.assertEqual(
+            (by_id["REQ-A-0002"]["pass"], by_id["REQ-A-0002"]["comparable"]),
+            (False, False),
+        )
         self.assertEqual((data["passed"], data["failed"]), (1, 1))
 
 
 class ErrorTests(GateCase):
     def failed(self, code, *argv):
         rc, out, err = self.run_gate(*argv)
-        self.assertEqual((rc, out["success"], out["data"], out["error"]["code"], err), (2, False, None, code, ""), out)
-        self.assertEqual(set(out["error"]), {"code", "message", "recoverable", "suggested_action"})
+        self.assertEqual(
+            (rc, out["success"], out["data"], out["error"]["code"], err),
+            (2, False, None, code, ""),
+            out,
+        )
+        self.assertEqual(
+            set(out["error"]), {"code", "message", "recoverable", "suggested_action"}
+        )
         return out["error"]
 
     def test_a_failed_run_is_an_error_not_a_verdict(self):
-        bad = self.write("bad.json", None, success=False, error={"code": "DECIDR.NETWORK", "message": "x"})
-        error = self.failed("INPUT.RUN_FAILED", *self.three("REQ-A-0001", (0.9, 0.9, 0.9))[:2], bad)
+        bad = self.write(
+            "bad.json",
+            None,
+            success=False,
+            error={"code": "DECIDR.NETWORK", "message": "x"},
+        )
+        error = self.failed(
+            "INPUT.RUN_FAILED", *self.three("REQ-A-0001", (0.9, 0.9, 0.9))[:2], bad
+        )
         self.assertIn("DECIDR.NETWORK", error["message"])
 
     def test_unreadable_not_json_and_empty_run_files(self):
