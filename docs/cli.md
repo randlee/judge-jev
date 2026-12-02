@@ -78,7 +78,7 @@ python3 <installed-skill>/scripts/crosscheck_report.py xc-*.json --index <saved-
     [--restriction-cutoff <p>] [--overlap-cutoff <p>]
 ```
 
-Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.7.0+ on PATH.
+Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.9.0+ on PATH.
 This reads saved crosscheck results and their Raptor index without Jev calls.
 Two sorted reading lists show restriction sums (default display cutoff 0.6) and
 overlap (0.9), with raw probabilities and separate directed-entry panels.

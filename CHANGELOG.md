@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.5 — 2026-12-01
+
+- Merge main (0.11.4: sc-compose 1.9.0 floor, #173) into develop. develop's own 0.11.4 (the #152 revert, #175) and main's 0.11.4 were different releases; 0.11.5 carries both.
+- Raise the sc-compose floor to 1.9.0 (`sc-compose>=1.9.0,<2`), the latest release, in `install.py`, the CI installer job, the CI binary pin (with 1.9.0 SHA-256 per platform) and the crosscheck report's dependency message. Repositories with sc-compose 1.7 or 1.8 must upgrade before installing.
+
 ## 0.11.4 — 2026-12-01
 
 - Revert #152 (quality panels). It merged after failing QA: no approved REQ or ADR covers the panels or the `--changes` input format, and it had no version bump. It can return once those records are approved.
