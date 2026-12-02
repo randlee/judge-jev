@@ -44,6 +44,7 @@ The item file contains `id`, `title` and `text`. For REQ/NFR, `text` is JSON
 with `statement:{index,text}` and the whole `record` as context. The default
 first wave asks `obligations`, `term` and `checkable` together. Accepted choices
 are `1`, `yes`, `yes`, each with confidence at least the supplied bar.
+This is a frozen REQ-SAG-0104 demo tree, not the shipped quality gate, which no longer gates on `term` (REQ-JEV-0226).
 
 | Stage outcome | Action |
 |---|---|

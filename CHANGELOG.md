@@ -4,7 +4,7 @@
 
 ## 0.11.7 — 2026-12-02
 
-- #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing.
+- #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing. Runs recorded before this change carry `term` answers, and consumer `--questions` overrides that still ask `term` keep gating on it.
 - `fix-strategy.md`: "When `term` is weak or `no`" becomes "Terms are not gated"; the same definition steps run when a `d_term_*` or `d_which_part` answer blames a term, and the stop step now hands over to the other strategies. `req-author`, `quality-workflow.md`, `record-write.md` and `definitions.md` drop `term` from the gate lists.
 
 ## 0.11.5 — 2026-12-01
