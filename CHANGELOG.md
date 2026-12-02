@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.6 — 2026-12-02
+
+- Quality panels return under REQ-JEV-0225 (from #152): `scripts/render_quality_panels.py` draws the three quality trees and record-change panels with sc-compose into one XHTML page, with no model call. A bad `--changes` file exits 2 with `INPUT.MISSING` or `INPUT.MALFORMED` naming the file and field, before anything renders. The render of the three sc-agent examples is committed in `site/examples/quality-panels/`; `test_committed_panels_match_fresh_render` fails when it is stale.
+- The quality panels are maintainer tooling, not installed. The committed panels are byte-pinned to sc-compose 1.9.0; raising that pin means re-rendering them.
+
 ## 0.11.5 — 2026-12-01
 
 - Merge main (0.11.4: sc-compose 1.9.0 floor, #173) into develop. develop's own 0.11.4 (the #152 revert, #175) and main's 0.11.4 were different releases; 0.11.5 carries both.

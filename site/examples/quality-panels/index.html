@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>judge-jev quality: the trees and the fixes</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&amp;family=IBM+Plex+Sans:wght@400;600&amp;display=swap" />
+<style>
+/* layout: one column of panels; each panel is a stack of rows that wrap to one column on a phone */
+:root{color-scheme:light;--ground:#f4f6f8;--card:#ffffff;--ink:#16202b;--soft:#3a4553;--muted:#4a5563;--line:#d5dbe2;
+--ok:#14653c;--ok-bg:#e6f4ec;--bad:#a32820;--bad-bg:#fbeae8;--nx:#1d4aa8;--nx-bg:#e8eefb;
+--body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,Menlo,monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 var(--body)}
+a{color:var(--nx)}a:focus-visible{outline:2px solid var(--nx);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:28px 18px 56px;display:flex;flex-direction:column;gap:40px}
+h1{margin:0;font-size:clamp(28px,5vw,40px);line-height:1.12;font-weight:600;text-wrap:balance}
+h2{margin:0;font-size:clamp(22px,3.6vw,30px);line-height:1.18;font-weight:600;text-wrap:balance}
+h3{margin:0;font-size:19px;line-height:1.3;font-weight:600}
+p{margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+nav a{display:inline-block;padding:8px 12px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);text-decoration:none;font-weight:600;font-size:14px}
+.jj-group{display:flex;flex-direction:column;gap:18px}
+.jj-group>h2{font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.jj-panel{display:flex;flex-direction:column;gap:16px;scroll-margin-top:12px}
+.jj-head{display:flex;flex-direction:column;gap:10px}
+.jj-eyebrow{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.jj-mono{font-family:var(--mono)}
+.jj-lede{color:var(--soft);max-width:65ch}
+.jj-legend,.jj-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.jj-chip{display:inline-block;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:600;border:1.5px solid}
+.jj-cell{padding:9px 12px;border-radius:8px;font-size:13px;font-weight:600;border:1.5px solid;text-align:center}
+.jj-ok{color:var(--ok);border-color:var(--ok);background:var(--ok-bg)}
+.jj-bad{color:var(--bad);border-color:var(--bad);background:var(--bad-bg)}
+.jj-nx{color:var(--nx);border-color:var(--nx);background:var(--nx-bg)}
+.jj-dg,.jj-na{color:var(--muted);border-color:#8b95a3;border-style:dashed;background:var(--card);font-weight:400}
+.jj-dg{font-weight:600}
+.jj-check,.jj-edit{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.jj-check{display:flex;flex-wrap:wrap;gap:16px}
+.jj-dashed{border-style:dashed}
+.jj-q{flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:10px}
+.jj-asked{flex:2 1 360px;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
+.jj-question{color:var(--ink);font-size:15px}
+.jj-sub{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.jj-scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.jj-paths{display:flex;flex-direction:column;gap:10px;min-width:calc(200px + var(--cols) * 150px)}
+.jj-path{display:grid;grid-template-columns:44px repeat(var(--cols),minmax(0,1fr)) 150px;gap:8px;align-items:center}
+.jj-n{font-weight:600;color:var(--muted)}
+.jj-notes{display:flex;flex-wrap:wrap;gap:8px 24px;font-size:14px;color:var(--soft)}
+.jj-notes p{flex:1 1 280px;min-width:0}
+.jj-notes b{color:var(--ink)}
+.jj-foot{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.jj-edit{display:flex;flex-direction:column;gap:12px}
+.jj-cols{display:flex;flex-wrap:wrap;gap:16px}
+.jj-fault{flex:1 1 240px;min-width:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
+.jj-diff{flex:2 1 360px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.jj-text{font-size:15px;line-height:1.6}
+.jj-small{font-size:13px;color:var(--soft)}
+.jj-to{font-weight:600;color:var(--muted)}
+.jj-red{background:var(--bad-bg);color:var(--bad);border-bottom:2px solid var(--bad);font-weight:600;padding:0 2px}
+ins{background:var(--ok-bg);color:var(--ok);text-decoration:none;padding:0 2px}
+del{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<header class="jj-head">
+<p class="jj-eyebrow jj-mono">judge-jev · quality mode</p>
+<h1>judge-jev quality: the trees and the fixes</h1>
+<p class="jj-lede">What judge-jev asks about a REQ, an NFR and an ADR, drawn from the tree files it runs, and real records that failed and were fixed.</p>
+<nav aria-label="On this page"><a href="#tree-req">REQ tree</a><a href="#tree-nfr">NFR tree</a><a href="#tree-adr">ADR tree</a><a href="#fix-REQ-SAG-0702">REQ-SAG-0702 fixed</a><a href="#fix-NFR-SAG-0004">NFR-SAG-0004 fixed</a><a href="#fix-ADR-SAG-0018">ADR-SAG-0018 fixed</a></nav>
+</header>
+<div class="jj-group">
+<h2>What is asked</h2>
+<section class="jj-panel jj-tree" id="tree-req" data-tree="quality-req" data-sha256="36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">quality-req · tree for REQ records · version 1</p>
+    <h2>Every REQ MUST statement faces these checks, in this order.</h2>
+    <p class="jj-lede">The first check that fails ends it and the record's verdict is no. Left: the check and where each answer leads. Right: the exact words Jev is sent.</p>
+    <p class="jj-legend"><span class="jj-chip jj-ok">answer continues</span><span class="jj-chip jj-bad">answer stops: verdict no</span><span class="jj-chip jj-nx">answer asks another question</span><span class="jj-chip jj-dg">asked, never decides</span></p>
+  </header>
+  <p class="jj-eyebrow">Call 1 · one request per MUST / MUST NOT statement</p>
+  <div class="jj-check" data-node="wave-1" data-question="term">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">1 · term</p>
+      <h3>Is every term defined?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="yes" data-leads="next check" data-rule="">yes → next check</span><span class="jj-chip jj-bad" data-choice="no" data-leads="verdict no" data-rule="wave-1.rule[1]">no → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Is every term in this statement common usage, defined in this record, or defined in a linked record?</p>
+      <p><b>yes</b> · Every term is common usage, defined in this record, or defined in a linked record.</p>
+      <p><b>no</b> · At least one term is none of these.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="checkable">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">2 · checkable</p>
+      <h3>Can a tester check it?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="yes" data-leads="next check" data-rule="">yes → next check</span><span class="jj-chip jj-bad" data-choice="needs a measure" data-leads="verdict no" data-rule="wave-1.rule[2]">needs a measure → verdict no</span><span class="jj-chip jj-bad" data-choice="no" data-leads="verdict no" data-rule="wave-1.rule[2]">no → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Can a tester decide whether this statement holds?</p>
+      <p><b>yes</b> · Yes, by a test, a command run, or reading files.</p>
+      <p><b>needs a measure</b> · A check exists only once a measure is stated.</p>
+      <p><b>no</b> · Nothing could check it.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="obligations">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">3 · obligations</p>
+      <h3>Does it ask for one thing?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="1" data-leads="verdict yes" data-rule="">1 → verdict yes</span><span class="jj-chip jj-nx" data-choice="2" data-leads="call 2" data-rule="wave-1.rule[3]">2 → call 2</span><span class="jj-chip jj-nx" data-choice="3" data-leads="call 2" data-rule="wave-1.rule[3]">3 → call 2</span><span class="jj-chip jj-nx" data-choice="4+" data-leads="call 2" data-rule="wave-1.rule[3]">4+ → call 2</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">How many independent obligations does this statement impose?</p>
+      <p><b>1</b> · One obligation.</p>
+      <p><b>2</b> · Two independent obligations.</p>
+      <p><b>3</b> · Three independent obligations.</p>
+      <p><b>4+</b> · Four or more independent obligations.</p>
+    </div>
+  </div>
+  <div class="jj-check jj-dashed">
+    <div class="jj-q">
+      <p class="jj-eyebrow">Also asked in call 1</p>
+      <h3>2 questions that never decide</h3>
+      <p class="jj-chips"><span class="jj-chip jj-dg jj-mono">d_term_kind</span><span class="jj-chip jj-dg jj-mono">d_check_method</span></p>
+    </div>
+    <div class="jj-asked">
+      <p><b class="jj-mono">d_term_kind</b> · What kind of term in this statement is unclear?</p>
+      <p><b class="jj-mono">d_check_method</b> · What would check this statement?</p>
+      <p>Their answers appear in the run report and never change the verdict.</p>
+    </div>
+  </div>
+  <p class="jj-eyebrow">Call 2 · one request per MUST / MUST NOT statement · only after an answer of 2 / 3 / 4+</p>
+  <div class="jj-check" data-node="wave-2" data-question="joined_by">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">4 · joined_by</p>
+      <h3>What joins the obligations?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="none" data-leads="verdict yes" data-rule="">none → verdict yes</span><span class="jj-chip jj-bad" data-choice="and-list" data-leads="verdict no" data-rule="wave-2.rule[1]">and-list → verdict no</span><span class="jj-chip jj-ok" data-choice="condition+obligation" data-leads="verdict yes" data-rule="">condition+obligation → verdict yes</span><span class="jj-chip jj-bad" data-choice="alternatives" data-leads="verdict no" data-rule="wave-2.rule[1]">alternatives → verdict no</span><span class="jj-chip jj-bad" data-choice="obligation+rationale" data-leads="verdict no" data-rule="wave-2.rule[1]">obligation+rationale → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">What joins its obligations?</p>
+      <p><b>none</b> · One obligation; nothing is joined.</p>
+      <p><b>and-list</b> · A list of items joined by and or commas. Fix: split into one statement per item.</p>
+      <p><b>condition+obligation</b> · A condition (when, if, unless) plus one obligation. Acceptable: a condition is not a second obligation.</p>
+      <p><b>alternatives</b> · Alternatives joined by or. Fix: split, or state the choice.</p>
+      <p><b>obligation+rationale</b> · An obligation plus its reason or purpose. Fix: move the rationale to Rationale.</p>
+    </div>
+  </div>
+  <div class="jj-sub">
+    <h3>The same tree as every path a MUST statement can take</h3>
+    <p class="jj-lede">5 lines, read left to right. 2 end in yes. The first red answer ends a line.</p>
+  </div>
+  <div class="jj-scroll">
+    <div class="jj-paths" style="--cols: 4">
+      <div class="jj-path jj-eyebrow"><div>Path</div><div>1 · Is every term defined?</div><div>2 · Can a tester check it?</div><div>3 · Does it ask for one thing?</div><div>4 · What joins the obligations?</div><div>Ends in</div></div>
+      <div class="jj-path" data-path="1" data-verdict="no"><div class="jj-mono jj-n">1</div><div class="jj-cell jj-bad" data-question="term" data-choices="no">no</div><div class="jj-cell jj-na" data-question="checkable" data-choices="">not used</div><div class="jj-cell jj-na" data-question="obligations" data-choices="">not used</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-bad">Verdict: no · term</div></div>
+      <div class="jj-path" data-path="2" data-verdict="no"><div class="jj-mono jj-n">2</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-bad" data-question="checkable" data-choices="needs a measure|no">needs a measure / no</div><div class="jj-cell jj-na" data-question="obligations" data-choices="">not used</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-bad">Verdict: no · checkable</div></div>
+      <div class="jj-path" data-path="3" data-verdict="no"><div class="jj-mono jj-n">3</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-bad" data-question="joined_by" data-choices="and-list|alternatives|obligation+rationale">and-list / alternatives / obligation+rationale</div><div class="jj-cell jj-bad">Verdict: no · joined_by</div></div>
+      <div class="jj-path" data-path="4" data-verdict="yes"><div class="jj-mono jj-n">4</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-ok" data-question="joined_by" data-choices="none|condition+obligation">none / condition+obligation</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+      <div class="jj-path" data-path="5" data-verdict="yes"><div class="jj-mono jj-n">5</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="obligations" data-choices="1">1</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+    </div>
+  </div>
+  <div class="jj-notes">
+    <p><b>Not used</b> means the question was asked in the same call, but an earlier red answer already ended the line.</p>
+    <p><b>Not asked</b> means no later call was made.</p>
+    <p><b>A record</b> gets verdict no when any one of its statements ends in no.</p>
+    <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
+  </div>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-req.json · sha256 36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c</p>
+</section>
+<section class="jj-panel jj-tree" id="tree-nfr" data-tree="quality-nfr" data-sha256="94e04d9e0dce6c67a0abaaff7ac05c4d2f08dd4080e5db674f5097b1dfc47a3a">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">quality-nfr · tree for NFR records · version 1</p>
+    <h2>Every NFR MUST statement faces these checks, in this order.</h2>
+    <p class="jj-lede">The first check that fails ends it and the record's verdict is no. Left: the check and where each answer leads. Right: the exact words Jev is sent.</p>
+    <p class="jj-legend"><span class="jj-chip jj-ok">answer continues</span><span class="jj-chip jj-bad">answer stops: verdict no</span><span class="jj-chip jj-nx">answer asks another question</span><span class="jj-chip jj-dg">asked, never decides</span></p>
+  </header>
+  <p class="jj-eyebrow">Call 1 · one request per MUST / MUST NOT statement</p>
+  <div class="jj-check" data-node="wave-1" data-question="term">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">1 · term</p>
+      <h3>Is every term defined?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="yes" data-leads="next check" data-rule="">yes → next check</span><span class="jj-chip jj-bad" data-choice="no" data-leads="verdict no" data-rule="wave-1.rule[1]">no → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Is every term in this statement common usage, defined in this record, or defined in a linked record?</p>
+      <p><b>yes</b> · Every term is common usage, defined in this record, or defined in a linked record.</p>
+      <p><b>no</b> · At least one term is none of these.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="checkable">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">2 · checkable</p>
+      <h3>Can a tester check it?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="yes" data-leads="next check" data-rule="">yes → next check</span><span class="jj-chip jj-bad" data-choice="needs a measure" data-leads="verdict no" data-rule="wave-1.rule[2]">needs a measure → verdict no</span><span class="jj-chip jj-bad" data-choice="no" data-leads="verdict no" data-rule="wave-1.rule[2]">no → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Can a tester decide whether this statement holds?</p>
+      <p><b>yes</b> · Yes, by a test, a command run, or reading files.</p>
+      <p><b>needs a measure</b> · A check exists only once a measure is stated.</p>
+      <p><b>no</b> · Nothing could check it.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="obligations">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">3 · obligations</p>
+      <h3>Does it ask for one thing?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="1" data-leads="verdict yes" data-rule="">1 → verdict yes</span><span class="jj-chip jj-nx" data-choice="2" data-leads="call 2" data-rule="wave-1.rule[3]">2 → call 2</span><span class="jj-chip jj-nx" data-choice="3" data-leads="call 2" data-rule="wave-1.rule[3]">3 → call 2</span><span class="jj-chip jj-nx" data-choice="4+" data-leads="call 2" data-rule="wave-1.rule[3]">4+ → call 2</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">How many independent obligations does this statement impose?</p>
+      <p><b>1</b> · One obligation.</p>
+      <p><b>2</b> · Two independent obligations.</p>
+      <p><b>3</b> · Three independent obligations.</p>
+      <p><b>4+</b> · Four or more independent obligations.</p>
+    </div>
+  </div>
+  <div class="jj-check jj-dashed">
+    <div class="jj-q">
+      <p class="jj-eyebrow">Also asked in call 1</p>
+      <h3>2 questions that never decide</h3>
+      <p class="jj-chips"><span class="jj-chip jj-dg jj-mono">d_term_kind</span><span class="jj-chip jj-dg jj-mono">d_check_method</span></p>
+    </div>
+    <div class="jj-asked">
+      <p><b class="jj-mono">d_term_kind</b> · What kind of term in this statement is unclear?</p>
+      <p><b class="jj-mono">d_check_method</b> · What would check this statement?</p>
+      <p>Their answers appear in the run report and never change the verdict.</p>
+    </div>
+  </div>
+  <p class="jj-eyebrow">Call 2 · one request per MUST / MUST NOT statement · only after an answer of 2 / 3 / 4+</p>
+  <div class="jj-check" data-node="wave-2" data-question="joined_by">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">4 · joined_by</p>
+      <h3>What joins the obligations?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="none" data-leads="verdict yes" data-rule="">none → verdict yes</span><span class="jj-chip jj-bad" data-choice="and-list" data-leads="verdict no" data-rule="wave-2.rule[1]">and-list → verdict no</span><span class="jj-chip jj-ok" data-choice="condition+obligation" data-leads="verdict yes" data-rule="">condition+obligation → verdict yes</span><span class="jj-chip jj-bad" data-choice="alternatives" data-leads="verdict no" data-rule="wave-2.rule[1]">alternatives → verdict no</span><span class="jj-chip jj-bad" data-choice="obligation+rationale" data-leads="verdict no" data-rule="wave-2.rule[1]">obligation+rationale → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">What joins its obligations?</p>
+      <p><b>none</b> · One obligation; nothing is joined.</p>
+      <p><b>and-list</b> · A list of items joined by and or commas. Fix: split into one statement per item.</p>
+      <p><b>condition+obligation</b> · A condition (when, if, unless) plus one obligation. Acceptable: a condition is not a second obligation.</p>
+      <p><b>alternatives</b> · Alternatives joined by or. Fix: split, or state the choice.</p>
+      <p><b>obligation+rationale</b> · An obligation plus its reason or purpose. Fix: move the rationale to Rationale.</p>
+    </div>
+  </div>
+  <div class="jj-sub">
+    <h3>The same tree as every path a MUST statement can take</h3>
+    <p class="jj-lede">5 lines, read left to right. 2 end in yes. The first red answer ends a line.</p>
+  </div>
+  <div class="jj-scroll">
+    <div class="jj-paths" style="--cols: 4">
+      <div class="jj-path jj-eyebrow"><div>Path</div><div>1 · Is every term defined?</div><div>2 · Can a tester check it?</div><div>3 · Does it ask for one thing?</div><div>4 · What joins the obligations?</div><div>Ends in</div></div>
+      <div class="jj-path" data-path="1" data-verdict="no"><div class="jj-mono jj-n">1</div><div class="jj-cell jj-bad" data-question="term" data-choices="no">no</div><div class="jj-cell jj-na" data-question="checkable" data-choices="">not used</div><div class="jj-cell jj-na" data-question="obligations" data-choices="">not used</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-bad">Verdict: no · term</div></div>
+      <div class="jj-path" data-path="2" data-verdict="no"><div class="jj-mono jj-n">2</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-bad" data-question="checkable" data-choices="needs a measure|no">needs a measure / no</div><div class="jj-cell jj-na" data-question="obligations" data-choices="">not used</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-bad">Verdict: no · checkable</div></div>
+      <div class="jj-path" data-path="3" data-verdict="no"><div class="jj-mono jj-n">3</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-bad" data-question="joined_by" data-choices="and-list|alternatives|obligation+rationale">and-list / alternatives / obligation+rationale</div><div class="jj-cell jj-bad">Verdict: no · joined_by</div></div>
+      <div class="jj-path" data-path="4" data-verdict="yes"><div class="jj-mono jj-n">4</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-nx" data-question="obligations" data-choices="2|3|4+">2 / 3 / 4+</div><div class="jj-cell jj-ok" data-question="joined_by" data-choices="none|condition+obligation">none / condition+obligation</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+      <div class="jj-path" data-path="5" data-verdict="yes"><div class="jj-mono jj-n">5</div><div class="jj-cell jj-ok" data-question="term" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="checkable" data-choices="yes">yes</div><div class="jj-cell jj-ok" data-question="obligations" data-choices="1">1</div><div class="jj-cell jj-na" data-question="joined_by" data-choices="">not asked</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+    </div>
+  </div>
+  <div class="jj-notes">
+    <p><b>Not used</b> means the question was asked in the same call, but an earlier red answer already ended the line.</p>
+    <p><b>Not asked</b> means no later call was made.</p>
+    <p><b>A record</b> gets verdict no when any one of its statements ends in no.</p>
+    <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
+  </div>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-nfr.json · sha256 94e04d9e0dce6c67a0abaaff7ac05c4d2f08dd4080e5db674f5097b1dfc47a3a</p>
+</section>
+<section class="jj-panel jj-tree" id="tree-adr" data-tree="quality-adr" data-sha256="2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">quality-adr · tree for ADR records · version 1</p>
+    <h2>Every ADR record faces these checks, in this order.</h2>
+    <p class="jj-lede">The first check that fails ends it and the record's verdict is no. Left: the check and where each answer leads. Right: the exact words Jev is sent.</p>
+    <p class="jj-legend"><span class="jj-chip jj-ok">answer continues</span><span class="jj-chip jj-bad">answer stops: verdict no</span><span class="jj-chip jj-nx">answer asks another question</span><span class="jj-chip jj-dg">asked, never decides</span></p>
+  </header>
+  <p class="jj-eyebrow">Call 1 · one request for the whole record</p>
+  <div class="jj-check" data-node="wave-1" data-question="context">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">1 · context</p>
+      <h3>Does the context name the problem?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="problem and forces" data-leads="next check" data-rule="">problem and forces → next check</span><span class="jj-chip jj-bad" data-choice="background only" data-leads="verdict no" data-rule="wave-1.rule[1]">background only → verdict no</span><span class="jj-chip jj-bad" data-choice="missing" data-leads="verdict no" data-rule="wave-1.rule[1]">missing → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does its context name the problem and the forces behind the decision?</p>
+      <p><b>problem and forces</b> · Names the problem and the forces or constraints that shaped the decision.</p>
+      <p><b>background only</b> · Gives background but no problem. Fix: state the problem.</p>
+      <p><b>missing</b> · No context in substance. Fix: add the problem and its forces.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="alternatives">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">2 · alternatives</p>
+      <h3>Are the alternatives named, with why each lost?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="named with reasons rejected" data-leads="next check" data-rule="">named with reasons rejected → next check</span><span class="jj-chip jj-bad" data-choice="named only" data-leads="verdict no" data-rule="wave-1.rule[2]">named only → verdict no</span><span class="jj-chip jj-bad" data-choice="none" data-leads="verdict no" data-rule="wave-1.rule[2]">none → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does it name the alternatives considered?</p>
+      <p><b>named with reasons rejected</b> · Names alternatives and why each was rejected.</p>
+      <p><b>named only</b> · Names alternatives without why they were rejected. Fix: add why rejected.</p>
+      <p><b>none</b> · Names no alternative. Fix: add alternatives.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="consequences">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">3 · consequences</p>
+      <h3>Are both the benefits and the costs named?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="positive and negative" data-leads="verdict yes" data-rule="">positive and negative → verdict yes</span><span class="jj-chip jj-bad" data-choice="positive only" data-leads="verdict no" data-rule="wave-1.rule[3]">positive only → verdict no</span><span class="jj-chip jj-bad" data-choice="missing" data-leads="verdict no" data-rule="wave-1.rule[3]">missing → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does it name the decision&#x27;s consequences?</p>
+      <p><b>positive and negative</b> · Names benefits and costs.</p>
+      <p><b>positive only</b> · Names only benefits. Fix: add the costs.</p>
+      <p><b>missing</b> · Names no consequence. Fix: add benefits and costs.</p>
+    </div>
+  </div>
+  <div class="jj-sub">
+    <h3>The same tree as every path a record can take</h3>
+    <p class="jj-lede">4 lines, read left to right. 1 end in yes. The first red answer ends a line.</p>
+  </div>
+  <div class="jj-scroll">
+    <div class="jj-paths" style="--cols: 3">
+      <div class="jj-path jj-eyebrow"><div>Path</div><div>1 · Does the context name the problem?</div><div>2 · Are the alternatives named, with why each lost?</div><div>3 · Are both the benefits and the costs named?</div><div>Ends in</div></div>
+      <div class="jj-path" data-path="1" data-verdict="no"><div class="jj-mono jj-n">1</div><div class="jj-cell jj-bad" data-question="context" data-choices="background only|missing">background only / missing</div><div class="jj-cell jj-na" data-question="alternatives" data-choices="">not used</div><div class="jj-cell jj-na" data-question="consequences" data-choices="">not used</div><div class="jj-cell jj-bad">Verdict: no · context</div></div>
+      <div class="jj-path" data-path="2" data-verdict="no"><div class="jj-mono jj-n">2</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-bad" data-question="alternatives" data-choices="named only|none">named only / none</div><div class="jj-cell jj-na" data-question="consequences" data-choices="">not used</div><div class="jj-cell jj-bad">Verdict: no · alternatives</div></div>
+      <div class="jj-path" data-path="3" data-verdict="no"><div class="jj-mono jj-n">3</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-ok" data-question="alternatives" data-choices="named with reasons rejected">named with reasons rejected</div><div class="jj-cell jj-bad" data-question="consequences" data-choices="positive only|missing">positive only / missing</div><div class="jj-cell jj-bad">Verdict: no · consequences</div></div>
+      <div class="jj-path" data-path="4" data-verdict="yes"><div class="jj-mono jj-n">4</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-ok" data-question="alternatives" data-choices="named with reasons rejected">named with reasons rejected</div><div class="jj-cell jj-ok" data-question="consequences" data-choices="positive and negative">positive and negative</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+    </div>
+  </div>
+  <div class="jj-notes">
+    <p><b>Not used</b> means the question was asked in the same call, but an earlier red answer already ended the line.</p>
+    <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
+  </div>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-adr.json · sha256 2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1</p>
+</section>
+</div>
+<div class="jj-group">
+<h2>Records that were fixed</h2>
+<section class="jj-panel jj-change" id="fix-REQ-SAG-0702" data-record="REQ-SAG-0702">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">REQ-SAG-0702 · requirement · sc-agent plan/phase-j · 3ea97a7 to 4c10054f</p>
+    <h2>REQ-SAG-0702: two edits, each for one named fault</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Not passing · two statements under 0.60</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Passing · lowest 0.70</span></p>
+    <p class="jj-lede">12 of the 14 statements were not touched.</p>
+  </header>
+  <div class="jj-edit" data-where="Statement 8" data-question="term">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 8</span> · check term · Is every term defined?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered yes, but with a score of 0.54. The gate needs 0.60.</p>
+        <p>Asked which term was unclear, Jev pointed at <span class="jj-red">the provider&#x27;s error</span> (40%).</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">When a provider rejects a request as too large for the model&#x27;s context, the call MUST return the provider&#x27;s error.</p>
+        <p class="jj-eyebrow">Added to Definitions</p>
+        <p class="jj-text"><ins>The provider&#x27;s error is the error value decision.api_status whose message is the provider&#x27;s reply text.</ins></p>
+        <p class="jj-small">The statement itself did not change. The definition comes from the code (lib.rs 1110 to 1118).</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.54</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.74</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-edit" data-where="Statement 9" data-question="obligations">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 9</span> · check obligations · Does it ask for one thing?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered 1, but with a score of 0.57. It half-read two duties: resend, and stop at five.</p>
+        <p>Asked which part was a second obligation, Jev pointed at <span class="jj-red">until it has made 5 sends in all</span> (48%).</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">When a send exceeds the send timeout<ins> and fewer than 5 sends of that request have been made</ins>, the Run MUST resend it<del> until it has made 5 sends in all, the first included</del>.</p>
+        <p class="jj-small">The limit moved into the condition, so one duty is left.</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.57</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.79</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: not recorded.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">scores are the middle of three runs · tree quality-req 0.8.0 · model jev-1.14.0 · commits bba6914d and 4c10054f</p>
+  </div>
+</section>
+<section class="jj-panel jj-change" id="fix-NFR-SAG-0004" data-record="NFR-SAG-0004">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">NFR-SAG-0004 · non-functional requirement · sc-agent plan/phase-j · 1a9af55a to 2712a7fb</p>
+    <h2>NFR-SAG-0004: one phrase read as two duties</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Not passing · one statement under 0.60</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Passing · lowest 0.74</span></p>
+    <p class="jj-lede">One statement changed by three words. The other four statements were not touched.</p>
+  </header>
+  <div class="jj-edit" data-where="Statement 1" data-question="obligations">
+    <p class="jj-eyebrow"><span class="jj-mono">Statement 1</span> · check obligations · Does it ask for one thing?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered 1, but with a score of 0.52. Its second choice was 2 obligations, at 31%.</p>
+        <p>Jev was not asked which part. The author read the second duty in <span class="jj-red">exactly one owner</span>.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-text">Every shared fact MUST have <del>exactly one</del><ins>a single</ins> owner.</p>
+        <p class="jj-small">&quot;Exactly one&quot; can be read as two rules: it has an owner, and it has no second owner. &quot;A single owner&quot; states the same rule as one.</p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before 0.52</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after 0.74</span><span class="jj-cell jj-na">bar 0.60</span><span class="jj-small">Meaning check: not recorded.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">before: three runs at 1a9af55a (0.52, 0.44, 0.59), judge-jev docs/evidence/issue-137-gate-fix · after: commit 2712a7fb, which reports one figure · model jev-1.14.0</p>
+  </div>
+</section>
+<section class="jj-panel jj-change" id="fix-ADR-SAG-0018" data-record="ADR-SAG-0018">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">ADR-SAG-0018 · architecture decision · sc-agent · develop to 0d63bd2b (PR #430)</p>
+    <h2>ADR-SAG-0018: the decision was sound, the record left two things out</h2>
+    <p class="jj-legend"><span class="jj-cell jj-bad">Verdict no on 3 of 3 runs · lowest 0.43</span><span class="jj-to">to</span><span class="jj-cell jj-ok">Verdict yes on 3 of 3 runs · lowest 0.83</span></p>
+    <p class="jj-lede">Two additions. The decision itself did not change.</p>
+  </header>
+  <div class="jj-edit" data-where="Context" data-question="context">
+    <p class="jj-eyebrow"><span class="jj-mono">Context</span> · check context · Does the context name the problem?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered &quot;background only&quot;: the context gave background but named no problem. That answer alone gives verdict no.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-eyebrow">Added to Context</p>
+        <p class="jj-text"><ins>The problem is keeping the rendered release files consistent with that input and the pinned kit.</ins></p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before background only</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after problem and forces · 0.80</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-edit" data-where="Alternatives Considered" data-question="alternatives">
+    <p class="jj-eyebrow"><span class="jj-mono">Alternatives Considered</span> · check alternatives · Are the alternatives named, with why each lost?</p>
+    <div class="jj-cols">
+      <div class="jj-fault">
+        <p class="jj-eyebrow">The fault</p>
+        <p>Jev answered &quot;none&quot;: the record named no alternative. That answer alone gives verdict no.</p>
+      </div>
+      <div class="jj-diff">
+        <p class="jj-eyebrow">The change</p>
+        <p class="jj-eyebrow">Added to a new section, Alternatives Considered</p>
+        <p class="jj-text"><ins>Alternative 1: Ad-hoc workflow edits. Description: Edit release workflows directly rather than use sc-publish. Why Rejected: The pinned kit owns the rendered release files; direct edits can drift from its consumer input.</ins></p>
+      </div>
+    </div>
+    <p class="jj-legend"><span class="jj-cell jj-bad jj-mono">before none</span><span class="jj-to">to</span><span class="jj-cell jj-ok jj-mono">after named with reasons rejected</span><span class="jj-small">Meaning check: passed by ai-qa.</span></p>
+  </div>
+  <div class="jj-notes">
+    <p><ins>Green</ins> text was added. <del>Struck</del> text was removed. <span class="jj-red">Red</span> is the part named before the edit.</p>
+    <p class="jj-mono">before and after: three runs each, reported by ai-lead 2026-11-25 · later single runs scored context 0.80 · the answer for alternatives after the edit was not captured · model jev-1.14.0</p>
+  </div>
+</section>
+</div>
+<p class="jj-foot jj-mono">Rendered by sc-compose from templates/quality-panels. Tree panels read the tree files; fix panels read one JSON file each.</p>
+</main>
+</body>
+</html>
