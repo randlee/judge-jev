@@ -2,6 +2,12 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.12.0 — 2026-12-02
+
+- Integrate sc-decidr 0.5.0 (sc-agent develop): pin `sc-decidr==0.5.0` in `jev_judge.py.j2` (the install pin and the CI wheel installer follow it) and regenerate `decidr_client.py.j2` from the 0.5.0 wheel's `consumer.py.j2`. The distribution (`sc-decidr`), the `sc_agent`/`sc_agent.sitr` imports, the result envelopes, the sitr API and the Python 3.11 floor are unchanged.
+- sc-decidr 0.5.0 removed the wheel's 8 MiB request limit (`decision.request_too_large` no longer occurs) and the client's `max_request_bytes` field and `request_cap` hook. judge-jev keeps its own per-gate `--max-request-bytes` cap (24000 plan, 64000 dev) in its own `BatchSettings`; behaviour is unchanged.
+- Consumers must re-run the installer; the installed scripts need the sc-decidr 0.5.0 wheel.
+
 ## 0.11.7 — 2026-12-02
 
 - #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing. Runs recorded before this change carry `term` answers, and consumer `--questions` overrides that still ask `term` keep gating on it.

@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.11.7
+version: 0.12.0
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -17,7 +17,7 @@ required_variables:
 #   "pyshacl>=0.30,<1",
 #   "sc-observability==1.5.0",
 #   # sc-decidr includes both the decidr and sitr APIs.
-#   "sc-decidr==0.4.1",
+#   "sc-decidr==0.5.0",
 # ]
 # ///
 """jev_judge.py
@@ -99,7 +99,7 @@ from typing import Annotated, Any, Literal, NamedTuple, Optional, Union
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from result import Err, Ok, Result, utf8_stdio  # noqa: E402
 from jev_errors import redact_sensitive
-from decidr_client import (ClientError, BatchSettings, BatchJob, StreamedResult,
+from decidr_client import (ClientError, BatchJob, StreamedResult,
                            BATCH_MAX_WORKERS, BATCH_FIXTURE_ERROR, BATCH_ID_RE,
                            BATCH_RETRIES as BATCH_FIXTURE_RETRY_LIMIT,
                            REPO_ROOT_HELP, CANCELED_EXIT, canceled_envelope,
@@ -947,6 +947,23 @@ def read_request_lines(path: str) -> Result[list, ClientError]:
     return parse_request_lines(raw.value, path)
 
 
+class BatchSettings(NamedTuple):
+    """The shared client's batch settings plus judge-jev's own request-size cap.
+
+    sc-decidr 0.5.0 removed the wheel's request cap and the client's ``max_request_bytes``
+    field; judge-jev keeps its per-gate cap (plan-size discipline) here."""
+
+    gate: str
+    model: str
+    repeat: int
+    prefix: str
+    threshold: float
+    timeout: float
+    max_workers: int
+    max_request_bytes: int
+    dry_run: bool
+
+
 def request_cap(gate: str, requested) -> Result[int, ClientError]:
     return Ok(requested or (DEFAULT_MAX_REQUEST_BYTES if gate == "plan" else DEFAULT_MAX_REQUEST_BYTES_DEV))
 
@@ -1062,12 +1079,14 @@ def judge_batch(lines, settings, fixture, log, echo, fields=None, *, repository_
 
 def run_low_layer(args, lines: list) -> Result[Any, ClientError]:
     """The shared CLI path for `batch` and `bead-batch`: validate, consent, stream, log. Stdout carries only result lines."""
-    _checked = decidr_client.batch_settings(args, args.request_prefix,
-        check_threshold=check_threshold, request_cap=request_cap)
+    _checked = decidr_client.batch_settings(args, args.request_prefix, check_threshold=check_threshold)
     if not _checked["ok"]:
         return Err(_checked["error"])
-    else:
-        settings = _checked["value"]
+    shared = _checked["value"]
+    cap = request_cap(shared.gate, getattr(args, "max_request_bytes", None))
+    if isinstance(cap, Err):
+        return cap
+    settings = BatchSettings(*shared[:7], cap.value, shared.dry_run)
     base = load_question_set(settings.gate)
     if isinstance(base, Err):
         return base
