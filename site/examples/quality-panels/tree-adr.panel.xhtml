@@ -1,0 +1,69 @@
+<section class="jj-panel jj-tree" id="tree-adr" data-tree="quality-adr" data-sha256="2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1">
+  <header class="jj-head">
+    <p class="jj-eyebrow jj-mono">quality-adr · tree for ADR records · version 1</p>
+    <h2>Every ADR record faces these checks, in this order.</h2>
+    <p class="jj-lede">The first check that fails ends it and the record's verdict is no. Left: the check and where each answer leads. Right: the exact words Jev is sent.</p>
+    <p class="jj-legend"><span class="jj-chip jj-ok">answer continues</span><span class="jj-chip jj-bad">answer stops: verdict no</span><span class="jj-chip jj-nx">answer asks another question</span><span class="jj-chip jj-dg">asked, never decides</span></p>
+  </header>
+  <p class="jj-eyebrow">Call 1 · one request for the whole record</p>
+  <div class="jj-check" data-node="wave-1" data-question="context">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">1 · context</p>
+      <h3>Does the context name the problem?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="problem and forces" data-leads="next check" data-rule="">problem and forces → next check</span><span class="jj-chip jj-bad" data-choice="background only" data-leads="verdict no" data-rule="wave-1.rule[1]">background only → verdict no</span><span class="jj-chip jj-bad" data-choice="missing" data-leads="verdict no" data-rule="wave-1.rule[1]">missing → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does its context name the problem and the forces behind the decision?</p>
+      <p><b>problem and forces</b> · Names the problem and the forces or constraints that shaped the decision.</p>
+      <p><b>background only</b> · Gives background but no problem. Fix: state the problem.</p>
+      <p><b>missing</b> · No context in substance. Fix: add the problem and its forces.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="alternatives">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">2 · alternatives</p>
+      <h3>Are the alternatives named, with why each lost?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="named with reasons rejected" data-leads="next check" data-rule="">named with reasons rejected → next check</span><span class="jj-chip jj-bad" data-choice="named only" data-leads="verdict no" data-rule="wave-1.rule[2]">named only → verdict no</span><span class="jj-chip jj-bad" data-choice="none" data-leads="verdict no" data-rule="wave-1.rule[2]">none → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does it name the alternatives considered?</p>
+      <p><b>named with reasons rejected</b> · Names alternatives and why each was rejected.</p>
+      <p><b>named only</b> · Names alternatives without why they were rejected. Fix: add why rejected.</p>
+      <p><b>none</b> · Names no alternative. Fix: add alternatives.</p>
+    </div>
+  </div>
+  <div class="jj-check" data-node="wave-1" data-question="consequences">
+    <div class="jj-q">
+      <p class="jj-eyebrow jj-mono">3 · consequences</p>
+      <h3>Are both the benefits and the costs named?</h3>
+      <p class="jj-chips"><span class="jj-chip jj-ok" data-choice="positive and negative" data-leads="verdict yes" data-rule="">positive and negative → verdict yes</span><span class="jj-chip jj-bad" data-choice="positive only" data-leads="verdict no" data-rule="wave-1.rule[3]">positive only → verdict no</span><span class="jj-chip jj-bad" data-choice="missing" data-leads="verdict no" data-rule="wave-1.rule[3]">missing → verdict no</span></p>
+    </div>
+    <div class="jj-asked">
+      <p class="jj-eyebrow">Jev is asked</p>
+      <p class="jj-question">Does it name the decision&#x27;s consequences?</p>
+      <p><b>positive and negative</b> · Names benefits and costs.</p>
+      <p><b>positive only</b> · Names only benefits. Fix: add the costs.</p>
+      <p><b>missing</b> · Names no consequence. Fix: add benefits and costs.</p>
+    </div>
+  </div>
+  <div class="jj-sub">
+    <h3>The same tree as every path a record can take</h3>
+    <p class="jj-lede">4 lines, read left to right. 1 end in yes. The first red answer ends a line.</p>
+  </div>
+  <div class="jj-scroll">
+    <div class="jj-paths" style="--cols: 3">
+      <div class="jj-path jj-eyebrow"><div>Path</div><div>1 · Does the context name the problem?</div><div>2 · Are the alternatives named, with why each lost?</div><div>3 · Are both the benefits and the costs named?</div><div>Ends in</div></div>
+      <div class="jj-path" data-path="1" data-verdict="no"><div class="jj-mono jj-n">1</div><div class="jj-cell jj-bad" data-question="context" data-choices="background only|missing">background only / missing</div><div class="jj-cell jj-na" data-question="alternatives" data-choices="">not used</div><div class="jj-cell jj-na" data-question="consequences" data-choices="">not used</div><div class="jj-cell jj-bad">Verdict: no · context</div></div>
+      <div class="jj-path" data-path="2" data-verdict="no"><div class="jj-mono jj-n">2</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-bad" data-question="alternatives" data-choices="named only|none">named only / none</div><div class="jj-cell jj-na" data-question="consequences" data-choices="">not used</div><div class="jj-cell jj-bad">Verdict: no · alternatives</div></div>
+      <div class="jj-path" data-path="3" data-verdict="no"><div class="jj-mono jj-n">3</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-ok" data-question="alternatives" data-choices="named with reasons rejected">named with reasons rejected</div><div class="jj-cell jj-bad" data-question="consequences" data-choices="positive only|missing">positive only / missing</div><div class="jj-cell jj-bad">Verdict: no · consequences</div></div>
+      <div class="jj-path" data-path="4" data-verdict="yes"><div class="jj-mono jj-n">4</div><div class="jj-cell jj-ok" data-question="context" data-choices="problem and forces">problem and forces</div><div class="jj-cell jj-ok" data-question="alternatives" data-choices="named with reasons rejected">named with reasons rejected</div><div class="jj-cell jj-ok" data-question="consequences" data-choices="positive and negative">positive and negative</div><div class="jj-cell jj-ok">Verdict: yes</div></div>
+    </div>
+  </div>
+  <div class="jj-notes">
+    <p><b>Not used</b> means the question was asked in the same call, but an earlier red answer already ended the line.</p>
+    <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
+  </div>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-adr.json · sha256 2ee15b3641c6e3effae3eb7892151a110f0eda740080f83a0a1be9e2cd257fc1</p>
+</section>
