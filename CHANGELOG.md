@@ -2,6 +2,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.7 — 2026-12-02
+
+- #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing.
+- `fix-strategy.md`: "When `term` is weak or `no`" becomes "Terms are not gated"; the same definition steps run when a `d_term_*` or `d_which_part` answer blames a term, and the stop step now hands over to the other strategies. `req-author`, `quality-workflow.md`, `record-write.md` and `definitions.md` drop `term` from the gate lists.
+
 ## 0.11.5 — 2026-12-01
 
 - Merge main (0.11.4: sc-compose 1.9.0 floor, #173) into develop. develop's own 0.11.4 (the #152 revert, #175) and main's 0.11.4 were different releases; 0.11.5 carries both.

@@ -463,10 +463,9 @@ class PerStatement(QualityCase):
                  ({"obligations": "1", "joined_by": "and-list"}, {}, "yes", ["wave-1", "yes"], [("wave-1", [1, 3])]),
                  ({"obligations": "2", "joined_by": "condition+obligation"}, {}, "yes", ["wave-1", "wave-2"],
                   [("wave-1", [1]), ("wave-2", [1])]),
-                 # old term vague qualifier -> no, project term defined in a linked record -> yes
-                 ({"term": "no", "d_term_kind": "vague qualifier"}, {"term": "yes", "d_term_kind": "project term defined in a linked record"},
-                  "no", ["wave-1", "no"], [("wave-1", [1])]),
-                 ({}, {"term": "no", "d_term_kind": "undefined acronym"}, "no", ["wave-1", "no"], [("wave-1", [3])]),
+                 # term is not gated (REQ-JEV-0226): a d_term_kind diagnostic naming a weak term never fails a statement
+                 ({"d_term_kind": "vague qualifier"}, {"d_term_kind": "undefined acronym"},
+                  "yes", ["wave-1", "yes"], [("wave-1", [1, 3])]),
                  # old check none / needs a measure -> checkable no / needs a measure
                  ({"checkable": "no", "d_check_method": "none"}, {"checkable": "needs a measure", "d_check_method": "needs a measure"},
                   "no", ["wave-1", "no"], [("wave-1", [1, 3])]),
@@ -532,14 +531,14 @@ class ShippedTrees(unittest.TestCase):
             self.assertIsInstance(tree, jj.Ok, kind)
             raw = json.loads((QUESTIONS / f"quality-{kind}.json").read_text(encoding="utf-8"))
             note, nodes = (("wave-1 wording approved by Rand Lee, 2026-11-08", ["wave-1"]) if kind == "adr" else
-                           ("gate questions checkable, term (yes/no) and joined_by as a second step: wording set by Rand Lee in issue #137, 2026-11-25",
+                           ("gate questions obligations and checkable, then joined_by as a second step: wording set by Rand Lee in issue #137, 2026-11-25; "
+                            "term removed from the gate by Rand Lee in issue #170, 2026-12-02 (REQ-JEV-0226)",
                             ["wave-1", "wave-2", "yes", "no"]))
             self.assertEqual((raw["id"], raw["approved"], raw["note"], raw["version"]), (f"quality-{kind}", True, note, 1))
             self.assertEqual((raw["start"], list(raw["nodes"])), ("wave-1", nodes))
 
     def test_req_and_nfr_ask_wave_1_and_wave_2_questions_per_statement_and_adr_three_per_record(self):
         wave_1 = {"obligations": ["1", "2", "3", "4+"],
-                  "term": ["yes", "no"],
                   "checkable": ["yes", "needs a measure", "no"],
                   "d_term_kind": ["none", "project term defined in a linked record", "project term defined nowhere", "vague qualifier",
                                   "undefined acronym"],
@@ -552,7 +551,7 @@ class ShippedTrees(unittest.TestCase):
                                  ("statement", "requirement_statement.statements", ["Must", "MustNot"], only_matched))
                 self.assertEqual({qid: list(q["criteria"]) for qid, q in node["questions"].items()}, options)
             self.assertEqual(tree_node(f"quality-{kind}.json")["next"], [
-                {"when": {"term": "no"}, "goto": "no"}, {"when": {"checkable": ["needs a measure", "no"]}, "goto": "no"},
+                {"when": {"checkable": ["needs a measure", "no"]}, "goto": "no"},
                 {"when": {"obligations": ["2", "3", "4+"]}, "goto": "wave-2"}, {"goto": "yes"}])
             # the failing gate choices of wave-1 carry no fix hint; their diagnostics do
             diag = tree_node(f"quality-{kind}.json")["questions"]

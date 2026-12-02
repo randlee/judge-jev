@@ -128,8 +128,9 @@ A
 per-statement node sets `"per": "statement"`, `statements` (the record
 field holding the statements) and `modals` (the modals judged); each
 statement is one request whose item text is `{statement, record}`. The
-shipped REQ and NFR trees ask, per statement, `obligations`, `term` and
-`checkable` (with diagnostics `d_term_kind` and `d_check_method`), then
+shipped REQ and NFR trees ask, per statement, `obligations` and
+`checkable` (with diagnostics `d_term_kind` and `d_check_method`; `term` is
+not asked, REQ-JEV-0226), then
 `joined_by` only of statements with 2 or more obligations
 (`"only_matched": true`); the ADR tree asks, per record, `context`,
 `alternatives` and `consequences`. Each option's criterion carries its fix

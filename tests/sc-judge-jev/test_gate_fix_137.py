@@ -1,4 +1,5 @@
-"""Issue #137: the REQ / NFR gate asks term (yes/no) and checkable in wave-1, and joined_by in an ``only_matched`` wave-2.
+"""Issue #137: the REQ / NFR gate asks obligations and checkable in wave-1, and joined_by in an ``only_matched`` wave-2.
+Issue #170 (REQ-JEV-0226) removed the ``term`` question #137 added; the evidence's ``term`` answers are no longer asked.
 
 Engine: an ``only_matched`` per-statement wave asks only the statements the branch rule that led to it matched; the flag
 is refused on a wave that is not per statement; the TTL form (``jj:onlyMatched``) compiles to the same JSON.
@@ -125,7 +126,7 @@ class GateRuns(QualityCase):
         self.assertEqual([(r["verdict"], r["path"]) for r in results], [("yes", ["wave-1", "yes"])] * 3)
         self.assertTrue(record["pass"], record)
         gated = {a["question"]: (a["choice"], a["median"]) for a in record["answers"]}
-        self.assertEqual(gated, {"checkable": ("yes", 0.98), "obligations": ("1", 1.0), "term": ("yes", 0.84)})
+        self.assertEqual(gated, {"checkable": ("yes", 0.98), "obligations": ("1", 1.0)})
 
     def test_a_single_obligation_is_not_asked_joined_by_and_joined_by_does_not_gate_it(self):
         # REQ-SAG-0019 statement 6 under the 0.7 tree: obligations 1, joined_by condition+obligation at 0.39 / 0.40 / 0.44
@@ -152,13 +153,14 @@ class GateRuns(QualityCase):
         self.assertEqual({a["question"]: a["choice"] for a in record["answers"]}["checkable"], "needs a measure")
         self.assertFalse(record["pass"])
 
-    def test_control_term_no_is_still_no(self):
-        # REQ-SAG-0602 statements 1-3: statement 1 term = no in every run
+    def test_term_no_is_not_asked_and_no_longer_fails_a_statement(self):
+        # REQ-SAG-0602 statements 1-3: statement 1 answered term = no in every run under the #137 prototype. term is not
+        # gated (REQ-JEV-0226), so each run takes the yes path; the gate still fails statement 1 on its weak obligations.
         statements = {i: ("REQ-SAG-0602", i) for i in (1, 2, 3)}
         results, record = self.runs("REQ-X-0602", statements, "proto")
-        self.assertEqual([(r["verdict"], r["path"], r["waves"][0]["matched_statements"]) for r in results],
-                         [("no", ["wave-1", "no"], [1])] * 3)
-        self.assertEqual({(a["statement"], a["question"]): a["choice"] for a in record["answers"]}[(1, "term")], "no")
+        self.assertEqual([(r["verdict"], r["path"]) for r in results], [("yes", ["wave-1", "yes"])] * 3)
+        self.assertNotIn("term", {a["question"] for a in record["answers"]})
+        self.assertEqual([(low["statement"], low["question"], low["median"]) for low in record["low"]], [(1, "obligations", 0.43)])
         self.assertFalse(record["pass"])
 
 
@@ -250,7 +252,6 @@ class FlippingObligations(unittest.TestCase):
     def run_result(obligations, joined_by=None):
         statement = {"index": 1, "modal": "Must", "text": "The tool MUST print one line."}
         wave_1 = [{"id": "obligations", "choice": obligations, "confidence": 0.9},
-                  {"id": "term", "choice": "yes", "confidence": 0.9},
                   {"id": "checkable", "choice": "yes", "confidence": 0.9},
                   {"id": "d_term_kind", "choice": "none", "confidence": 0.1}]
         waves = [{"node": "wave-1", "reason": [{"statement": statement, "answers": wave_1}]}]
