@@ -9,171 +9,18 @@
             "asked": 3,
             "choice": "yes",
             "confidences": [
-              0.83,
-              0.85,
-              0.88
-            ],
-            "criterion": "Yes, by a test, a command run, or reading files.",
-            "gating": true,
-            "median": 0.85,
-            "question": "checkable",
-            "runner_up": {
-              "choice": "needs a measure",
-              "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.07
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.83,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.08
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.85,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.07
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.88,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.05
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "1",
-            "confidences": [
-              0.85,
-              0.87,
-              0.91
-            ],
-            "criterion": "One obligation.",
-            "gating": true,
-            "median": 0.87,
-            "question": "obligations",
-            "runner_up": {
-              "choice": "4+",
-              "criterion": "Four or more independent obligations.",
-              "probability": 0.06
-            },
-            "runs": [
-              {
-                "choice": "1",
-                "confidence": 0.85,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "4+",
-                  "criterion": "Four or more independent obligations.",
-                  "probability": 0.06
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.87,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "4+",
-                  "criterion": "Four or more independent obligations.",
-                  "probability": 0.06
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.91,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "4+",
-                  "criterion": "Four or more independent obligations.",
-                  "probability": 0.04
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
-              0.7,
-              0.66,
-              0.58
-            ],
-            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
-            "gating": true,
-            "median": 0.66,
-            "question": "term",
-            "runner_up": {
-              "choice": "no",
-              "criterion": "At least one term is none of these.",
-              "probability": 0.17
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.7,
-                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
-                "runner_up": {
-                  "choice": "no",
-                  "criterion": "At least one term is none of these.",
-                  "probability": 0.15
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.66,
-                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
-                "runner_up": {
-                  "choice": "no",
-                  "criterion": "At least one term is none of these.",
-                  "probability": 0.17
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.58,
-                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
-                "runner_up": {
-                  "choice": "no",
-                  "criterion": "At least one term is none of these.",
-                  "probability": 0.21
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
               0.98,
-              0.97,
-              0.97
+              0.98,
+              0.98
             ],
             "criterion": "Yes, by a test, a command run, or reading files.",
             "gating": true,
-            "median": 0.97,
+            "median": 0.98,
             "question": "checkable",
             "runner_up": {
               "choice": "needs a measure",
               "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.02
+              "probability": 0.01
             },
             "runs": [
               {
@@ -188,22 +35,175 @@
               },
               {
                 "choice": "yes",
-                "confidence": 0.97,
+                "confidence": 0.98,
                 "criterion": "Yes, by a test, a command run, or reading files.",
                 "runner_up": {
                   "choice": "needs a measure",
                   "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
+                  "probability": 0.01
                 }
               },
               {
                 "choice": "yes",
-                "confidence": 0.97,
+                "confidence": 0.98,
                 "criterion": "Yes, by a test, a command run, or reading files.",
                 "runner_up": {
                   "choice": "needs a measure",
                   "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.99,
+              0.99,
+              0.99
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.99,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.99,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.99,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.99,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.84,
+              0.86,
+              0.84
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.84,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.08
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.84,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.08
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.86,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.07
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.84,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.08
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.98,
+              0.98,
+              0.98
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.98,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
                 }
               }
             ],
@@ -213,48 +213,48 @@
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.93,
-              0.93,
-              0.93
+              0.88,
+              0.89,
+              0.95
             ],
             "criterion": "One obligation.",
             "gating": true,
-            "median": 0.93,
+            "median": 0.89,
             "question": "obligations",
             "runner_up": {
               "choice": "2",
               "criterion": "Two independent obligations.",
-              "probability": 0.04
+              "probability": 0.05
             },
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.93,
+                "confidence": 0.88,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.04
+                  "probability": 0.05
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.93,
+                "confidence": 0.89,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.04
+                  "probability": 0.05
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.93,
+                "confidence": 0.95,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.04
+                  "probability": 0.03
                 }
               }
             ],
@@ -265,8 +265,8 @@
             "choice": "yes",
             "confidences": [
               0.8,
-              0.82,
-              0.8
+              0.78,
+              0.82
             ],
             "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
             "gating": true,
@@ -290,12 +290,155 @@
               },
               {
                 "choice": "yes",
+                "confidence": 0.78,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.11
+                }
+              },
+              {
+                "choice": "yes",
                 "confidence": 0.82,
                 "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
                 "runner_up": {
                   "choice": "no",
                   "criterion": "At least one term is none of these.",
                   "probability": 0.09
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.97,
+              0.98,
+              0.97
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.97,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.02
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              }
+            ],
+            "statement": 3
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.8,
+              0.81,
+              0.73
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.8,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.1
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.8,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.1
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.81,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.09
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.73,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.13
+                }
+              }
+            ],
+            "statement": 3
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.84,
+              0.8,
+              0.84
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.84,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.08
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.84,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.08
                 }
               },
               {
@@ -307,9 +450,309 @@
                   "criterion": "At least one term is none of these.",
                   "probability": 0.1
                 }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.84,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.08
+                }
               }
             ],
-            "statement": 2
+            "statement": 3
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.92,
+              0.94,
+              0.92
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.92,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.05
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.92,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.05
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.94,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.04
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.92,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.05
+                }
+              }
+            ],
+            "statement": 4
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              1.0,
+              1.0,
+              1.0
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 1.0,
+            "question": "obligations",
+            "runner_up": null,
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              },
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              },
+              {
+                "choice": "1",
+                "confidence": 1.0,
+                "criterion": "One obligation.",
+                "runner_up": null
+              }
+            ],
+            "statement": 4
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.84,
+              0.8,
+              0.82
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.82,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.09
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.84,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.08
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.8,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.1
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.82,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.09
+                }
+              }
+            ],
+            "statement": 4
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.97,
+              0.97,
+              0.96
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.97,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.02
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.96,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              }
+            ],
+            "statement": 5
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.87,
+              0.88,
+              0.87
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.87,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.05
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.87,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.05
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.88,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.05
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.87,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.06
+                }
+              }
+            ],
+            "statement": 5
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.6,
+              0.66,
+              0.62
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.62,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.19
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.6,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.2
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.66,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.17
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.62,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.19
+                }
+              }
+            ],
+            "statement": 5
           }
         ],
         "comparable": true,
@@ -320,28 +763,28 @@
           "asked": 3,
           "choice": "yes",
           "confidences": [
-            0.7,
+            0.6,
             0.66,
-            0.58
+            0.62
           ],
           "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
           "gating": true,
-          "median": 0.66,
+          "median": 0.62,
           "question": "term",
           "runner_up": {
             "choice": "no",
             "criterion": "At least one term is none of these.",
-            "probability": 0.17
+            "probability": 0.19
           },
           "runs": [
             {
               "choice": "yes",
-              "confidence": 0.7,
+              "confidence": 0.6,
               "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
               "runner_up": {
                 "choice": "no",
                 "criterion": "At least one term is none of these.",
-                "probability": 0.15
+                "probability": 0.2
               }
             },
             {
@@ -356,16 +799,16 @@
             },
             {
               "choice": "yes",
-              "confidence": 0.58,
+              "confidence": 0.62,
               "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
               "runner_up": {
                 "choice": "no",
                 "criterion": "At least one term is none of these.",
-                "probability": 0.21
+                "probability": 0.19
               }
             }
           ],
-          "statement": 1
+          "statement": 5
         },
         "pass": true,
         "verdicts": [

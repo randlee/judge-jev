@@ -8,9 +8,6 @@ d:t0 a jj:Definition ; jj:term "quality panel renderer" ;
 d:t1 a jj:Definition ; jj:term "report page" ;
     jj:text "The standalone index.html XHTML document wrapping the rendered tree and record-change panels with navigation, headings and a footer." ;
     jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
-d:t2 a jj:Definition ; jj:term "rendering contract" ;
-    jj:text "The observable output and input rules listed in the acceptance criteria of REQ-JEV-0225." ;
-    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
 d:t3 a jj:Definition ; jj:term "stale-check test" ;
     jj:text "The offline check that renders the shipped trees and fixed example change files in a temporary directory and compares the result byte for byte with committed quality panels." ;
     jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
@@ -19,3 +16,25 @@ d:t4 a jj:Definition ; jj:term "quality panels" ;
     jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
 
 a:req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0225> .
+
+d:t5 a jj:Definition ; jj:term "tree panel" ; jj:text "One XHTML panel displaying the checks and reachable answer paths from a shipped quality tree." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t6 a jj:Definition ; jj:term "shipped quality tree" ; jj:text "The installed quality-req.json, quality-nfr.json or quality-adr.json under assets/questions/, defining questions, routing rules and terminal yes or no verdicts." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t7 a jj:Definition ; jj:term "record-change panel" ; jj:text "One XHTML panel displaying a record identity, before and after result, and each edit with its fault and before and after text or values." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t8 a jj:Definition ; jj:term "--changes file" ; jj:text "A UTF-8 JSON input supplied by --changes to scripts/render_quality_panels.py, with record, result and edits fields as detailed in this record." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t9 a jj:Definition ; jj:term "INPUT.MISSING" ; jj:text "The existing typed input error used when a supplied file cannot be read." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t10 a jj:Definition ; jj:term "INPUT.MALFORMED" ; jj:text "The existing typed input error used when supplied content has invalid encoding, JSON syntax, required fields, field types or allowed values." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
+
+d:t11 a jj:Definition ; jj:term "typed input error" ;
+    jj:text "An INPUT.MISSING result for an unreadable file or INPUT.MALFORMED for invalid UTF-8, JSON syntax, required fields, types or enum values. The result identifies the file and offending field or parse location when applicable, with a corrective message and nonzero exit." ;
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .
