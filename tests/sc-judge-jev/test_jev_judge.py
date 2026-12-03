@@ -605,6 +605,7 @@ class ErrorHandlingTests(unittest.TestCase):
                 "crosscheck",
                 "doctor",
                 "drift",
+                "implements",
                 "quality",
                 "validate",
             ],

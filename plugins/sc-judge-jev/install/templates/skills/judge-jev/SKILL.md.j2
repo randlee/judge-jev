@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.11.8
+version: 0.12.0
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -74,7 +74,8 @@ Exit 0 with `"issues": 0` means every record imported. Otherwise fix each diagno
 | quality | Is a REQ, NFR or ADR well written? Judge it, and fix it if it fails. | `references/quality-workflow.md`; to fix, also `references/fix-strategy.md` |
 | write | Write a record's text from a list of what it requires, when editing will not fix it or the record is new. | `references/write-records.md`, after `references/fix-strategy.md` step 0 |
 | drift | Does a rewritten REQ, NFR or ADR still require exactly what the original did? | `jev_judge.py drift --old-index <a> --new-index <b> --changed`; `jev_judge.py drift --help`. It points a reviewer at likely drift; it never accepts or rejects a record. Read every record yourself; treat verdicts as leads, and as measurements only when `valid` is true. |
-| compliance | Does a prompt, skill, agent, task template or code meet its REQ, NFR or ADR? | Not in this release: judge-jev has no `check` command yet. Tell the user so and stop. Do not judge it another way. |
+| implements | Does code meet its REQ, NFR or ADR statements and implement its ADR diagram edges? | `references/implements.md` |
+| compliance | Does a prompt, skill, agent or task template meet its REQ, NFR or ADR? | Not in this release: judge-jev has no `check` command yet. Tell the user so and stop. Do not judge it another way. |
 
 ## Crosscheck a record against others
 
@@ -86,6 +87,15 @@ for selection, packing, fixtures, and the calibration guidance on thresholds.
 
 Render saved comparisons with the offline [HTML report](references/crosscheck-report.md).
 It preserves raw probabilities and rebuild sources in the configured reports folder.
+
+## Check code against its records
+
+Use `implements` at QA, phase-end and final PR review to ask whether the code a
+record points to meets each statement and implements each edge of the record's
+Mermaid flowchart. It gives one yes/no verdict per item and decides each with
+the three-run median gate. Start with `--dry-run`. Read
+[implements](references/implements.md) for pointers, the diagram subset and
+preflight errors.
 
 ## Agents
 
