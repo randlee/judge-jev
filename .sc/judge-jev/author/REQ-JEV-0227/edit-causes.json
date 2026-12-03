@@ -1,0 +1,3 @@
+{
+  "statement_1": "Diagnosis chose none (0.48) with resolve exactly one code pointer as runner-up (0.40); that clause combines loading a pointer and enforcing uniqueness, so split those observable actions while retaining the original cardinality and extraction requirements."
+}
