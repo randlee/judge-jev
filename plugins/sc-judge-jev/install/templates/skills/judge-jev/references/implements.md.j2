@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-implements
-version: 0.12.2
+version: 0.12.3
 format: markdown
 description: Check that code meets each record statement and implements each diagram edge.
 required_variables:
@@ -20,23 +20,36 @@ It is a review-time check, not documentation generation.
 
 ```bash
 uv run --script "$J" implements --adr ADR-EX-0003 --req REQ-EX-0009 \
-  --index index.json --pointers pointers.json --dry-run
+  --index index.json --checkout urn:raptor:repo:example=../example --dry-run
 uv run --script "$J" implements --adr ADR-EX-0003 --index index.json \
-  --pointers pointers.json --project <project> --run-name review-1
+  --checkout urn:raptor:repo:example=../example --project <project> --run-name review-1
 ```
 
-**Code pointers.** Each selected record needs one: a sitr `language`, a
-`query`, and repository-relative `sources`. Until the REQ-JEV-0227 loader
-ships, pass them as JSON with `--pointers`:
+**Code pointers come only from Raptor.** judge-jev reads the
+`implementation_pointers` rows (and the records) of one Raptor snapshot: its
+JSON `--index` or its SQLite `--db`; it never reads `.raptor/` or `docs/`. A record may have
+many rows, from several repositories. Each row carries `path_glob`,
+`language`, `query`, `capture`, `expect` (`exactly_one` or `at_least_one`) and
+`kind` (`implementation` or `test`). Give each row's repository its code
+checkout at the review revision with a repeated
+`--checkout <repo_id>=<path>`; a missing mapping is `INPUT.MISSING` naming the
+repo_id. judge-jev expands `path_glob` as Raptor does (a file, a folder of the
+language's sources, or a POSIX glob), reads each file as UTF-8 and runs the
+query through sitr. Only the named `capture` is judged; helper captures are
+ignored. Zero captures is `IMPLEMENTS.NO_MATCH`; more than one for
+`exactly_one` is `INPUT.MALFORMED`. The selected code keeps each capture's
+repo_id, pointer id, kind, path and span, ordered by repository, path and
+span. A record with no row is reported as not judged (`data.not_judged`): no
+request, never a pass.
 
-```json
-{"ADR-EX-0003": {"language": "python", "query": "(function_definition) @fn",
-                 "sources": ["src/hook.py", "src/profile.py"]}}
-```
-
-sitr runs the query on each source in path order. The nonempty captures, each
-with its path and span, are the selected code for every question about that
-record.
+**Freshness.** Before any request (dry runs too) judge-jev runs Raptor's
+read-only `raptor implements freshness` with `--records-root <records repo>`
+and the same `--index <index>` or `--db <db>`. A stale report is `INDEX.STALE`,
+naming the differing paths and commits: regenerate the snapshot with Raptor's
+repository import, then rerun. Its input diagnostics are forwarded as `INPUT.MISSING` or
+`INPUT.MALFORMED`. The executable is `--raptor`, else `$RAPTOR_BIN`,
+else `raptor` on PATH; when absent the error is `DEPENDENCY.RAPTOR`.
+`--records-root` defaults to `--repository-root`.
 
 **Items.** Each item gets its own yes/no question in its own request, three
 runs each:

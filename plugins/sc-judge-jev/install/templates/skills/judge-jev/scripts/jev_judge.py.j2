@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.12.2
+version: 0.12.3
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -2590,18 +2590,6 @@ class ImplementsQuestions(Closed):
         return self
 
 
-class PointerEntry(Closed):
-    """One record's code pointer in a --pointers file (interim input until the REQ-JEV-0227 loader lands)."""
-
-    language: NonBlank
-    query: NonBlank
-    sources: Annotated[list[NonBlank], Field(min_length=1)]
-
-
-class PointersFile(RootModel[dict[str, PointerEntry]]):
-    pass
-
-
 def implements_questions(data, where: str) -> Result[ImplementsQuestions, ClientError]:
     parsed = validate_model(ImplementsQuestions, data)
     if isinstance(parsed, Err):
@@ -2610,42 +2598,305 @@ def implements_questions(data, where: str) -> Result[ImplementsQuestions, Client
     return parsed
 
 
-def source_path_problem(root: pathlib.Path, path: str) -> Optional[str]:
-    candidate = pathlib.PurePosixPath(path.replace("\\", "/"))
-    if candidate.is_absolute() or re.match(r"^[A-Za-z]:", path) or ".." in candidate.parts:
-        return "is not a repository-relative path without .. components"
-    try:
-        (root / candidate).resolve().relative_to(root.resolve())
-    except ValueError:
-        return "resolves outside the repository root"
-    return None
+class PointerRow(Open):
+    """One Raptor ``implementation_pointers`` row (Raptor REQ-RAP-0014: id, record_id, repo_id, path_glob, language,
+    query, capture, expect, kind, repo_commit, record_hash, source_file, source_mtime). Raptor owns the format; judge-jev
+    reads the rows only from Raptor's JSON index or SQLite database, never from .raptor/ or docs/ (REQ-JEV-0227)."""
+
+    id: NonBlank
+    record_id: NonBlank
+    repo_id: NonBlank
+    path_glob: NonBlank
+    language: NonBlank
+    query: NonBlank
+    capture: NonBlank
+    expect: Literal["exactly_one", "at_least_one"]
+    kind: Literal["implementation", "test"]
+    repo_commit: NonBlank
+    record_hash: NonBlank
+    source_file: NonBlank
+    source_mtime: NonBlank
 
 
-def load_pointers(path: str, root: pathlib.Path) -> Result[dict, ClientError]:
-    """``{record id: CodePointer}`` from a --pointers file; each source is read now, relative to ``root``."""
-    loaded = load_json(path, "code pointers file")
+REGENERATE = ("Regenerate the snapshot with Raptor's deliberate repository import (scripts/repo_import.py --db <db> "
+              "--index <index>), then rerun.")
+# The grammars and source extensions Raptor expands a directory or glob path_glob with (raptor-cli engine.rs).
+POINTER_EXTENSIONS = {"rust": ("rs",), "python": ("py", "pyi")}
+RAPTOR_ENV = "RAPTOR_BIN"
+RAPTOR_TIMEOUT_SECS = 120
+
+
+def pointer_rows(raw: Any, where: str) -> Result[list[PointerRow], ClientError]:
+    """Validated pointer rows; any invalid row or a repeated id is INPUT.MALFORMED naming the row and field."""
+    if not isinstance(raw, list):
+        return fail("INPUT.MALFORMED", f"{where}: implementation_pointers is missing or not a list",
+                    action="Pass a snapshot written by a Raptor that imports implementation pointers. " + REGENERATE)
+    rows, seen = [], set()
+    for index, item in enumerate(raw):
+        parsed = validate_model(PointerRow, item)
+        if isinstance(parsed, Err):
+            name = item.get("id") if isinstance(item, dict) else None
+            return fail("INPUT.MALFORMED", f"{where}: implementation_pointers[{index}] ({name or 'no id'}) is invalid: "
+                        f"{parsed.error.text}", action="Fix the pointer file and " + REGENERATE[0].lower() + REGENERATE[1:],
+                        data={"pointer": name, "record": item.get("record_id") if isinstance(item, dict) else None,
+                              "row": index})
+        if parsed.value.id in seen:
+            return fail("INPUT.MALFORMED", f"{where}: pointer id {parsed.value.id} appears twice", action=REGENERATE,
+                        data={"pointer": parsed.value.id})
+        seen.add(parsed.value.id)
+        rows.append(parsed.value)
+    return Ok(rows)
+
+
+def index_pointer_rows(index_path: str) -> Result[list[PointerRow], ClientError]:
+    loaded = load_json(index_path, "Raptor import index")
     if isinstance(loaded, Err):
         return loaded
-    parsed = validate_model(PointersFile, loaded.value)
-    if isinstance(parsed, Err):
-        return fail("INPUT.MALFORMED", f"{path}: {parsed.error.text}",
-                    action='Write {"<record id>": {"language": ..., "query": ..., "sources": ["<repo-relative path>", ...]}}.')
+    raw = loaded.value.get("implementation_pointers") if isinstance(loaded.value, dict) else None
+    return pointer_rows(raw, index_path)
+
+
+def db_pointer_rows(db_path: str) -> Result[list[PointerRow], ClientError]:
+    """The rows of a Raptor SQLite database, opened read-only."""
+    import sqlite3
+    path = pathlib.Path(db_path)
+    if not path.is_file():
+        return fail("INPUT.MISSING", f"Raptor database not found: {db_path!r}", action="Pass the path of the Raptor --db.")
+    try:
+        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            connection.row_factory = sqlite3.Row
+            raw = [dict(row) for row in connection.execute("SELECT * FROM implementation_pointers ORDER BY id")]
+        finally:
+            connection.close()
+    except sqlite3.Error as exc:
+        return fail("INPUT.MALFORMED", f"{db_path}: implementation_pointers could not be read: {exc}", action=REGENERATE)
+    return pointer_rows(raw, db_path)
+
+
+RECORD_TABLES = ("requirements", "decisions")
+
+
+def _db_value(value: Any) -> Any:
+    """Raptor stores a record's object and array fields as JSON text (sqlite_records.upsert); decode those back."""
+    if isinstance(value, str) and value[:1] in ("{", "["):
+        try:
+            decoded = json.loads(value)
+        except ValueError:
+            return value
+        return decoded if isinstance(decoded, (dict, list)) else value
+    return value
+
+
+def _db_tables(db_path: str) -> Result[dict, ClientError]:
+    """The records of a Raptor SQLite database, in ``_index_tables``' shape (a DB carries no import diagnostics)."""
+    import sqlite3
+    path = pathlib.Path(db_path)
+    if not path.is_file():
+        return fail("INPUT.MISSING", f"Raptor database not found: {db_path!r}", action="Pass the path of the Raptor --db.")
     out = {}
-    for record_id, entry in parsed.value.root.items():
-        if len(set(entry.sources)) != len(entry.sources):
-            return fail("INPUT.MALFORMED", f"{path}: {record_id} lists a source path twice", action="List each source once.")
-        sources = []
-        for source in entry.sources:
-            problem = source_path_problem(root, source)
-            if problem is not None:
-                return fail("INPUT.MALFORMED", f"{path}: {record_id} source {source!r} {problem}",
-                            action="Name each source relative to --repository-root.")
-            text = read_source(str(root / source), f"source {source} of the {record_id} code pointer")
-            if isinstance(text, Err):
-                return text
-            sources.append(jev_implements.Source(source, text.value))
-        out[record_id] = jev_implements.CodePointer(record_id, entry.language, entry.query, tuple(sources), origin=f"{path}#{record_id}")
+    try:
+        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            connection.row_factory = sqlite3.Row
+            for table in RECORD_TABLES:
+                for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid"):
+                    record = {key: _db_value(row[key]) for key in row.keys()}
+                    if isinstance(record.get("id"), str) and record["id"]:
+                        out[record["id"]] = (table, record, False)
+        finally:
+            connection.close()
+    except sqlite3.Error as exc:
+        return fail("INPUT.MALFORMED", f"{db_path}: the record tables could not be read: {exc}", action=REGENERATE)
     return Ok(out)
+
+
+def parse_checkouts(values: list) -> Result[dict, ClientError]:
+    """``--checkout <repo_id>=<path>`` (repeatable) as ``{repo_id: path}``."""
+    out: dict[str, pathlib.Path] = {}
+    for value in values or []:
+        repo_id, sep, path = value.partition("=")
+        if not sep or not repo_id.strip() or not path.strip():
+            return fail("VALIDATION.INPUT", f"--checkout {value!r} is not <repo_id>=<path>",
+                        action="Pass --checkout <repository URN>=<code checkout root>, once per repository.")
+        if repo_id in out:
+            return fail("VALIDATION.INPUT", f"--checkout names {repo_id} twice", action="Pass one checkout per repository.")
+        out[repo_id] = pathlib.Path(path)
+    return Ok(out)
+
+
+def checkout_files(root: pathlib.Path) -> list:
+    """Every file of a checkout as repository-relative POSIX paths, sorted: Git's tracked-plus-untracked,
+    ignore-respecting set (as Raptor lists a working tree), or every file when the folder is not a Git checkout."""
+    import subprocess
+    listing: Optional[bytes] = None
+    try:
+        done = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                              capture_output=True, stdin=subprocess.DEVNULL, timeout=RAPTOR_TIMEOUT_SECS)
+        if done.returncode == 0:
+            listing = done.stdout
+    except (OSError, subprocess.SubprocessError):
+        listing = None
+    if listing is not None:
+        names = {name.decode("utf-8", "surrogateescape") for name in listing.split(b"\0") if name}
+        return sorted(name for name in names if (root / name).is_file())
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
+                  if p.is_file() and ".git" not in p.relative_to(root).parts)
+
+
+def _glob_segments(path: list, pattern: list) -> bool:
+    import fnmatch
+    if not pattern:
+        return not path
+    if pattern[0] == "**":
+        return any(_glob_segments(path[skip:], pattern[1:]) for skip in range(len(path) + 1))
+    return bool(path) and fnmatch.fnmatchcase(path[0], pattern[0]) and _glob_segments(path[1:], pattern[1:])
+
+
+def expand_path_glob(path_glob: str, files: list, extensions: Optional[tuple]) -> list:
+    """Raptor's expansion (REQ-RAP-0013, raptor-cli code_tree.rs): a file selects itself; a directory selects its
+    language source files recursively; a glob is case-sensitive POSIX matching (``*`` stays in a segment, ``**`` spans
+    segments) over language source files. Lexical order."""
+    def source(name: str) -> bool:
+        return extensions is not None and name.rpartition(".")[2] in extensions and "." in name
+    trimmed = path_glob.rstrip("/")
+    if not re.search(r"[*?\[]", path_glob):
+        if trimmed in files:
+            return [trimmed]
+        prefix = trimmed + "/"
+        return [f for f in files if (trimmed == "." or f.startswith(prefix)) and source(f)]
+    pattern = trimmed.split("/")
+    return [f for f in files if source(f) and _glob_segments(f.split("/"), pattern)]
+
+
+def _pointer_input(code: str, row: PointerRow, field: str, message: str, action: str, **extra) -> Err[ClientError]:
+    return fail(code, f"{row.record_id}: pointer {row.id} {message}", action=action,
+                data={"record": row.record_id, "pointer": row.id, "repo_id": row.repo_id, "field": field, **extra})
+
+
+def resolve_pointer(row: PointerRow, checkouts: dict, listings: dict) -> Result[Any, ClientError]:
+    """One row as a ``CodePointer``: its path_glob expanded in its repository's --checkout, each file read as UTF-8 at
+    whatever revision that checkout holds (no fetch, no checkout switch)."""
+    root = checkouts.get(row.repo_id)
+    if root is None:
+        return _pointer_input("INPUT.MISSING", row, "repo_id", f"needs a checkout of {row.repo_id}, and none was given",
+                              f"Pass --checkout {row.repo_id}=<path of that repository's code at the review revision>.")
+    if not root.is_dir():
+        return _pointer_input("INPUT.MISSING", row, "repo_id", f"needs the {row.repo_id} checkout, but {root} is not a folder",
+                              f"Pass --checkout {row.repo_id}=<an existing code checkout root>.", path=str(root))
+    glob = row.path_glob.replace("\\", "/")
+    parts = pathlib.PurePosixPath(glob).parts
+    if glob.startswith("/") or re.match(r"^[A-Za-z]:", glob) or ".." in parts:
+        return _pointer_input("INPUT.MALFORMED", row, "path_glob",
+                              f"path_glob {row.path_glob!r} is not a repository-relative path without .. components",
+                              "Fix path_glob in the pointer file and " + REGENERATE[0].lower() + REGENERATE[1:])
+    if row.repo_id not in listings:
+        listings[row.repo_id] = checkout_files(root)
+    files = listings[row.repo_id]
+    is_glob = bool(re.search(r"[*?\[]", glob))
+    literal = glob.rstrip("/")
+    is_file = not is_glob and literal in files
+    if not is_glob and not is_file and not (root / literal).is_dir() and literal != ".":
+        return _pointer_input("INPUT.MISSING", row, "path_glob",
+                              f"path_glob {row.path_glob!r} names no file or folder in the {row.repo_id} checkout",
+                              "Check that --checkout points at the right revision, or fix path_glob in the pointer file "
+                              "and re-run the Raptor import.", path=row.path_glob)
+    extensions = POINTER_EXTENSIONS.get(row.language)
+    if extensions is None and not is_file:
+        return _pointer_input("INPUT.MALFORMED", row, "language",
+                              f"language {row.language!r} has no source extensions for a folder or glob path_glob",
+                              f"Name a file in path_glob, or use one of {', '.join(sorted(POINTER_EXTENSIONS))}; "
+                              "re-run the Raptor import.")
+    sources = []
+    for name in expand_path_glob(glob, files, extensions):
+        target = root / name
+        try:
+            inside = target.resolve().is_relative_to(root.resolve())
+            data = target.read_bytes() if inside else b""
+        except OSError as exc:
+            return _pointer_input("INPUT.MISSING", row, "path_glob", f"source {name} cannot be read: {exc}",
+                                  "Check the checkout, then rerun.", path=name)
+        if not inside:
+            return _pointer_input("INPUT.MALFORMED", row, "path_glob", f"source {name} resolves outside the checkout",
+                                  "Fix path_glob in the pointer file and re-run the Raptor import.", path=name)
+        try:
+            text = data.decode("utf-8")
+        except UnicodeDecodeError as exc:
+            return _pointer_input("INPUT.MALFORMED", row, "path_glob", f"source {name} is not valid UTF-8: {exc}",
+                                  "Point path_glob at UTF-8 source files, then rerun.", path=name)
+        sources.append(jev_implements.Source(name, text))
+    return Ok(jev_implements.CodePointer(row.id, row.record_id, row.repo_id, row.path_glob, row.language, row.query,
+                                         row.capture, row.expect, row.kind, tuple(sources)))
+
+
+def resolve_pointers(rows: list, record_ids: list, checkouts: dict) -> Result[dict, ClientError]:
+    """``{record id: [CodePointer, ...]}`` for the selected records; a record with no row is absent (not judged)."""
+    out: dict[str, list] = {}
+    listings: dict[str, list] = {}
+    wanted = set(record_ids)
+    for row in sorted(rows, key=lambda r: (r.record_id, r.repo_id, r.path_glob, r.id)):
+        if row.record_id not in wanted:
+            continue
+        resolved = resolve_pointer(row, checkouts, listings)
+        if isinstance(resolved, Err):
+            return resolved
+        out.setdefault(row.record_id, []).append(resolved.value)
+    return Ok(out)
+
+
+def raptor_binary(configured: str) -> Result[str, ClientError]:
+    """The raptor executable: --raptor, else $RAPTOR_BIN, else ``raptor`` on PATH."""
+    import shutil
+    chosen = configured or os.environ.get(RAPTOR_ENV, "")
+    found = (chosen if pathlib.Path(chosen).is_file() and os.access(chosen, os.X_OK) else None) if chosen \
+        else shutil.which("raptor")
+    if found is None:
+        return fail("DEPENDENCY.RAPTOR",
+                    f"the raptor executable was not found ({chosen!r} is not an executable file)" if chosen
+                    else "the raptor executable was not found on PATH",
+                    action=f"Install Raptor (raptor implements freshness) and pass --raptor <path> or set {RAPTOR_ENV}.")
+    return Ok(found)
+
+
+def snapshot_freshness(binary: str, records_root: str, flag: str, snapshot: str) -> Result[dict, ClientError]:
+    """Raptor's read-only ``raptor implements freshness`` (REQ-RAP-0017, REQ-JEV-0230): exit 0 fresh, 1 stale (INDEX.STALE
+    naming the differing paths and commits), 2 a typed input diagnostic (forwarded as an input refusal, never fresh)."""
+    import subprocess
+    argv = [binary, "implements", "freshness", "--records-root", records_root, flag, snapshot]
+    try:
+        done = subprocess.run(argv, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=RAPTOR_TIMEOUT_SECS)
+    except (OSError, subprocess.SubprocessError) as exc:
+        return fail("DEPENDENCY.RAPTOR", f"raptor implements freshness could not run: {type(exc).__name__}: {exc}",
+                    action=f"Check the raptor executable ({binary}), then rerun.")
+    try:
+        out = json.loads(done.stdout)
+    except ValueError:
+        out = None
+    if not isinstance(out, dict):
+        return fail("DEPENDENCY.RAPTOR", f"raptor implements freshness exited {done.returncode} without a JSON object",
+                    action="Install a Raptor whose `implements freshness` prints its JSON report, then rerun.",
+                    data={"exit": done.returncode, "stderr": done.stderr.strip()[-2000:]})
+    if done.returncode == 2 and isinstance(out.get("error"), dict):
+        error = out["error"]
+        raptor_code = str(error.get("code") or "")
+        code = "INPUT.MISSING" if raptor_code.endswith("_UNREADABLE") else "INPUT.MALFORMED"
+        return fail(code, f"raptor implements freshness refused {flag} {snapshot}: {raptor_code}: {error.get('message')}",
+                    action=str(error.get("action") or "Fix or supply the named input, then rerun."),
+                    data={"raptor_code": raptor_code, "snapshot": snapshot})
+    state = out.get("state")
+    if done.returncode == 0 and state == "fresh":
+        return Ok(out)
+    if done.returncode == 1 and state == "stale":
+        paths = [str(p) for p in out.get("differing_paths") or []]
+        commits = f"recorded commit {out.get('recorded_commit')}, current HEAD {out.get('current_commit')}"
+        return fail("INDEX.STALE",
+                    f"the Raptor snapshot {snapshot} is stale for {out.get('repo_id')}: "
+                    + (f"differing paths {', '.join(paths)}; " if paths else "") + commits,
+                    action=str(out.get("remedy") or "") + " " + REGENERATE,
+                    data={"snapshot": snapshot, "repo_id": out.get("repo_id"), "differing_paths": paths,
+                          "recorded_commit": out.get("recorded_commit"), "current_commit": out.get("current_commit")})
+    return fail("DEPENDENCY.RAPTOR", f"raptor implements freshness exited {done.returncode} with state {state!r}",
+                action="Install a Raptor whose freshness exit codes are 0 fresh, 1 stale, 2 error, then rerun.")
 
 
 def implements_fixture_provider(fixture: dict) -> Any:
@@ -2704,27 +2955,40 @@ def cmd_implements(args) -> Result[Any, ClientError]:
     if args.runs != jev_implements.RUNS:
         return fail("VALIDATION.INPUT", f"--runs must be {jev_implements.RUNS}: the gate is the three-run median",
                     action=f"Pass --runs {jev_implements.RUNS} or omit it.")
-    records = _index_tables(args.index)
+    checkouts = parse_checkouts(args.checkout)
+    if isinstance(checkouts, Err):
+        return checkouts
+    binary = raptor_binary(args.raptor)
+    if isinstance(binary, Err):
+        return binary
+    records_root = args.records_root or args.repository_root or "."
+    if bool(args.index) == bool(args.db):
+        return fail("VALIDATION.INPUT", "pass exactly one Raptor snapshot: --index <json> or --db <sqlite>",
+                    action="Pass --index or --db, not both and not neither.")
+    flag, snapshot = ("--db", args.db) if args.db else ("--index", args.index)
+    fresh = snapshot_freshness(binary.value, records_root, flag, snapshot)
+    if isinstance(fresh, Err):
+        return fresh
+    records = _db_tables(args.db) if args.db else _index_tables(args.index)
     if isinstance(records, Err):
         return records
     selected = []
     for kind, rid in wanted:
         if rid not in records.value:
-            return fail("RECORD.NOT_FOUND", f"{rid} is not in {args.index}", action="Check the id and that the index is current.")
+            return fail("RECORD.NOT_FOUND", f"{rid} is not in {snapshot}", action="Check the id and that the snapshot is current.")
         table, record, blocked = records.value[rid]
         if table != QUALITY_TABLES[kind] or not rid.startswith(kind.upper() + "-"):
             return fail("VALIDATION.INPUT", f"{rid} is not a {kind.upper()} record", action=f"Select it with the flag of its kind.")
         if blocked:
             return fail("RECORD.DIAGNOSTICS", f"{rid} has Raptor import diagnostics; rebuild a clean index first")
         selected.append(jev_implements.Selected(kind, record))
-    root = pathlib.Path(args.repository_root or ".")
-    if not args.pointers:
-        pointers, hint = {}, "a --pointers file"
-    else:
-        loaded = load_pointers(args.pointers, root)
-        if isinstance(loaded, Err):
-            return loaded
-        pointers, hint = loaded.value, args.pointers
+    rows = db_pointer_rows(args.db) if args.db else index_pointer_rows(args.index)
+    if isinstance(rows, Err):
+        return rows
+    pointers = resolve_pointers(rows.value, [chosen.id for chosen in selected], checkouts.value)
+    if isinstance(pointers, Err):
+        return pointers
+    pointers = pointers.value
     path = args.questions or str(QUESTIONS_DIR / "implements.json")
     raw = load_json(path, "implements question set")
     questions = implements_questions(raw.value, path) if isinstance(raw, Ok) else raw
@@ -2732,11 +2996,11 @@ def cmd_implements(args) -> Result[Any, ClientError]:
         return questions
     question_map = {qid: q.model_dump() for qid, q in questions.value.questions.items()}
     if args.dry_run:
-        planned = jev_implements.dry_run(selected, pointers, question_map, pointer_hint=hint, model=DEFAULT_MODEL)
+        planned = jev_implements.dry_run(selected, pointers, question_map, model=DEFAULT_MODEL)
         if isinstance(planned, Err):
             return planned
         return Ok({"success": True, "error": None, "data": {"dry_run": True, **planned.value}})
-    planned = jev_implements.preflight(selected, pointers, pointer_hint=hint)  # refuse before consent, log or any request
+    planned = jev_implements.preflight(selected, pointers)  # refuse before consent, log or any request
     if isinstance(planned, Err):
         return planned
     fixture = decidr_client.load_answers_fixture(args.answers_file, "'<item>/r<run>'", load_json)
@@ -2758,7 +3022,7 @@ def cmd_implements(args) -> Result[Any, ClientError]:
     import sc_agent
     try:
         outcome = jev_implements.check(selected, pointers, question_map, logged_provider(base, log.value, run_name),
-                                       pointer_hint=hint, threshold=threshold.value, runs=args.runs, model=DEFAULT_MODEL)
+                                       threshold=threshold.value, runs=args.runs, model=DEFAULT_MODEL)
     finally:
         sc_agent.flush(log.value)
     if isinstance(outcome, Err):
@@ -3112,15 +3376,18 @@ def build_parser() -> argparse.ArgumentParser:
     im = sub.add_parser("implements", help="does the code a record points to meet each statement and implement each diagram edge? one yes/no request per item per run, three-run median gate")
     for kind in ("req", "adr", "nfr"):
         im.add_argument(f"--{kind}", metavar="ID", action="append", default=[], help=f"a {kind.upper()} record id; repeat it (and mix kinds) to check several records")
-    im.add_argument("--index", required=True, help="the Raptor import index (JSON written by Raptor's scripts/extract.py --output)")
-    im.add_argument("--pointers", default="", help='code pointers, JSON {"<record id>": {"language", "query", "sources": [repo-relative paths]}}; interim until the REQ-JEV-0227 loader lands')
+    im.add_argument("--index", default="", help="the Raptor JSON index snapshot: records and implementation_pointers (pass this or --db)")
+    im.add_argument("--db", default="", help="the Raptor SQLite database snapshot: records and implementation_pointers (pass this or --index)")
+    im.add_argument("--checkout", action="append", default=[], metavar="REPO_ID=PATH", help="the code checkout of a pointer's repository (its repo_id URN) at the review revision; repeat per repository")
+    im.add_argument("--records-root", default="", help="the records repository Raptor's freshness check reads (default --repository-root)")
+    im.add_argument("--raptor", default="", help="the raptor executable (default $RAPTOR_BIN, else raptor on PATH)")
     im.add_argument("--questions", default="", help="a question set overriding the shipped assets/questions/implements.json")
     im.add_argument("--runs", type=int, default=3, help="runs per item; the gate needs exactly 3 (default 3)")
     im.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="lowest passing median confidence (default %s)" % DEFAULT_THRESHOLD)
     im.add_argument("--dry-run", action="store_true", help="run every preflight check and report each item's run-1 request; call nothing")
     im.add_argument("--answers-file", default="", help="fixture answers keyed '<item>/r<run>'; no network")
     im.add_argument("--run-name", default="", help="run name carried by every log event; default a UTC timestamp")
-    im.add_argument("--repository-root", default=".", help="the reviewed repository: pointer source paths are relative to it; " + REPO_ROOT_HELP)
+    im.add_argument("--repository-root", default=".", help=REPO_ROOT_HELP)
     im.set_defaults(func=cmd_implements)
     dr = sub.add_parser("doctor", help="check every tree, question set and definitions file of the repository scope; calls nothing, needs no key, writes no log")
     dr.add_argument("paths", nargs="*", metavar="PATH", help="more trees, question sets or definitions files, or folders of them, to check besides the shipped ones and those under .sc/judge-jev/")
