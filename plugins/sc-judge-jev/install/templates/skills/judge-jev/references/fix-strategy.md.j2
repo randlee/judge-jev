@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-fix-strategy
-version: 0.11.7
+version: 0.11.8
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -60,7 +60,7 @@ jq -r 'if .success | not then "ERROR \(.error.code): \(.error.message)" else .da
 
 `verify base`. If it prints `pass=true`, go to step 5. Otherwise `diagnose base`. If a statement answers `obligations` `2` or more with `joined_by` `and-list`, `alternatives` or `obligation+rationale`, or three or more statements are weak, do not edit: have the record written from its tenets (`references/write-records.md`). Otherwise read the per-run reasons and append `{"round": n, "step": "diagnose", "low": [...]}` to `$W/state.jsonl`.
 
-If a cause is still unclear, copy `$D`, add up to 10 choice questions of your own under `.nodes["wave-1"].questions` (same shape as the `d_*` ones), and run the `diagnose` command with `--questions <copy>`. Ask them all in one call. A question costs a fraction of a cent; a minute of your reasoning costs more than a thousand of them.
+If a cause is still unclear, copy `$D`, add up to 10 choice questions of your own under `.nodes["wave-1"].questions` (same shape as the `d_*` ones), and run the `diagnose` command with `--questions <copy>`. Offer plausible alternatives, including `none` or `other`; a question whose choices supply the answer you suspect confirms your hypothesis but is not independent evidence. Ask them all in one call. A question costs a fraction of a cent; a minute of your reasoning costs more than a thousand of them.
 
 ## 2. Pick strategies
 
