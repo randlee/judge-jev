@@ -5,7 +5,8 @@
     "REQ-JEV-0210",
     "REQ-JEV-0211",
     "REQ-JEV-0212",
-    "ADR-JEV-0008"
+    "ADR-JEV-0008",
+    "ADR-JEV-0010"
   ],
   "source": "5ec5c2e3f920c21247e8152c4bbefdf39f2130a4",
   "notes": "Cap clauses removed per #153; remaining dry-run size reporting deleted per owner-ruled #154, folded into this PR by jj-lead. No replacement cap prohibition, which #154 later deleted as CAP. Other #154 trims already landed via #155 (c164b4d/792d3dc). No code, CLI docs or templates changed."
