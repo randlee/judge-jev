@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.12.3
+version: 0.12.4
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -2675,17 +2675,29 @@ def db_pointer_rows(db_path: str) -> Result[list[PointerRow], ClientError]:
 
 
 RECORD_TABLES = ("requirements", "decisions")
+# The record columns Raptor's schema types as object or array, which sqlite_records.upsert stores as JSON text
+# (raptor-schema json_schema(), integration/judge-jev). Every other column is kept exactly as stored.
+JSON_COLUMNS = {
+    "requirements": frozenset({"dependencies", "implementation_notes", "product_applicability", "related_documents",
+                               "requirement_statement", "success_criteria", "test_strategy"}),
+    "decisions": frozenset({"alternatives", "consequences", "context", "decision", "impact_analysis",
+                            "implementation", "rationale", "related_documents"}),
+}
 
 
-def _db_value(value: Any) -> Any:
-    """Raptor stores a record's object and array fields as JSON text (sqlite_records.upsert); decode those back."""
-    if isinstance(value, str) and value[:1] in ("{", "["):
-        try:
-            decoded = json.loads(value)
-        except ValueError:
-            return value
-        return decoded if isinstance(decoded, (dict, list)) else value
-    return value
+def _db_value(table: str, column: str, value: Any, db_path: str) -> Result[Any, ClientError]:
+    """A stored record value: JSON-decoded for Raptor's object/array columns only, any other value unchanged."""
+    if column not in JSON_COLUMNS.get(table, frozenset()) or not isinstance(value, str):
+        return Ok(value)
+    try:
+        decoded = json.loads(value)
+    except ValueError as exc:
+        return fail("INPUT.MALFORMED", f"{db_path}: {table}.{column} is not the JSON Raptor stores there: {exc}",
+                    action=REGENERATE)
+    if not isinstance(decoded, (dict, list)):
+        return fail("INPUT.MALFORMED", f"{db_path}: {table}.{column} holds {type(decoded).__name__}, not an object "
+                    "or array", action=REGENERATE)
+    return Ok(decoded)
 
 
 def _db_tables(db_path: str) -> Result[dict, ClientError]:
@@ -2701,7 +2713,12 @@ def _db_tables(db_path: str) -> Result[dict, ClientError]:
             connection.row_factory = sqlite3.Row
             for table in RECORD_TABLES:
                 for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid"):
-                    record = {key: _db_value(row[key]) for key in row.keys()}
+                    record = {}
+                    for key in row.keys():
+                        value = _db_value(table, key, row[key], db_path)
+                        if isinstance(value, Err):
+                            return value
+                        record[key] = value.value
                     if isinstance(record.get("id"), str) and record["id"]:
                         out[record["id"]] = (table, record, False)
         finally:

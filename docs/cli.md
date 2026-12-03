@@ -113,7 +113,9 @@ from `.raptor/` or `docs/`); a record may have many. Each row's `repo_id`
 needs a `--checkout <repo_id>=<path>` of that code at the review revision
 (missing: `INPUT.MISSING`). Before any request, `raptor implements freshness`
 (read-only; `--raptor`, `$RAPTOR_BIN` or PATH, else `DEPENDENCY.RAPTOR`)
-checks the snapshot against `--records-root`; stale is `INDEX.STALE`. A record
+checks the snapshot against `--records-root` (default `--repository-root`,
+itself default `.`); stale is `INDEX.STALE`. Pass exactly one snapshot:
+both `--index` and `--db`, or neither, is `VALIDATION.INPUT`. A record
 without a row is not judged and never passes.
 
 sitr `query()` runs on each file `path_glob` selects. The selected code is
@@ -149,7 +151,9 @@ means no request is sent:
 | No `--checkout` for a row's repo_id, a missing checkout folder or a missing source file | `INPUT.MISSING` (names the record, pointer, repo_id or path) |
 | An invalid pointer row, an unsafe `path_glob`, invalid UTF-8, an invalid sitr query, more than one named capture for `exactly_one`, or an unsupported diagram | `INPUT.MALFORMED` |
 | A pointer's query has zero nonempty named captures | `IMPLEMENTS.NO_MATCH` (names the record, pointer and paths) |
-| No raptor executable | `DEPENDENCY.RAPTOR` |
+| Both `--index` and `--db`, or neither | `VALIDATION.INPUT` |
+| Raptor's freshness input diagnostics (exit status 2: `*_UNREADABLE`, or an invalid snapshot or identity) | passed through as `INPUT.MISSING` (unreadable) or `INPUT.MALFORMED` (invalid), with Raptor's code in `raptor_code` |
+| No raptor executable, raptor failing to run, or an unusable freshness report (not JSON, or a state that does not match the exit status) | `DEPENDENCY.RAPTOR` |
 
 An answer other than yes/no with a finite confidence is
 `DECIDR.RESPONSE_INVALID`. `--answers-file` keys are `<item>/r<run>`, where
