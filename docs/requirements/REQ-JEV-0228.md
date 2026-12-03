@@ -1,6 +1,6 @@
 # Requirement: Ask whether selected code meets each record statement
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0228: Ask whether selected code meets each record statement
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Requirement Statement
 
