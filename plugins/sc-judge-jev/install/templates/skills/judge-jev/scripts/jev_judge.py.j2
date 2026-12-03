@@ -2293,9 +2293,11 @@ def cmd_drift(args) -> Result[Any, ClientError]:
     if isinstance(log, Err):
         return log
     import sc_agent
+    root = judge_jev_paths.working_root(pathlib.Path(getattr(args, "repository_root", ".") or "."))
     try:
         pumped = judge_batch(lines, settings, fixture, log.value, echo=False,
-                             fields={"run": run_name, "old_index": args.old_index, "new_index": args.new_index},
+                             fields={"run": run_name, "old_index": judge_jev_paths.portable_path(args.old_index, root),
+                                     "new_index": judge_jev_paths.portable_path(args.new_index, root)},
                              repository_root=args.repository_root, project=args.project) if lines else Ok([])
     except KeyboardInterrupt:
         sc_agent.flush(log.value)
