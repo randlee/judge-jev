@@ -1,6 +1,6 @@
 # Decision: Compare one record with many in one request
 
-**Status:** Approved  
+**Status:** Proposed  
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -11,7 +11,7 @@
 
 ## ADR-JEV-0010: Compare one record with many in one request
 
-**Status:** Approved  
+**Status:** Proposed  
 
 ### Related Documents
 
@@ -31,9 +31,11 @@ Forces: a repository holds tens to hundreds of records, so the number of pairs g
 
 ### Decision
 
-A new subcommand, `crosscheck`, judges one record A against one or more records B given with `--against`; a B is a whole record or one of its statements. Each request carries A as its state and carries each B in its own two questions: `restates`, a yes or no choice whose probability of yes is the overlap score, and `relation`, a choice of unrelated, compatible, A restricts B, B restricts A, or both. As many Bs as fit under the request-size cap and a per-request limit go into one request, so A with B1, B2 and B3 is one request. The result reports Jev's probabilities and no class, so each consumer applies its own threshold.
+A new subcommand, `crosscheck`, judges one record A against one or more records B given with `--against`; a B is a whole record or one of its statements. Each request carries A as its state and carries each B in its own two questions: `restates`, a yes or no choice whose probability of yes is the overlap score, and `relation`, a choice of unrelated, compatible, A restricts B, B restricts A, or both. As many Bs as fit under a per-request limit go into one request, so A with B1, B2 and B3 is one request. The result reports Jev's probabilities and no class, so each consumer applies its own threshold.
 
 ### Rationale
+
+Amendment under ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153)): "These limits are clearly over-specified. Input is limited by model context." The request-size cap is removed; the per-request record-count limit remains.
 
 Putting A in the state and each B in a question is the owner's request, and it sends A once for many Bs, which cuts requests by the number of Bs per request. A choice answer carries a probability, so the overlap score and the confidence of the relation answer come from Jev directly. Naming the direction in the relation choices shows which record restricts the other, and the unrelated choice keeps most pairs, which are unrelated, from reading as compatible. A calibration on randlee/sc-agent records on 2026-11-28 found the conflict between REQ-SAG-0011 and REQ-SAG-0005 only when B was one statement: the conflicting statement scored 0.53 and 0.56 for a restriction in the two directions and 0.02 after the fix, while whole records scored 0.46 against 0.51 for compatible; restatements scored 0.95 and 0.98 yes and unrelated pairs 0.98 and 1.0 unrelated.
 

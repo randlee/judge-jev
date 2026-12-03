@@ -1,0 +1,93 @@
+---
+name: sc-judge-jev-implements
+version: 0.12.1
+format: markdown
+description: Check that code meets each record statement and implements each diagram edge.
+required_variables:
+  - version
+---
+---
+name: implements
+version: {{ version }}
+description: Check that the code a record points to meets each statement and implements each Mermaid edge.
+---
+
+# Implements check
+
+Use `implements` at QA, phase-end review and final PR review to ask whether
+the code a record points to does what the record says (REQ-JEV-0228..0231).
+It is a review-time check, not documentation generation.
+
+```bash
+uv run --script "$J" implements --adr ADR-EX-0003 --req REQ-EX-0009 \
+  --index index.json --pointers pointers.json --dry-run
+uv run --script "$J" implements --adr ADR-EX-0003 --index index.json \
+  --pointers pointers.json --project <project> --run-name review-1
+```
+
+**Code pointers.** Each selected record needs one: a sitr `language`, a
+`query`, and repository-relative `sources`. Until the REQ-JEV-0227 loader
+ships, pass them as JSON with `--pointers`:
+
+```json
+{"ADR-EX-0003": {"language": "python", "query": "(function_definition) @fn",
+                 "sources": ["src/hook.py", "src/profile.py"]}}
+```
+
+sitr runs the query on each source in path order. The nonempty captures, each
+with its path and span, are the selected code for every question about that
+record.
+
+**Items.** Each item gets its own yes/no question in its own request, three
+runs each:
+
+- REQ/NFR: each MUST and MUST NOT statement is asked `meets`: "Does this code
+  meet this record statement?"
+- ADR: each paragraph and list item of Decision is asked `meets`. Headings and
+  Mermaid blocks are excluded.
+- ADR: each edge of a Mermaid flowchart is asked `implements`: "Does this
+  code implement this diagram edge?" The request carries the whole record,
+  the flowchart, the edge, both endpoints' text, the label and the code.
+
+Item ids are `<record>.s<n>` for statements and `<record>.m<block>.e<n>` for
+edges.
+
+**Diagram subset.** Only these forms are accepted:
+
+- headers `flowchart TD|TB|BT|LR|RL`;
+- `id["text"]` declarations, inline or standalone, where the text may contain
+  `<br/>`;
+- `A --> B` and `A -->|label| B` edges, one per line;
+- `style id ...` lines, which are skipped;
+- `%%` comments.
+
+Unconnected nodes are ignored. Every other form is refused with
+`INPUT.MALFORMED`, naming the record, the block and the line, before any
+request. That includes `graph`, subgraphs, chained or grouped edges, other
+arrows, `click`, `class`, init directives, unquoted shapes and `;`.
+
+**Gate.** Each item is decided by the `quality` gate across exactly three
+runs. It passes when `yes` wins more than half the runs and its median
+confidence is at least `--threshold` (default 0.6). A record passes only when
+every item passes. `data.failed` names each failing item with its choice and
+median, and `data.items` gives every item's per-run verdicts and code spans.
+A failing item exits 0; it is a result, not a tool error.
+
+**Preflight.** Every check below runs for every record before any request.
+One failure means nothing is sent:
+
+| Condition | Error |
+|---|---|
+| No pointer for a record | `INPUT.MISSING` |
+| Unreadable source | `INPUT.MISSING` |
+| Unsafe path, invalid query or unsupported diagram | `INPUT.MALFORMED` |
+| Zero nonempty captures across all sources | `IMPLEMENTS.NO_MATCH`, naming the record, the pointer and the paths; fix the query or paths |
+
+**Answers files.** `--answers-file` maps `<item>/r<run>` to
+`{"meets"|"implements": {"type": "choice", "choice": "yes"|"no",
+"confidence": p, "probabilities": {...}}}`. A missing key is
+`FIXTURE.MISSING`. An answer other than yes or no, or one with a non-finite
+confidence, is `DECIDR.RESPONSE_INVALID`; it never counts as a verdict.
+
+A replay checks only the plumbing: extraction, item mapping and the gate. It
+does not show that a live model detects an omission.

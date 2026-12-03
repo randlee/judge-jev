@@ -2,9 +2,22 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
-## 0.11.9 — 2026-12-02
+## 0.12.1 — 2026-12-02
 
 - `SKILL.md` and `jev-api.md`: records are read only through Raptor's output (the SQLite DB and the JSON `--index` from its import), never from `docs/`, so the planned move of records to Dolt (checked out to a same-schema SQLite DB) changes nothing for judge-jev. The index and DB are derived data, regenerated after records change and never edited or judged stale; Sitr code pointers are Raptor data keyed by record ID that judge-jev only consumes (Rand Lee, 2026-12-02).
+
+## 0.12.0 — 2026-12-02
+
+- New `implements` command (REQ-JEV-0228..0231): a review-time check for QA, phase-end review and final PR review.
+  - Each selected record's code pointer is run through sitr's existing `query()`, and the nonempty captures, with their paths and spans, are the selected code.
+  - Jev answers a typed yes/no `meets` question for each REQ/NFR MUST or MUST NOT statement and each ADR Decision paragraph or list item.
+  - Jev answers an `implements` question for each edge of an ADR Mermaid flowchart.
+  - The `quality` three-run median gate (`jev_gate`, threshold 0.6) decides each item, and a record passes only when every item passes.
+  - The Mermaid parser accepts a bounded flowchart subset and refuses every other form with `INPUT.MALFORMED`, naming the record, block and line.
+  - Preflight checks pointers, sources, extraction, diagram parsing and the new `IMPLEMENTS.NO_MATCH` (zero captures) for every record before any request.
+  - The question set ships as `assets/questions/implements.json`, and `doctor` validates it.
+- Code pointers come from an interim `--pointers` JSON file. The REQ-JEV-0227 pointer loader follows separately and plugs into the same `jev_implements.check` seam.
+- `tests/sc-judge-jev/test_implements.py` replays the pinned ADR-ABD-0003 close-hook fixture set (atm-bd PR #39, commit e67952b) through sitr with keyed three-run answer maps and a live-call sentinel. The missing-inbox variant fails on closed->inbox alone.
 
 ## 0.11.8 — 2026-12-02
 

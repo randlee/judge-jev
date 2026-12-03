@@ -452,7 +452,7 @@ store loses the runs.
 
 ## ADR-JEV-0008: Definitions are graph nodes targeted at records
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Context
 
@@ -501,8 +501,7 @@ A definition is a node in the judge-jev graph (ADR-JEV-0006):
   record-only definitions plus those attached to this record and this
   location. A request with no matching definition is the same as before.
   `quality` evaluates the record alone, so it uses record-only definitions.
-  A request that the definitions push over the size limit is
-  refused before it is sent. Every request and its log event record the
+ Every request and its log event record the
   digest of each definition carried, and a run's triples link the run to
   them.
 
@@ -544,6 +543,8 @@ calls nothing:
   - a definition whose source does not exist.
 
 ### Rationale
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 Measuring a definition by its effect on Jev's answers keeps the
 low-value ones out. "sc-agent" read as "a specific type of agent" may

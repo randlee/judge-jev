@@ -48,7 +48,7 @@ them and notify judge-jev without breaking it.
 
 ## REQ-JEV-0002: One batch command calls Jev
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Requirement Statement
 
@@ -57,18 +57,17 @@ multiple-choice question about a text with one choice and a confidence from
 0 to 1. A Jev request is one call to it. The batch command is `jev_judge.py
 batch`: it reads request lines (one JSON request per line), sends each through
 the adopted sc-agent client to Jev and writes a result line. A result
-envelope is the `jev-batch-result/2` JSON result line for one request: it holds the verdict derived from Jev's answers, or its error. The request
-size limit is the `--max-request-bytes` value, at most 64000 bytes; by default 24000 bytes with `--gate plan` and 64000 bytes with
-`--gate dev`.
+envelope is the `jev-batch-result/2` JSON result line for one request: it holds the verdict derived from Jev's answers, or its error.
 
 **MUST statements:**
 
 - judge-jev MUST send every Jev request through one batch command.
 - The batch command MUST read request lines.
 - The batch command MUST write one result envelope per request.
-- The batch command MUST enforce request size limits.
 
 ### Rationale
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 One call path keeps the Jev core stable while a Rust implementation
 replaces it (ADR-JEV-0001).

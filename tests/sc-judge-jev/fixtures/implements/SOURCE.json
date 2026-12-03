@@ -1,0 +1,20 @@
+{
+ "repository": "randlee/atm-bd",
+ "pull_request": 39,
+ "branch": "docs/abd-close-dev",
+ "commit": "e67952b9f6fec44eca24e675877c833b5cfddd2e",
+ "captured": "2026-12-02",
+ "note": "Pinned copies; tests never fetch atm-bd. index.json is built from these files: ADR Decision section and each REQ's MUST statements.",
+ "sha256": {
+  "atm-bd/ADR-ABD-0003.md": "770ccc585469a19dd6559c0efd1fb25b74ec172f9d11887f09e224ff4b296599",
+  "atm-bd/REQ-ABD-0009.md": "f02b5a8b344872376329334f459200d50cfa80023f0535fbfb26ad84301b00c7",
+  "atm-bd/REQ-ABD-0010.md": "b435ff6b3af786821e06c67eb100a07455c705b80f05c122c4ce6dcd6ac6c5f0",
+  "atm-bd/REQ-ABD-0011.md": "979537799bcd8448ff7908415c3dd0313fa67f893beb97bb9e118d65d3e0a157",
+  "atm-bd/REQ-ABD-0012.md": "64387dd707c1c213c9cf14c17b547771ddfd552a99162ee1fe680d9b9eb48e55",
+  "atm-bd/REQ-ABD-0013.md": "c968a4c7d3ba7cbf01db439921225b7f9e674e9f9df6c7d678a61f03ffc6c3fc",
+  "atm-bd/REQ-ABD-0014.md": "76b8fdf5a6b67b8e421ee81a75cb855254ec283dd31dbb8b75aebed5e05ebe0f",
+  "atm-bd/REQ-ABD-0015.md": "08a727adcb92f52e99a4f2b47f9295397c36faa8fcc1ec3aa3fd214189fb11d1",
+  "atm-bd/REQ-ABD-0016.md": "348b78b3a2b796274511f205c9383c9880d8bda2fbb16bb68f6082668048bdd5",
+  "atm-bd/REQ-ABD-0017.md": "b9976db1b7a2fd87ce5e3f2a0301391b22395f45e4c671a5a02041f2c6add109"
+ }
+}

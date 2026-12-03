@@ -1,0 +1,7 @@
+{
+  "record": "REQ-JEV-0233",
+  "statement": 1,
+  "cause": "Jev named for each run and step (.43), with list the obligations-why runner-up (.37); represent both existing measurement rows as one defined report-entry type, retaining one row per run and one total per step.",
+  "old": "The quality report MUST show measured Jev usage for each run and step.",
+  "new": "Each usage row in the quality report MUST show measured Jev usage."
+}

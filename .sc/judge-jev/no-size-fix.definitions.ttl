@@ -1,0 +1,16 @@
+@prefix jj: <urn:judge-jev:ontology#> .
+@prefix d: <urn:judge-jev:definition:no-size-fix/> .
+@prefix a: <urn:judge-jev:attachment:no-size-fix/> .
+d:t0 a jj:Definition ; jj:term "dry run" ; jj:text "A command invocation with --dry-run that composes the requests a live invocation would send, reports them on stdout and makes no Jev call." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t1 a jj:Definition ; jj:term "record" ; jj:text "The requirement, non-functional requirement or architecture decision record resolved by id from the Raptor import index." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t2 a jj:Definition ; jj:term "location" ; jj:text "A selected path, section or symbol whose text is placed in a request for checking against a record." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t3 a jj:Definition ; jj:term "render failure" ; jj:text "A failure to compose a task template with its supplied variable values, for example because a required variable is missing." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t4 a jj:Definition ; jj:term "typed error" ; jj:text "A JSON error object with a stable code, message and suggested_action, printed instead of a successful result when the command fails." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t5 a jj:Definition ; jj:term "live request" ; jj:text "The composed request that a command invocation without --dry-run would send to Jev." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
+d:t6 a jj:Definition ; jj:term "answers-file envelope" ; jj:text "The outer structure of the JSON file supplied through --answers-file: its string keys and the types of its values, checked before sending requests." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r210 .
+d:t7 a jj:Definition ; jj:term "__error__" ; jj:text "The sole key of an answers-file error object. Its value is a string error code standing in for a failed Jev call." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r210 .
+d:t8 a jj:Definition ; jj:term "string code" ; jj:text "The string value of __error__ in a fixture error object, naming the error the attempted request returns." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r210 .
+a:r208 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0208> .
+a:r210 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0210> .
+
+d:requested-record-id a jj:Definition ; jj:term "requested record id" ; jj:text "The id of a record selected for checking by this dry-run invocation, looked up in the supplied Raptor import index." ; jj:source "docs/requirements/prose-evaluation.md" ; jj:attachedTo a:r208 .
