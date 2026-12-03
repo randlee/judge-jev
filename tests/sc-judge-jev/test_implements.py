@@ -118,6 +118,38 @@ MISSING_CODE = captures(
 ) + captures("code/profile.py", (7, 8))
 
 
+def payload_code(path_spans):
+    """The exact ``state.code`` entries for (path, start line, end line, text) captures: capture name ``fn`` and byte
+    offsets computed from the fixture file, independent of the code under test."""
+    out = []
+    for path, start, end, text in path_spans:
+        lines = (FIXTURES / path).read_text(encoding="utf-8").split("\n")
+        line_start = sum(len(line.encode("utf-8")) + 1 for line in lines[: start - 1])
+        first = lines[start - 1]
+        start_byte = line_start + len(
+            first[: len(first) - len(first.lstrip())].encode("utf-8")
+        )
+        out.append(
+            {
+                "path": path,
+                "name": "fn",
+                "start_line": start,
+                "end_line": end,
+                "start_byte": start_byte,
+                "end_byte": start_byte + len(text.encode("utf-8")),
+                "text": text,
+            }
+        )
+    return out
+
+
+# ADR-ABD-0003 Decision: every nonempty paragraph and list item, by 1-based decision.text line (REQ-JEV-0228)
+ADR_STATEMENT_LINES = (1, 19, 21, 23, 24, 25, 26, 27, 28, 29)
+# the flowchart body is decision.text lines 4..16 (inside the fence at line 3); the ten edges are lines 5..14
+FLOWCHART_LINES = range(4, 17)
+EDGE_LINES = range(5, 15)
+
+
 class Recorder:
     """The answer provider: a fixed map keyed by request id (item and run), with every request recorded."""
 
@@ -183,7 +215,7 @@ class ImplementationReplay(unittest.TestCase):
         self.assertTrue(got.ok, got)
         data = got.value
         items = {item["id"]: item for item in data["items"]}
-        statements = [f"{ADR}.s{i}" for i in range(1, 10)] + [
+        statements = [f"{ADR}.s{i}" for i in range(1, 11)] + [
             f"{rid}.s{i}"
             for rid in REQS
             for i in range(
@@ -192,7 +224,7 @@ class ImplementationReplay(unittest.TestCase):
         ]
         edges = [f"{ADR}.m1.e{i}" for i in range(1, 11)]
         self.assertEqual(sorted(items), sorted(statements + edges))
-        self.assertEqual(len(statements), 9 + 15)
+        self.assertEqual(len(statements), 10 + 15)
         # every request was answered from the map: exactly one per item per run, none extra
         self.assertEqual(set(provider.requests), set(answers))
         for request_id, body in provider.requests.items():
@@ -213,6 +245,7 @@ class ImplementationReplay(unittest.TestCase):
             self.assertIsNone(edge["label"])
             self.assertIn(edge["text"], body["state"]["flowchart"])
             self.assertTrue(body["state"]["flowchart"].startswith("flowchart TD"))
+        self._assert_exact_payloads(provider.requests)
         statement = provider.requests["REQ-ABD-0013.s1/r2"]["state"]
         self.assertEqual(set(statement), {"record", "statement", "code"})
         self.assertEqual(
@@ -251,6 +284,81 @@ class ImplementationReplay(unittest.TestCase):
         self.assertEqual(data["failed"], [])
         self.assertEqual(data["threshold"], 0.6)
         self.assertTrue(all(record["pass"] for record in data["records"]))
+
+    def _assert_exact_payloads(self, requests):
+        """RQA-F003: every request is compared whole (equality, not subsets) with a payload built from the fixtures."""
+        code = payload_code(FULL_CODE)
+        decision = RECORDS[ADR]["decision"]["text"].split("\n")
+        flowchart = "\n".join(decision[n - 1] for n in FLOWCHART_LINES)
+        self.assertTrue(flowchart.startswith('flowchart TD\n  req["Typed request'))
+        self.assertTrue(flowchart.endswith("style plugin stroke-dasharray: 4 3"))
+        expected = {}
+        for n, line in enumerate(ADR_STATEMENT_LINES, 1):
+            expected[f"{ADR}.s{n}"] = (
+                "meets",
+                {
+                    "record": RECORDS[ADR],
+                    "statement": {
+                        "location": f"decision.text line {line}",
+                        "modal": None,
+                        "text": decision[line - 1].strip(),
+                    },
+                    "code": code,
+                },
+            )
+        for rid in REQS:
+            for n, st in enumerate(
+                RECORDS[rid]["requirement_statement"]["statements"], 1
+            ):
+                expected[f"{rid}.s{n}"] = (
+                    "meets",
+                    {
+                        "record": RECORDS[rid],
+                        "statement": {
+                            "location": f"requirement_statement.statements[{n}]",
+                            "modal": st["modal"],
+                            "text": st["text"],
+                        },
+                        "code": code,
+                    },
+                )
+        for n, ((source, source_text, target, target_text), line) in enumerate(
+            zip(EDGES, EDGE_LINES), 1
+        ):
+            expected[f"{ADR}.m1.e{n}"] = (
+                "implements",
+                {
+                    "record": RECORDS[ADR],
+                    "flowchart": flowchart,
+                    "edge": {
+                        "text": decision[line - 1].strip(),
+                        "line": line,
+                        "source": {"id": source, "text": source_text},
+                        "target": {"id": target, "text": target_text},
+                        "label": None,
+                    },
+                    "code": code,
+                },
+            )
+        self.assertEqual(
+            expected[f"{ADR}.m1.e1"][1]["edge"]["text"],
+            'req["Typed request, this phase\'s dev/fix bead"] --> match["Match task_op.outcome"]',
+        )
+        self.assertEqual(len(expected), 10 + 15 + 10)
+        self.assertEqual(
+            set(requests), {f"{i}/r{r}" for i in expected for r in (1, 2, 3)}
+        )
+        for request_id, body in requests.items():
+            question, state = expected[request_id.rsplit("/r", 1)[0]]
+            self.assertEqual(
+                body,
+                {
+                    "model": jj.DEFAULT_MODEL,
+                    "state": state,
+                    "questions": {question: QUESTIONS[question]},
+                },
+                request_id,
+            )
 
     def test_missing_inbox_edge(self):
         provider = Recorder(load_answers("missing-inbox.json"))
@@ -420,7 +528,7 @@ class Cli(unittest.TestCase):
                 ]
             )
         self.assertEqual(code, 0, out)
-        self.assertEqual(out["data"]["items"], 19)
+        self.assertEqual(out["data"]["items"], 20)
         self.assertEqual(out["data"]["runs"], 3)
 
     def test_no_pointers_is_input_missing(self):
@@ -510,6 +618,313 @@ class Cli(unittest.TestCase):
             },
         }
         self.assertFalse(jj.implements_questions(bad, "bad").ok)
+
+
+class CliRefusals(unittest.TestCase):
+    """PQA-F001: every cmd_implements refusal branch is exit 2 with its typed code, before any request (dry run or not)."""
+
+    def _cli(self, *argv, index=None, live=False):
+        args = ["implements", *argv, "--index", index or str(FIXTURES / "index.json")]
+        if not live:
+            args.append("--dry-run")
+        with no_live_model():
+            return run_cli(args)
+
+    def _refused(self, expected, *argv, **kw):
+        code, out = self._cli(*argv, **kw)
+        self.assertEqual((code, out["error"]["code"]), (2, expected), out)
+        self.assertFalse(out["success"])
+        return out["error"]
+
+    def test_unknown_record(self):
+        error = self._refused("RECORD.NOT_FOUND", "--req", "REQ-ABD-9999")
+        self.assertIn("REQ-ABD-9999", error["message"])
+
+    def test_kind_mismatch(self):
+        self._refused("VALIDATION.INPUT", "--req", ADR)
+        self._refused("VALIDATION.INPUT", "--adr", REQS[0])
+        self._refused("VALIDATION.INPUT", "--nfr", REQS[0])
+
+    def test_empty_record_id(self):
+        self._refused("VALIDATION.INPUT", "--req", "")
+
+    def test_record_with_import_diagnostics(self):
+        index = json.loads(json.dumps(INDEX))
+        index["diagnostics"]["issues"] = [
+            {"id": REQS[0], "message": "unresolved reference"}
+        ]
+        with tempfile.TemporaryDirectory() as d:
+            error = self._refused(
+                "RECORD.DIAGNOSTICS",
+                "--req",
+                REQS[0],
+                index=write(d, "index.json", index),
+            )
+        self.assertIn(REQS[0], error["message"])
+
+    def test_bad_threshold(self):
+        for bad in ("1.5", "-0.1"):
+            self._refused("VALIDATION.INPUT", "--req", REQS[0], "--threshold", bad)
+
+    def test_pointers_file_problems(self):
+        good = {"language": "python", "query": QUERY, "sources": ["code/hook.py"]}
+        cases = {
+            "duplicate source": {
+                ADR: {**good, "sources": ["code/hook.py", "code/hook.py"]}
+            },
+            "missing query": {ADR: {"language": "python", "sources": ["code/hook.py"]}},
+            "blank language": {ADR: {**good, "language": " "}},
+            "no sources": {ADR: {**good, "sources": []}},
+            "extra key": {ADR: {**good, "pointer": "x"}},
+            "not an object": [good],
+        }
+        for name, pointers_value in cases.items():
+            with tempfile.TemporaryDirectory() as d:
+                error = self._refused(
+                    "INPUT.MALFORMED",
+                    "--adr",
+                    ADR,
+                    "--pointers",
+                    write(d, "pointers.json", pointers_value),
+                    "--repository-root",
+                    str(FIXTURES),
+                )
+            self.assertTrue(error["message"], name)
+
+    def test_unparseable_pointers_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            code, out = self._cli(
+                "--adr",
+                ADR,
+                "--pointers",
+                write(d, "pointers.json", "{not json"),
+                "--repository-root",
+                str(FIXTURES),
+            )
+        self.assertEqual(code, 2)
+        self.assertFalse(out["success"])
+
+    def test_live_run_refuses_in_preflight_before_any_request(self):
+        """Not a dry run: the preflight refusal still precedes consent, logging and any request."""
+        with tempfile.TemporaryDirectory() as d:
+            pointers_path = write(
+                d,
+                "pointers.json",
+                {
+                    ADR: {
+                        "language": "python",
+                        "query": QUERY,
+                        "sources": ["code/hook.py"],
+                    }
+                },
+            )
+            error = self._refused(
+                "INPUT.MISSING",
+                "--adr",
+                ADR,
+                "--req",
+                REQS[0],
+                "--pointers",
+                pointers_path,
+                "--repository-root",
+                str(FIXTURES),
+                "--answers-file",
+                str(FIXTURES / "answers" / "close-hook.json"),
+                live=True,
+            )
+        self.assertIn(REQS[0], error["message"])
+
+
+def fake_extractor(result):
+    """A deterministic stand-in for sitr's query(): returns ``result`` for every source."""
+    return lambda language, text, query: result
+
+
+def capture(**over):
+    base = {
+        "name": "fn",
+        "start_line": 1,
+        "end_line": 2,
+        "start_byte": 0,
+        "end_byte": 5,
+        "text": "def f",
+    }
+    return {**base, **over}
+
+
+class PreflightErrors(unittest.TestCase):
+    """PQA-F002: preflight and extraction refusals, driven by fixed inputs and a fake extractor (no sitr, no model)."""
+
+    REQ = {
+        "id": "REQ-X-0001",
+        "requirement_statement": {
+            "statements": [{"modal": "Must", "text": "It MUST work."}]
+        },
+    }
+
+    def _pointer(self, rid="REQ-X-0001", **over):
+        fields = {
+            "language": "python",
+            "query": QUERY,
+            "sources": (ji.Source("a.py", "def f(): pass\n"),),
+        }
+        fields.update(over)
+        return ji.CodePointer(
+            rid,
+            fields["language"],
+            fields["query"],
+            fields["sources"],
+            origin=f"t#{rid}",
+        )
+
+    def _preflight(self, chosen, given, extractor=None):
+        return ji.preflight(
+            chosen,
+            given,
+            pointer_hint="t",
+            extractor=extractor or fake_extractor({"ok": True, "value": [capture()]}),
+        )
+
+    def _code(self, got):
+        self.assertFalse(got.ok, got)
+        self.assertTrue(got.error.action)
+        return got.error.code
+
+    def test_nothing_selected(self):
+        self.assertEqual(self._code(self._preflight([], {})), "VALIDATION.INPUT")
+
+    def test_unknown_kind(self):
+        got = self._preflight(
+            [ji.Selected("spec", self.REQ)], {"REQ-X-0001": self._pointer()}
+        )
+        self.assertEqual(self._code(got), "VALIDATION.INPUT")
+
+    def test_selected_twice(self):
+        chosen = [ji.Selected("req", self.REQ)] * 2
+        got = self._preflight(chosen, {"REQ-X-0001": self._pointer()})
+        self.assertEqual(self._code(got), "VALIDATION.INPUT")
+        self.assertIn("twice", got.error.message)
+
+    def test_malformed_pointer(self):
+        for pointer in (
+            self._pointer(rid="REQ-X-0002"),
+            self._pointer(language=" "),
+            self._pointer(query=""),
+            self._pointer(sources=()),
+        ):
+            got = self._preflight(
+                [ji.Selected("req", self.REQ)], {"REQ-X-0001": pointer}
+            )
+            self.assertEqual(self._code(got), "INPUT.MALFORMED", pointer)
+
+    def test_adr_without_decision_text(self):
+        for record in (
+            {"id": "ADR-X-0001"},
+            {"id": "ADR-X-0001", "decision": {"text": "  "}},
+        ):
+            got = self._preflight(
+                [ji.Selected("adr", record)],
+                {"ADR-X-0001": self._pointer("ADR-X-0001")},
+            )
+            self.assertEqual(self._code(got), "RECORD.TEXT")
+
+    def test_bad_requirement_statements(self):
+        for section in (
+            {},
+            {"statements": "x"},
+            {"statements": [{"modal": "Must", "text": " "}]},
+        ):
+            record = {"id": "REQ-X-0001", "requirement_statement": section}
+            got = self._preflight(
+                [ji.Selected("req", record)], {"REQ-X-0001": self._pointer()}
+            )
+            self.assertEqual(self._code(got), "RECORD.STATEMENTS", section)
+
+    def test_no_item_to_check(self):
+        record = {
+            "id": "REQ-X-0001",
+            "requirement_statement": {"statements": [{"modal": "Should", "text": "x"}]},
+        }
+        got = self._preflight(
+            [ji.Selected("req", record)], {"REQ-X-0001": self._pointer()}
+        )
+        self.assertEqual(self._code(got), "RECORD.STATEMENTS")
+
+    def test_dependency_error_passes_through(self):
+        failed = {
+            "ok": False,
+            "error": {
+                "id": "DEPENDENCY.SC_DECIDR",
+                "message": "no grammar",
+                "action": "x",
+            },
+        }
+        got = self._preflight(
+            [ji.Selected("req", self.REQ)],
+            {"REQ-X-0001": self._pointer()},
+            fake_extractor(failed),
+        )
+        self.assertEqual(self._code(got), "DEPENDENCY.SC_DECIDR")
+
+    def test_query_error_is_malformed_input(self):
+        failed = {"ok": False, "error": {"id": "QUERY.INVALID", "message": "bad query"}}
+        got = self._preflight(
+            [ji.Selected("req", self.REQ)],
+            {"REQ-X-0001": self._pointer()},
+            fake_extractor(failed),
+        )
+        self.assertEqual(self._code(got), "INPUT.MALFORMED")
+        self.assertIn("bad query", got.error.message)
+        self.assertEqual(got.error.data["path"], "a.py")
+
+    def test_no_capture_is_no_match(self):
+        for value in ([], None, [capture(text="   ")]):
+            got = self._preflight(
+                [ji.Selected("req", self.REQ)],
+                {"REQ-X-0001": self._pointer()},
+                fake_extractor({"ok": True, "value": value}),
+            )
+            self.assertEqual(self._code(got), "IMPLEMENTS.NO_MATCH", value)
+
+    def test_malformed_sitr_output_is_typed_not_raised(self):
+        """PBP-001-F001: a non-integer span (e.g. start_byte "a") is a typed refusal, never a traceback."""
+        for value in (
+            "captures",
+            ["not an object"],
+            [capture(start_byte="a")],
+            [capture(end_byte=None)],
+            [capture(start_line=1.5)],
+            [capture(end_line=True)],
+            [capture(start_byte=-1)],
+            [capture(text=7)],
+        ):
+            got = self._preflight(
+                [ji.Selected("req", self.REQ)],
+                {"REQ-X-0001": self._pointer()},
+                fake_extractor({"ok": True, "value": value}),
+            )
+            self.assertEqual(self._code(got), "DEPENDENCY.SC_DECIDR", value)
+            self.assertIn("malformed capture", got.error.message)
+
+    def test_well_formed_capture_is_kept_whole(self):
+        got = self._preflight(
+            [ji.Selected("req", self.REQ)], {"REQ-X-0001": self._pointer()}
+        )
+        self.assertTrue(got.ok, got)
+        self.assertEqual(
+            got.value.items[0].state["code"],
+            [
+                {
+                    "path": "a.py",
+                    "name": "fn",
+                    "start_line": 1,
+                    "end_line": 2,
+                    "start_byte": 0,
+                    "end_byte": 5,
+                    "text": "def f",
+                }
+            ],
+        )
 
 
 def flowchart(*lines):
@@ -639,12 +1054,28 @@ class Statements(unittest.TestCase):
     def test_adr_decision_units(self):
         got = ji.select_statements(ji.Selected("adr", RECORDS[ADR]))
         texts = [s.text for s in got.value]
-        self.assertEqual(len(texts), 9)
+        # REQ-JEV-0228 as written: every nonempty paragraph (the bold label too) and list item; no Mermaid
+        self.assertEqual(len(texts), 10)
         self.assertTrue(texts[0].startswith("task.close dispatches by bead role"))
         self.assertTrue(texts[0].endswith("each edge and decision has one REQ."))
-        self.assertFalse(any("Key Principles" in t or "flowchart" in t for t in texts))
+        self.assertEqual(texts[2], "**Key Principles:**")
+        self.assertFalse(any("flowchart" in t for t in texts))
         self.assertTrue(
-            texts[3].startswith("- A completed close runs four checks in order")
+            texts[4].startswith("- A completed close runs four checks in order")
+        )
+
+    def test_bold_label_and_code_fence_are_units_mermaid_and_headings_are_not(self):
+        record = {
+            "id": "ADR-X-0001",
+            "decision": {
+                "text": "### Sub\n\n**Label:**\n\nProse.\n\n```text\nliteral\n```\n\n"
+                '```mermaid\nflowchart TD\n  a["A"] --> b["B"]\n```\n\n- Item.'
+            },
+        }
+        got = ji.select_statements(ji.Selected("adr", record)).value
+        self.assertEqual(
+            [s.text for s in got],
+            ["**Label:**", "Prose.", "```text\nliteral\n```", "- Item."],
         )
 
     def test_repeated_text_stays_separate(self):
@@ -756,6 +1187,25 @@ class AnswerContract(unittest.TestCase):
             got = self._run(record, lambda rid, body, bad=bad: bad)
             self.assertFalse(got.ok, bad)
             self.assertEqual(got.error.code, "DECIDR.RESPONSE_INVALID")
+
+    def test_extra_answer_keys_are_invalid_never_yes(self):
+        """RQA-F002: a confident yes carrying a free-text explanation (or any other key) is refused, not passed."""
+        record = ji.Selected("req", RECORDS[REQS[0]])
+        for extra in ("explanation", "reason", "rationale", "notes"):
+            answer = dict(choice("yes", 0.9), **{extra: "looks fine"})
+            got = self._run(record, lambda rid, body, a=answer: {"meets": a})
+            self.assertFalse(got.ok, extra)
+            self.assertEqual(got.error.code, "DECIDR.RESPONSE_INVALID", extra)
+            self.assertIn(extra, got.error.message)
+        direct = ji.typed_choice(
+            {"meets": dict(choice("yes", 0.9), explanation="x")}, "meets", "r"
+        )
+        self.assertFalse(direct.ok)
+        self.assertEqual(direct.error.code, "DECIDR.RESPONSE_INVALID")
+        self.assertEqual(
+            ji.typed_choice({"meets": choice("yes", 0.9)}, "meets", "r").value,
+            ("yes", 0.9),
+        )
 
 
 class Gate(unittest.TestCase):

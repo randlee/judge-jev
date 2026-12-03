@@ -200,7 +200,6 @@ def parse_flowchart(record_id: str, block: int, fence_line: int, body: Sequence[
 # Decision text: statements and Mermaid blocks of an ADR (REQ-JEV-0228, REQ-JEV-0229)
 # --------------------------------------------------------------------------- #
 _LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
-_BOLD_LABEL = re.compile(r"^\*\*[^*]+\*\*:?$|^\*\*[^*]+:\*\*$")
 
 
 @dataclass(frozen=True)
@@ -219,7 +218,8 @@ class _Decision:
 
 
 def split_decision(text: str) -> _Decision:
-    """Paragraphs and list items (each one unit, never split at punctuation), headings dropped, Mermaid blocks set apart."""
+    """REQ-JEV-0228 as written: each nonempty paragraph and each list item of Decision, including its subsections (each one
+    unit, never split at punctuation); headings and Mermaid blocks excluded, nothing else (a bold label line is a paragraph)."""
     out = _Decision()
     unit: list[str] = []
     unit_line = 0
@@ -254,7 +254,7 @@ def split_decision(text: str) -> _Decision:
         stripped = raw.strip()
         if not stripped:
             close()
-        elif stripped.startswith("#") or _BOLD_LABEL.match(stripped):
+        elif stripped.startswith("#"):
             close()
         elif _LIST_ITEM.match(raw):
             close()
@@ -314,6 +314,13 @@ def default_extractor(language: str, source: str, query: str) -> Mapping[str, An
     return decidr_client.extract(language, source, query)
 
 
+def _bad_sitr_output(pointer: CodePointer, path: str, why: str) -> Err[ClientError]:
+    """sitr answered, but not with the capture shape it documents: a typed refusal, never an exception."""
+    return fail("DEPENDENCY.SC_DECIDR", f"{pointer.record_id}: sitr returned a malformed capture for {path}: {why}",
+                "Reinstall or upgrade sc-decidr (sitr) to a release whose query() returns integer spans, then rerun.",
+                record=pointer.record_id, pointer=pointer.origin, path=path)
+
+
 def extract_code(pointer: CodePointer, extractor: Extractor) -> Result[list[dict], ClientError]:
     """Nonempty captures of every source (in path order, then source position), each with its path and span."""
     captures: list[dict] = []
@@ -330,8 +337,24 @@ def extract_code(pointer: CodePointer, extractor: Extractor) -> Result[list[dict
                         f"{fields.get('message') or code or 'unknown error'}",
                         "Fix the pointer's language or query so sitr accepts it, then rerun.",
                         record=pointer.record_id, pointer=pointer.origin, path=source.path)
-        found = [c for c in (got.get("value") or []) if isinstance(c, Mapping) and str(c.get("text") or "").strip()]
-        for capture in sorted(found, key=lambda c: (int(c.get("start_byte") or 0), int(c.get("end_byte") or 0))):
+        value = got.get("value")
+        if value is None:
+            value = []
+        if not isinstance(value, list):
+            return _bad_sitr_output(pointer, source.path, f"value is {type(value).__name__}, not a list")
+        found = []
+        for index, capture in enumerate(value):
+            if not isinstance(capture, Mapping):
+                return _bad_sitr_output(pointer, source.path, f"capture {index} is not an object")
+            for key in ("start_line", "end_line", "start_byte", "end_byte"):
+                if type(capture.get(key)) is not int or capture[key] < 0:
+                    return _bad_sitr_output(pointer, source.path,
+                                            f"capture {index} {key} is {capture.get(key)!r}, not a nonnegative integer")
+            if not isinstance(capture.get("text"), str):
+                return _bad_sitr_output(pointer, source.path, f"capture {index} text is not a string")
+            if capture["text"].strip():
+                found.append(capture)
+        for capture in sorted(found, key=lambda c: (c["start_byte"], c["end_byte"])):
             captures.append({"path": source.path, "name": capture.get("name"),
                              "start_line": capture.get("start_line"), "end_line": capture.get("end_line"),
                              "start_byte": capture.get("start_byte"), "end_byte": capture.get("end_byte"),
@@ -452,12 +475,23 @@ def request_id(item: Item, run: int) -> str:
 # --------------------------------------------------------------------------- #
 # Answers and the gate (REQ-JEV-0228, REQ-JEV-0230)
 # --------------------------------------------------------------------------- #
+_CHOICE_KEYS = frozenset({"type", "choice", "confidence", "probabilities"})
+
+
 def typed_choice(answers: Mapping[str, Any], question: str, rid: str) -> Result[tuple[str, float], ClientError]:
     """The yes/no choice and its finite confidence; anything else is DECIDR.RESPONSE_INVALID, never a yes."""
     if not isinstance(answers, Mapping) or set(answers) != {question}:
         return fail("DECIDR.RESPONSE_INVALID", f"{rid}: expected exactly one answer, to {question}",
                     "Rerun; a malformed answer is not a verdict.", request_id=rid)
-    answer = typed_answer(answers[question])
+    raw = answers[question]
+    if not isinstance(raw, Mapping) or not set(raw) <= _CHOICE_KEYS:
+        extra = sorted(str(k) for k in set(raw) - _CHOICE_KEYS) if isinstance(raw, Mapping) else []
+        return fail("DECIDR.RESPONSE_INVALID",
+                    f"{rid}: {question} carries keys outside {sorted(_CHOICE_KEYS)}: {extra}" if extra
+                    else f"{rid}: {question} is not a choice answer",
+                    "Rerun; a malformed answer is not a verdict (free-text explanations are not accepted).",
+                    request_id=rid)
+    answer = typed_answer(raw)
     if not isinstance(answer, ChoiceAnswer):
         return fail("DECIDR.RESPONSE_INVALID", f"{rid}: {question} is not a choice answer",
                     "Rerun; a malformed answer is not a verdict.", request_id=rid)

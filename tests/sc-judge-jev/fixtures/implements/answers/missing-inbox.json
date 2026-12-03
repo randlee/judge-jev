@@ -362,6 +362,39 @@
    }
   }
  },
+ "ADR-ABD-0003.s10/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.s10/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.s10/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
  "ADR-ABD-0003.s2/r1": {
   "meets": {
    "type": "choice",
