@@ -6,6 +6,10 @@
 
 - Run JSON no longer records machine paths. The `tree.path` and `record.source.raptor_index` of every run result are written relative to the working root (the nearest judge-jev install from `--repository-root`, else that directory) with POSIX separators; a file outside that root is written as `<outside-root>/<file name>`, never a user-home path (`judge_jev_paths.portable_path`). The committed author runs under `.sc/judge-jev/author/` (`REQ-JEV-0225`, `REQ-JEV-0227`, `REQ-JEV-0232`, `no-size-limits`) were rewritten the same way (tree paths to the install-relative `.codex/...`, Raptor indexes to repo-relative `.sc/...`) (no model was re-run). `drift` logs `old_index` and `new_index` the same way. `test_portable_run_paths.py` scans every committed file under `.sc/` and `site/examples/` for `/Users/`, `/home/`, `/private/`, `/var/folders`, `/root/`, `/Volumes/`, `/mnt/` and Windows drive paths, and runs `quality` and `drift` end to end with absolute index and tree paths to check that the logged events hold only relative paths.
 
+## 0.12.1 — 2026-12-02
+
+- `SKILL.md` and `jev-api.md`: records are read only through Raptor's output (the SQLite DB and the JSON `--index` from its import), never from `docs/`, so the planned move of records to Dolt (checked out to a same-schema SQLite DB) changes nothing for judge-jev. The index and DB are derived data, regenerated after records change and never edited or judged stale; Sitr code pointers are Raptor data keyed by record ID that judge-jev only consumes (Rand Lee, 2026-12-02).
+
 ## 0.12.0 — 2026-12-02
 
 - New `implements` command (REQ-JEV-0228..0231): a review-time check for QA, phase-end review and final PR review.
