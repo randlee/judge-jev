@@ -15,10 +15,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import judge_jev_paths as paths
+import test_remote_judge_setting  # noqa: F401  (puts scripts/ on sys.path)
+import judge_jev_paths as paths  # noqa: E402
 import test_drift
 import test_quality
-import test_remote_judge_setting  # noqa: F401  (puts scripts/ on sys.path)
 from jev_support import read_log
 from layout_support import PLUGIN
 from test_jev_judge import answer, write
