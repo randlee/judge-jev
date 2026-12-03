@@ -1,0 +1,7 @@
+{
+  "cause": "Jev identified ordering at .76: error reporting and validation-before-rendering are separate obligations. Split them. Move cleared-step reporting to REQ-JEV-0233 to retain four MUSTs per record; offline/no-model behavior remains explicit in the fixed-input test and renderer definition.",
+  "records": [
+    "REQ-JEV-0232",
+    "REQ-JEV-0233"
+  ]
+}

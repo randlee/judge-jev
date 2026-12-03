@@ -5,3 +5,4 @@ site/examples/crosscheck-report/report/*.xhtml text eol=lf
 plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/crosscheck-report/*.j2 text eol=lf
 site/examples/quality-panels/* text eol=lf
 templates/quality-panels/*.j2 text eol=lf
+tests/sc-judge-jev/fixtures/implements/** -text

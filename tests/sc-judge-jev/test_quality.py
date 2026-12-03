@@ -231,7 +231,11 @@ class DryRun(QualityCase):
         )
         self.assertEqual(
             data["record"],
-            {"id": "ADR-T-0001", "kind": "adr", "source": {"raptor_index": self.index}},
+            {
+                "id": "ADR-T-0001",
+                "kind": "adr",
+                "source": {"raptor_index": f"<outside-root>/{Path(self.index).name}"},
+            },
         )
         wave = data["wave"]
         self.assertEqual(wave["node"], "wave-1")
@@ -805,7 +809,9 @@ class QaFindings(QualityCase):
                 "record": {
                     "id": rid,
                     "kind": "req",
-                    "source": {"raptor_index": "<outside-root>/index.json"},
+                    "source": {
+                        "raptor_index": f"<outside-root>/{Path(self.index).name}"
+                    },
                 },
                 "tree": tree,
             }

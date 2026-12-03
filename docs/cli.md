@@ -4,7 +4,7 @@ Draft. Two primitive commands each compose single Jev requests; the profile
 run calls the second primitive once per pair and aggregates the results.
 Every command takes `--dry-run`.
 
-The live commands `quality`, `batch`, `drift`, `compare-definition`, and `crosscheck` accept
+The live commands `quality`, `batch`, `drift`, `compare-definition`, `crosscheck` and `implements` accept
 `--project <name>` for the run's project/phase. With an omitted or empty flag,
 judge-jev passes `None` and sc-agent resolves `SC_PROJECT` or its own configuration.
 There is no default project. If sc-agent returns `config.missing_project`,
@@ -97,6 +97,56 @@ leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
 `REPORT.INPUT`, `REPORT.OUTPUT_CONFLICT`, `SETTINGS.*`, `DEPENDENCY.*`,
 `RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
 Details: the installed `references/crosscheck-report.md`.
+
+## `judge-jev implements`
+
+```text
+judge-jev implements (--req|--adr|--nfr <id>)... --index <file> --pointers <file>
+    [--runs 3] [--threshold <p>] [--questions <file>] [--project <name>]
+    [--run-name <name>] [--repository-root <path>] [--dry-run | --answers-file <file>]
+```
+
+REQ-JEV-0228..0231. This is a review-time check, run at QA, phase-end review
+and final PR review. Each selected record's code pointer names a sitr language,
+a query and repository-relative source paths. Until the REQ-JEV-0227 loader
+lands, the pointers come from the `--pointers` JSON file:
+`{"<record id>": {"language", "query", "sources": [...]}}`.
+
+sitr `query()` runs on each source, in path order. The selected code is the
+nonempty captures, each carrying its path and span. Jev then answers one
+typed yes/no choice per item per run, and runs are keyed by item identity:
+
+- `meets` for each REQ/NFR MUST or MUST NOT statement;
+- `meets` for each ADR Decision paragraph or list item, excluding headings
+  and Mermaid blocks;
+- `implements` for each ADR Mermaid flowchart edge. The accepted subset is
+  `flowchart TD|TB|BT|LR|RL`, `id["text"]` with `<br/>`, `A --> B`,
+  `A -->|label| B`, skipped `style` lines and `%%` comments; anything else is
+  `INPUT.MALFORMED`, naming the record, block and line.
+
+The gate is `quality`'s rule (`jev_gate.gate`), applied per item across
+exactly three runs (`--runs` must be 3). An item passes when `yes` wins a
+majority of runs and its median confidence is at least `--threshold`
+(default 0.6). A record passes only when every item passes. `data.items`
+lists every item with its location, code spans, per-run verdicts and
+confidences, median and pass flag. `data.failed` names each failing item.
+`data.records` gives each record's pass flag. A failing item is a result
+(exit 0).
+
+Preflight checks every record before any request, and a single failure
+means no request is sent:
+
+| Condition | Error |
+|---|---|
+| A record has no pointer | `INPUT.MISSING` (names the record and where the pointer was expected) |
+| A source cannot be read | `INPUT.MISSING` |
+| An unsafe path, an invalid sitr query or an unsupported diagram | `INPUT.MALFORMED` |
+| The query has zero nonempty captures across all sources | `IMPLEMENTS.NO_MATCH` (names the record, pointer and paths) |
+
+An answer other than yes/no with a finite confidence is
+`DECIDR.RESPONSE_INVALID`. `--answers-file` keys are `<item>/r<run>`, where
+items are `<record>.s<n>` and `<record>.m<block>.e<n>`. Installed details:
+`references/implements.md`.
 
 ## `judge-jev quality`
 

@@ -1,0 +1,160 @@
+{
+ "metadata": {
+  "repository": "urn:raptor:repo:atm-bd"
+ },
+ "requirements": [
+  {
+   "id": "REQ-ABD-0009",
+   "title": "task.close dispatches by bead role",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When atm_bd.hook.run receives a task close whose bead role is dev or fix, atm_bd.hook.run MUST pass the task close to the dev/fix close handler."
+     },
+     {
+      "modal": "Must",
+      "text": "When atm_bd.hook.run receives a task close whose bead role has no close handler, atm_bd.hook.run MUST answer not-applicable."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0010",
+   "title": "Dev/fix completed-close checks run in order",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "For a completed close, the dev/fix close handler MUST answer with the refusal of the first completed-close check, in order, that refuses."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0011",
+   "title": "Dev/fix completed close needs decodable sha evidence",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When HookRequest::fix_evidence returns a refusal for a completed close, the dev/fix close handler MUST answer refused with that refusal."
+     },
+     {
+      "modal": "Must",
+      "text": "When HookRequest::fix_evidence returns NotReproducible for a completed close, the dev/fix close handler MUST answer refused with FIX_EVIDENCE."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0012",
+   "title": "The plugin verifies dev/fix evidence",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When verify_dev_evidence returns a refusal for a completed close, the dev/fix close handler MUST answer refused with that refusal."
+     },
+     {
+      "modal": "Must",
+      "text": "The PhaseProfile protocol MUST declare the method verify_dev_evidence."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0013",
+   "title": "Dev/fix completed close needs the bead closed",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When the bead of a completed close is not closed, the dev/fix close handler MUST answer refused with BEAD_NOT_CLOSED."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0014",
+   "title": "Dev/fix completed close needs a clear inbox",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When the closing agent has an uncleared inbox, the dev/fix close handler MUST answer refused to a completed close with INBOX_NOT_CLEAR."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0015",
+   "title": "Dev/fix completed close is accepted when every check passes",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When no completed-close check refuses, the dev/fix close handler MUST answer pass-through."
+     },
+     {
+      "modal": "MustNot",
+      "text": "The dev/fix close handler MUST NOT assign the next bead."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0016",
+   "title": "A refused or cancelled close returns the bead first",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "When the closing agent holds the claim on the bead of a refused or cancelled close, the dev/fix close handler MUST answer refused with BEAD_STILL_CLAIMED."
+     },
+     {
+      "modal": "Must",
+      "text": "The fix of a refused answer with BEAD_STILL_CLAIMED MUST tell the closing agent to run `bd update <id> --status open`."
+     }
+    ]
+   }
+  },
+  {
+   "id": "REQ-ABD-0017",
+   "title": "A refused or cancelled close is otherwise accepted",
+   "requirement_statement": {
+    "text": "",
+    "statements": [
+     {
+      "modal": "Must",
+      "text": "Unless the closing agent holds the claim on the bead of a refused or cancelled close, the dev/fix close handler MUST answer pass-through."
+     },
+     {
+      "modal": "MustNot",
+      "text": "The dev/fix close handler MUST NOT change the assignee of a bead."
+     }
+    ]
+   }
+  }
+ ],
+ "decisions": [
+  {
+   "id": "ADR-ABD-0003",
+   "title": "Dev/fix task.close flow in the shared atm_bd hook",
+   "decision": {
+    "text": "task.close dispatches by bead role through an outer switch in atm_bd.hook.run (REQ-ABD-0009); the dev/fix close handler is the first handler. The handler follows this flow, copied from Rand's locked design; each edge and decision has one REQ.\n\n```mermaid\nflowchart TD\n  req[\"Typed request, this phase's dev/fix bead\"] --> match[\"Match task_op.outcome\"]\n  match --> completed[\"completed\"]\n  match --> returned[\"refused | cancelled\"]\n  completed --> evidence[\"Evidence decodes?<br/>Typed, git sha\"]\n  evidence --> plugin[\"Plugin verifies<br/>lite: + stack evidence\"]\n  plugin --> closed[\"Bead closed?<br/>No: reject, remedy\"]\n  closed --> inbox[\"Inbox clear?<br/>No: reject, nag\"]\n  inbox --> accept1[\"Accept\"]\n  returned --> claim[\"Caller still holds claim?<br/>Yes: reject, set bead open\"]\n  claim --> accept2[\"Accept<br/>Assignee kept; lead may reassign\"]\n  future[\"After atm-core 1.6.7+<br/>Accept adds cron.trigger\"]\n  style plugin stroke-dasharray: 4 3\n```\n\nNot shown in the diagram: a request that fails to parse is refused (`REQUEST_INVALID`); a task that is not this phase's dev/fix bead is `not-applicable`; a QA bead goes to the QA close design.\n\n**Key Principles:**\n\n- One shared handler, task_close(req, bead, profile, inbox), lives in atm_bd; the plugin supplies only verify_dev_evidence(req, bead) (REQ-ABD-0012). hexide-bd verifies the fix sha; atm-bd-lite verifies the fix sha plus its stack evidence, in the shape of the atm-bd-types Layer.\n- A completed close runs four checks in order (REQ-ABD-0010): evidence decodes as a git sha (REQ-ABD-0011), the plugin verifies it (REQ-ABD-0012), the bead is closed (REQ-ABD-0013), the inbox is clear (REQ-ABD-0014); then it is accepted (REQ-ABD-0015).\n- Evidence is a git sha for now. FixEvidence keeps its NotReproducible variant in atm-bd-types (REQ-ABT-0021) for hexide-lite, but the dev/fix close flow does not accept it as completion evidence: a bug that will not reproduce closes as refused (REQ-ABD-0011).\n- A refused or cancelled close is refused only while the caller still holds the claim (REQ-ABD-0016); every other state is accepted with the assignee kept (REQ-ABD-0017).\n- The hook does not assign the next bead. After atm-core 1.6.7+ the accept paths add a cron.trigger action; that change needs its own record.\n- Cited, not restated: applicability (REQ-ABL-0020), bd read failures (REQ-ABD-0005), no network calls (REQ-ABD-0006), refusal on any exception including REQUEST_INVALID (REQ-ABD-0007), the BEAD_NOT_CLOSED and INBOX_NOT_CLEAR fixes (REQ-ABT-0019, REQ-ABT-0020).\n- QA close is a separate, later design; this record does not cover it."
+   }
+  }
+ ],
+ "diagnostics": {
+  "issues": []
+ }
+}
