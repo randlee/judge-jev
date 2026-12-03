@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.12.1
+version: 0.12.2
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -1490,8 +1490,10 @@ def _prepare_record(args, kind: str, record_id: str, trees: dict, settings: Batc
     if isinstance(tree, Err):
         return tree
     tree = tree.value
-    refs = {"record": {"id": record_id, "kind": kind, "source": {"raptor_index": args.index}},
-            "tree": {"id": tree.id, "sha256": tree.sha256, "source": "override" if tree.override else "shipped", "path": tree.path}}
+    root = judge_jev_paths.working_root(pathlib.Path(getattr(args, "repository_root", ".") or "."))
+    refs = {"record": {"id": record_id, "kind": kind, "source": {"raptor_index": judge_jev_paths.portable_path(args.index, root)}},
+            "tree": {"id": tree.id, "sha256": tree.sha256, "source": "override" if tree.override else "shipped",
+                     "path": judge_jev_paths.portable_path(tree.path, root)}}
     if tree.kind is not None and tree.kind != kind:
         return _with_refs(_tree_error(tree.path, f"is a {tree.kind!r} tree; {record_id} is a {kind!r} record"), refs)
     record = quality_record(args.index, kind, record_id)
@@ -2291,9 +2293,11 @@ def cmd_drift(args) -> Result[Any, ClientError]:
     if isinstance(log, Err):
         return log
     import sc_agent
+    root = judge_jev_paths.working_root(pathlib.Path(getattr(args, "repository_root", ".") or "."))
     try:
         pumped = judge_batch(lines, settings, fixture, log.value, echo=False,
-                             fields={"run": run_name, "old_index": args.old_index, "new_index": args.new_index},
+                             fields={"run": run_name, "old_index": judge_jev_paths.portable_path(args.old_index, root),
+                                     "new_index": judge_jev_paths.portable_path(args.new_index, root)},
                              repository_root=args.repository_root, project=args.project) if lines else Ok([])
     except KeyboardInterrupt:
         sc_agent.flush(log.value)
