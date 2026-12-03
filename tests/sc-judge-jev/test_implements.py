@@ -666,15 +666,15 @@ def records_repository():
             yield root
 
 
-def pointer_db(d, rows):
+def pointer_db(d, rows, records=None):
     """A Raptor SQLite snapshot holding ``rows`` in implementation_pointers (the REQ-RAP-0014 column order)."""
     columns = list(jj.PointerRow.model_fields)
     path = Path(d) / "raptor.sqlite"
     connection = sqlite3.connect(path)
     with connection:
         for table in ("requirements", "decisions"):
-            records = INDEX[table]
-            keys = sorted({k for r in records for k in r})
+            records_of = (records or INDEX)[table]
+            keys = sorted({k for r in records_of for k in r})
             connection.execute(
                 f"CREATE TABLE {table} ({', '.join(k + ' TEXT' for k in keys)})"
             )
@@ -687,7 +687,7 @@ def pointer_db(d, rows):
                         else r.get(k)
                         for k in keys
                     ]
-                    for r in records
+                    for r in records_of
                 ],
             )
         connection.execute(
@@ -985,6 +985,94 @@ class Cli(unittest.TestCase):
 
 def pointer_row(**over):
     return jj.PointerRow.model_validate({**row_for(ADR), **over})
+
+
+class DbValues(unittest.TestCase):
+    """PQA-F003: only Raptor's object/array columns are JSON-decoded; any other text stays exactly as stored."""
+
+    def test_only_known_json_columns_are_decoded(self):
+        self.assertEqual(
+            jj._db_value("requirements", "title", "[1]", "db").value, "[1]"
+        )
+        self.assertEqual(
+            jj._db_value("decisions", "owner", '{"a": 1}', "db").value, '{"a": 1}'
+        )
+        self.assertEqual(
+            jj._db_value(
+                "requirements", "requirement_statement", '{"statements": []}', "db"
+            ).value,
+            {"statements": []},
+        )
+        self.assertEqual(
+            jj._db_value("decisions", "related_documents", "[]", "db").value, []
+        )
+        self.assertIsNone(jj._db_value("decisions", "superseded_by", None, "db").value)
+        for bad in ("not json", "1", '"text"'):
+            self.assertEqual(
+                jj._db_value("decisions", "decision", bad, "db").error.code,
+                "INPUT.MALFORMED",
+                bad,
+            )
+
+    def test_db_records_keep_plain_text_that_looks_like_json(self):
+        records = json.loads(
+            json.dumps({t: INDEX[t] for t in ("requirements", "decisions")})
+        )
+        records["requirements"][0]["title"] = "[1]"
+        records["decisions"][0]["title"] = '{"not": "decoded"}'
+        with tempfile.TemporaryDirectory() as d:
+            tables = jj._db_tables(
+                pointer_db(d, INDEX["implementation_pointers"], records)
+            )
+        self.assertTrue(tables.ok, tables)
+        requirement = tables.value[records["requirements"][0]["id"]][1]
+        decision = tables.value[ADR][1]
+        self.assertEqual(requirement["title"], "[1]")
+        self.assertEqual(decision["title"], '{"not": "decoded"}')
+        self.assertEqual(
+            requirement["requirement_statement"],
+            records["requirements"][0]["requirement_statement"],
+        )
+        self.assertEqual(decision["decision"], RECORDS[ADR]["decision"])
+
+    def test_malformed_json_column_is_refused(self):
+        records = json.loads(
+            json.dumps({t: INDEX[t] for t in ("requirements", "decisions")})
+        )
+        records["decisions"][0]["decision"] = (
+            "plain"  # stored as text, not Raptor's JSON object
+        )
+        with tempfile.TemporaryDirectory() as d:
+            got = jj._db_tables(
+                pointer_db(d, INDEX["implementation_pointers"], records)
+            )
+        self.assertEqual(got.error.code, "INPUT.MALFORMED")
+        self.assertIn("decisions.decision", got.error.message)
+        self.assertEqual(
+            {
+                k: got.error.data[k]
+                for k in ("table", "column", "record", "found", "expected")
+            },
+            {
+                "table": "decisions",
+                "column": "decision",
+                "record": ADR,
+                "found": "non-JSON text",
+                "expected": "JSON object or array",
+            },
+        )
+        self.assertTrue(got.error.data["snapshot"].endswith("raptor.sqlite"))
+        self.assertIn("upgrade judge-jev", got.error.action)
+        self.assertIn("regenerating will not help", got.error.action)
+
+    def test_scalar_json_in_a_json_column_names_its_type(self):
+        got = jj._db_value(
+            "requirements", "success_criteria", "1", "db.sqlite", "REQ-X-0001"
+        )
+        self.assertEqual(
+            (got.error.code, got.error.data["found"], got.error.data["record"]),
+            ("INPUT.MALFORMED", "int", "REQ-X-0001"),
+        )
 
 
 class PathGlob(unittest.TestCase):
