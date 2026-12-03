@@ -4,7 +4,7 @@
 
 ## 0.12.4 — 2026-12-03
 
-- `implements --db`: record values are JSON-decoded only for the columns Raptor's schema types as object or array (`requirements`: dependencies, implementation_notes, product_applicability, related_documents, requirement_statement, success_criteria, test_strategy; `decisions`: alternatives, consequences, context, decision, impact_analysis, implementation, rationale, related_documents). Other text, such as a title of `[1]`, stays a string. A known column that does not hold a JSON object or array is `INPUT.MALFORMED` (PQA-F003).
+- `implements --db`: record values are JSON-decoded only for the columns Raptor's schema types as object or array (`requirements`: dependencies, implementation_notes, product_applicability, related_documents, requirement_statement, success_criteria, test_strategy; `decisions`: alternatives, consequences, context, decision, impact_analysis, implementation, rationale, related_documents). Other text, such as a title of `[1]`, stays a string. A known column that does not hold a JSON object or array is `INPUT.MALFORMED`. The error names the snapshot, table, column, record and what was found, and its action says to upgrade judge-jev on Raptor schema skew rather than regenerate in a loop (PQA-F003, EXT-002). `docs/cli.md` documents this strict rule (AQA-F002, EXT-003).
 - `docs/cli.md`: the `implements` error table now covers raptor failing to run or returning an unusable freshness report (`DEPENDENCY.RAPTOR`), Raptor's input diagnostics passed through as `INPUT.MISSING`/`INPUT.MALFORMED`, and the `VALIDATION.INPUT` refusal for both or neither of `--index`/`--db`. It also gives the `--records-root` default (`--repository-root`) (RQA-F005, RQA-F006).
 
 ## 0.12.3 — 2026-12-03

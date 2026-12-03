@@ -115,7 +115,10 @@ needs a `--checkout <repo_id>=<path>` of that code at the review revision
 (read-only; `--raptor`, `$RAPTOR_BIN` or PATH, else `DEPENDENCY.RAPTOR`)
 checks the snapshot against `--records-root` (default `--repository-root`,
 itself default `.`); stale is `INDEX.STALE`. Pass exactly one snapshot:
-both `--index` and `--db`, or neither, is `VALIDATION.INPUT`. A record
+both `--index` and `--db`, or neither, is `VALIDATION.INPUT`. From `--db`, only
+the record columns Raptor's schema types as object or array are JSON-decoded;
+other text, such as a title of `[1]`, stays a string, and a known JSON column
+that holds anything else is refused with `INPUT.MALFORMED`. A record
 without a row is not judged and never passes.
 
 sitr `query()` runs on each file `path_glob` selects. The selected code is
@@ -152,6 +155,7 @@ means no request is sent:
 | An invalid pointer row, an unsafe `path_glob`, invalid UTF-8, an invalid sitr query, more than one named capture for `exactly_one`, or an unsupported diagram | `INPUT.MALFORMED` |
 | A pointer's query has zero nonempty named captures | `IMPLEMENTS.NO_MATCH` (names the record, pointer and paths) |
 | Both `--index` and `--db`, or neither | `VALIDATION.INPUT` |
+| With `--db`, a record column that Raptor's schema types as an object or array (for example `requirements.requirement_statement` or `decisions.decision`) does not hold a JSON object or array | `INPUT.MALFORMED` (strict: never passed on as text; `data` names the snapshot, table, column, record and what was found) |
 | Raptor's freshness input diagnostics (exit status 2: `*_UNREADABLE`, or an invalid snapshot or identity) | passed through as `INPUT.MISSING` (unreadable) or `INPUT.MALFORMED` (invalid), with Raptor's code in `raptor_code` |
 | No raptor executable, raptor failing to run, or an unusable freshness report (not JSON, or a state that does not match the exit status) | `DEPENDENCY.RAPTOR` |
 

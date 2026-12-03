@@ -1048,6 +1048,31 @@ class DbValues(unittest.TestCase):
             )
         self.assertEqual(got.error.code, "INPUT.MALFORMED")
         self.assertIn("decisions.decision", got.error.message)
+        self.assertEqual(
+            {
+                k: got.error.data[k]
+                for k in ("table", "column", "record", "found", "expected")
+            },
+            {
+                "table": "decisions",
+                "column": "decision",
+                "record": ADR,
+                "found": "non-JSON text",
+                "expected": "JSON object or array",
+            },
+        )
+        self.assertTrue(got.error.data["snapshot"].endswith("raptor.sqlite"))
+        self.assertIn("upgrade judge-jev", got.error.action)
+        self.assertIn("regenerating will not help", got.error.action)
+
+    def test_scalar_json_in_a_json_column_names_its_type(self):
+        got = jj._db_value(
+            "requirements", "success_criteria", "1", "db.sqlite", "REQ-X-0001"
+        )
+        self.assertEqual(
+            (got.error.code, got.error.data["found"], got.error.data["record"]),
+            ("INPUT.MALFORMED", "int", "REQ-X-0001"),
+        )
 
 
 class PathGlob(unittest.TestCase):
