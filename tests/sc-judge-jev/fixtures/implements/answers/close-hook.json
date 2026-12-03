@@ -1,0 +1,1124 @@
+{
+ "ADR-ABD-0003.m1.e1/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e1/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e1/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e10/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e10/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e10/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e2/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e2/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e2/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e3/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e3/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e3/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e4/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e4/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e4/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e5/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e5/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e5/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e6/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e6/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e6/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e7/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e7/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e7/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e8/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e8/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e8/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e9/r1": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.95,
+   "probabilities": {
+    "yes": 0.95,
+    "no": 0.05
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e9/r2": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.m1.e9/r3": {
+  "implements": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.85,
+   "probabilities": {
+    "yes": 0.85,
+    "no": 0.15
+   }
+  }
+ },
+ "ADR-ABD-0003.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s3/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s3/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s3/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s4/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s4/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s4/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s5/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s5/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s5/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s6/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s6/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s6/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s7/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s7/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s7/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s8/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s8/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s8/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "ADR-ABD-0003.s9/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "ADR-ABD-0003.s9/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "ADR-ABD-0003.s9/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0009.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0009.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0009.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0009.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0009.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0009.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0010.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0010.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0010.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0011.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0011.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0011.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0011.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0011.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0011.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0012.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0012.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0012.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0012.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0012.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0012.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0013.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0013.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0013.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0014.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0014.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0014.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0015.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0015.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0015.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0015.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0015.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "no",
+   "confidence": 0.6,
+   "probabilities": {
+    "no": 0.6,
+    "yes": 0.4
+   }
+  }
+ },
+ "REQ-ABD-0015.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.65,
+   "probabilities": {
+    "yes": 0.65,
+    "no": 0.35
+   }
+  }
+ },
+ "REQ-ABD-0016.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0016.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0016.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0016.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0016.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0016.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0017.s1/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0017.s1/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0017.s1/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ },
+ "REQ-ABD-0017.s2/r1": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.9,
+   "probabilities": {
+    "yes": 0.9,
+    "no": 0.1
+   }
+  }
+ },
+ "REQ-ABD-0017.s2/r2": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.7,
+   "probabilities": {
+    "yes": 0.7,
+    "no": 0.3
+   }
+  }
+ },
+ "REQ-ABD-0017.s2/r3": {
+  "meets": {
+   "type": "choice",
+   "choice": "yes",
+   "confidence": 0.8,
+   "probabilities": {
+    "yes": 0.8,
+    "no": 0.2
+   }
+  }
+ }
+}
