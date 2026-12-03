@@ -54,7 +54,7 @@ class QualityTtl(QualityCase):
                     {
                         "id": f"quality-{kind}",
                         "source": "override",
-                        "path": str(ttl),
+                        "path": f"<outside-root>/{ttl.name}",
                         "sha256": tree_digest(ttl),
                     },
                 )

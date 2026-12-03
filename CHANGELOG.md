@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.9 — 2026-12-02
+
+- Run JSON no longer records machine paths. The `tree.path` and `record.source.raptor_index` of every run result are written relative to the working root (the nearest judge-jev install from `--repository-root`, else that directory) with POSIX separators; a file outside that root is written as `<outside-root>/<file name>`, never a user-home path (`judge_jev_paths.portable_path`). The committed author runs under `.sc/judge-jev/author/REQ-JEV-0225` and `REQ-JEV-0227` were rewritten the same way (no model was re-run). `test_portable_run_paths.py` scans every committed file under `.sc/` and `site/examples/` for `/Users/`, `/home/`, `/private/` and Windows drive paths.
+
 ## 0.11.8 — 2026-12-02
 
 - `fix-strategy.md`: own diagnostic questions offer plausible alternatives, including `none` or `other`; a question whose choices supply the suspected answer confirms a hypothesis but is not independent evidence (kept from the dropped `docs/quality-diagnostics-repeats` branch).

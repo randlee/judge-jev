@@ -226,7 +226,7 @@ class DryRun(QualityCase):
                 "id": "quality-adr",
                 "sha256": hashlib.sha256(shipped.read_bytes()).hexdigest(),
                 "source": "shipped",
-                "path": str(jj.QUESTIONS_DIR / "quality-adr.json"),
+                "path": "<outside-root>/quality-adr.json",
             },
         )
         self.assertEqual(
@@ -624,7 +624,7 @@ class TreeOverride(QualityCase):
                 "id": "variant-7",
                 "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
                 "source": "override",
-                "path": path,
+                "path": "<outside-root>/variant.json",
             },
         )
         self.assertEqual(
@@ -797,7 +797,7 @@ class QaFindings(QualityCase):
                 (QUESTIONS / "quality-req.json").read_bytes()
             ).hexdigest(),
             "source": "shipped",
-            "path": str(jj.QUESTIONS_DIR / "quality-req.json"),
+            "path": "<outside-root>/quality-req.json",
         }
 
         def refs(rid):
@@ -805,7 +805,7 @@ class QaFindings(QualityCase):
                 "record": {
                     "id": rid,
                     "kind": "req",
-                    "source": {"raptor_index": self.index},
+                    "source": {"raptor_index": "<outside-root>/index.json"},
                 },
                 "tree": tree,
             }
