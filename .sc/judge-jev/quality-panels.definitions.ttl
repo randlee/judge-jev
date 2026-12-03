@@ -37,6 +37,4 @@ d:t10 a jj:Definition ; jj:term "INPUT.MALFORMED" ; jj:text "The existing typed 
 
 d:t11 a jj:Definition ; jj:term "typed input error" ;
     jj:text "An INPUT.MISSING result for an unreadable file or INPUT.MALFORMED for invalid UTF-8, JSON syntax, required fields, types or enum values. The result identifies the file and offending field or parse location when applicable, with a corrective message and nonzero exit." ;
-    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req, a:raptor-pointer-req227 .
-
-a:raptor-pointer-req227 a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0227> .
+    jj:source "docs/requirements/REQ-JEV-0225.md" ; jj:attachedTo a:req .

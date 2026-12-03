@@ -36,7 +36,7 @@ d:t10 a jj:Definition ; jj:term "judged item" ;
     jj:text "One selected statement or one diagram edge, individually keyed by record and source location as specified in REQ-JEV-0228 and REQ-JEV-0229." ; jj:source "docs/requirements/REQ-JEV-0230.md" ;
     jj:attachedTo a:r230 .
 d:t11 a jj:Definition ; jj:term "preflight" ;
-    jj:text "The complete validation of Raptor pointer data, source-digest/commit freshness, code reads, query extraction and diagrams before any model request. No pointer row means not judged; INDEX.STALE requires regeneration without a model call. Other input errors follow REQ-JEV-0227 and REQ-JEV-0230." ; jj:source "docs/requirements/REQ-JEV-0230.md" ;
+    jj:text "The complete validation of Raptor pointer data, the read-only Raptor freshness result, explicit code checkout mappings, query extraction and diagrams before any model request. No pointer row means not judged; INDEX.STALE requires regeneration without a model call. Other input errors follow REQ-JEV-0227 and REQ-JEV-0230." ; jj:source "docs/requirements/REQ-JEV-0230.md" ;
     jj:attachedTo a:r230 .
 d:t12 a jj:Definition ; jj:term "implementation replay test" ;
     jj:text "A deterministic offline test of the proposed implements check that uses fixed code and diagram fixtures with keyed, recorded typed answers in place of live Jev responses." ; jj:source "docs/requirements/REQ-JEV-0231.md" ;
@@ -68,7 +68,7 @@ d:median a jj:Definition ; jj:term "three-run median gate" ; jj:text "The qualit
 
 d:raptor-data a jj:Definition ; jj:term "Raptor pointer data" ; jj:text "The imported implementation_pointers rows read from Raptor database or produced index, governed by Raptor REQ-RAP-0013 and REQ-RAP-0014, not parsed from source TOML by judge-jev." ; jj:source "docs/requirements/REQ-JEV-0227.md" ; jj:attachedTo a:r227 .
 
-d:stale-snapshot a jj:Definition ; jj:term "stale Raptor snapshot" ; jj:text "A Raptor DB or index whose imported sources path/SHA-256 list or repository commit differs from current input bytes and commit under REQ-JEV-0230; mtimes do not decide consumer freshness." ; jj:source "docs/requirements/REQ-JEV-0230.md" ; jj:attachedTo a:r230 .
+d:stale-snapshot a jj:Definition ; jj:term "stale Raptor snapshot" ; jj:text "A Raptor DB or index reported stale by raptor implements freshness under REQ-RAP-0017, comparing exactly the selected record/pointer source digests and records repository working-tree HEAD. The code-review revision and mtimes do not decide it." ; jj:source "docs/requirements/REQ-JEV-0230.md" ; jj:attachedTo a:r230 .
 
 d:stale-code a jj:Definition ; jj:term "INDEX.STALE" ; jj:text "The typed judge-jev error for source-list/digest or repository-commit differences from a Raptor snapshot. It names differences, instructs regenerate and stops before all model requests." ; jj:source "docs/requirements/REQ-JEV-0230.md" ; jj:attachedTo a:r230 .
 
