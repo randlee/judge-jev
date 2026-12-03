@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.12.3
+version: 0.12.4
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -373,6 +373,9 @@ class Wave(Closed):
     statements: NonBlank = None
     modals: Annotated[list[str], Field(min_length=1)] = None
     only_matched: bool = None  # per-statement wave reached by a next rule: ask only the statements that rule matched
+    # Routing-only questions (REQ-JEV-0226): asked, and their highest-probability choice routes the walk, but they never
+    # gate. Their reason entries carry ``routing: true`` and jev_gate leaves them out of the confidence gate.
+    routing: Annotated[list[SafeId], Field(min_length=1)] = None
 
     @model_validator(mode="after")
     def _rules_and_per(self):
@@ -395,6 +398,10 @@ class Wave(Closed):
                     if choice not in self.questions[qid].criteria:
                         raise ValueError(f"{label}.{qid}: {choice!r} is not an option of question {qid!r} "
                                          f"(options: {list(self.questions[qid].criteria)})")
+
+        for qid in self.routing or []:
+            if qid not in self.questions:
+                raise ValueError(f"routing.{qid}: {qid!r} is not a question of this wave")
 
         if self.next is not None:
             for i, rule in enumerate(self.next):
@@ -1262,6 +1269,12 @@ def wave_reason(node: Wave, answers: dict) -> list:
     return out
 
 
+def mark_routing(node: Wave, reason: list) -> list:
+    """The result's reason entries with ``routing: true`` on each routing-only question (REQ-JEV-0226)."""
+    routing = set(node.routing or ())
+    return [{**entry, "routing": True} if entry.get("id") in routing else entry for entry in reason]
+
+
 def reveal(node: Wave, answers: dict, reason: list) -> list:
     """``reason`` as the command's result reports it: each entry plus what Jev's answer holds and the logged reason
     leaves out, the probability of every option (``probabilities``) and the strongest option Jev did not choose
@@ -1283,7 +1296,7 @@ def reveal(node: Wave, answers: dict, reason: list) -> list:
             runner_up = {"choice": others[0][1], "probability": others[0][0],
                          "criterion": node.questions[entry["id"]].criteria.get(others[0][1], "")}
         out.append({**entry, "probabilities": dict(probabilities), "runner_up": runner_up})
-    return out
+    return mark_routing(node, out)
 
 
 def record_statements(record: dict, node: Wave) -> Result[list, ClientError]:

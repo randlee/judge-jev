@@ -120,11 +120,15 @@ def reason_entry(question_id, question, choice, confidence):
         if p < 0
         else None
     )
-    return {
+    entry = {
         **logged(question_id, question, choice, confidence),
         "probabilities": probabilities,
         "runner_up": runner_up,
     }
+    # the shipped trees mark their routing-only questions (REQ-JEV-0226); the result flags them
+    if question_id in tree_node("quality-req.json").get("routing", ()):
+        entry["routing"] = True
+    return entry
 
 
 def logged(question_id, question, choice, confidence):

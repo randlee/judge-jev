@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev-gate
-version: 0.12.3
+version: 0.12.4
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -13,7 +13,10 @@ one or more ``jev_judge.py quality`` runs of the same records and prints one JSO
 envelope. For every gate answer it takes the middle (median) confidence across the
 runs. A record passes when its verdict is ``yes`` in more than half of the runs and
 every gate answer's median is at or above the threshold. Answers whose id starts
-with ``d_`` are diagnostic and never gate.
+with ``d_`` are diagnostic and never gate. Answers marked ``routing: true`` (a routing-only question, declared by the
+tree's ``routing`` list or ``jj:routing true``, such as ``obligations``; REQ-JEV-0226) are reported with their
+confidence as evidence and ``gating: false``, but are never gating answers, never the lowest gating answer and never a
+low-confidence failure.
 
 Every gate answer carries its median and the original choice, criterion, confidence
 and runner-up from each run. Missing reason fields are null, not inferred.
@@ -110,7 +113,8 @@ def gate(runs: list, threshold: float) -> dict:
         low, all_answers, lowest = [], [], None
         for key in sorted(keys, key=lambda k: (k[0] or 0, k[1])) if comparable else []:
             asking = [found for found in answers if key in found]  # a later wave may ask a key in some runs only
-            gating = len(asking) * 2 > len(runs)
+            routing = any(found[key][3].get("routing") is True for found in asking)
+            gating = len(asking) * 2 > len(runs) and not routing
             confidences = [found[key][1] for found in asking]
             median = round(statistics.median(confidences), 4)
             choice = Counter(found[key][0] for found in asking).most_common(1)[0][0]
@@ -127,6 +131,8 @@ def gate(runs: list, threshold: float) -> dict:
             entry = {"statement": key[0] or None, "question": key[1], "choice": choice, "criterion": criterion,
                      "median": median, "confidences": confidences, "runs": per_run,
                      "runner_up": runner_up(originals, choice), "asked": len(asking), "gating": gating}
+            if routing:
+                entry["routing"] = True
             all_answers.append(entry)
             if not gating:
                 continue
