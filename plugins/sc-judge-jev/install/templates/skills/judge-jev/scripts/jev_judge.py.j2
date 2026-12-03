@@ -2674,6 +2674,43 @@ def db_pointer_rows(db_path: str) -> Result[list[PointerRow], ClientError]:
     return pointer_rows(raw, db_path)
 
 
+RECORD_TABLES = ("requirements", "decisions")
+
+
+def _db_value(value: Any) -> Any:
+    """Raptor stores a record's object and array fields as JSON text (sqlite_records.upsert); decode those back."""
+    if isinstance(value, str) and value[:1] in ("{", "["):
+        try:
+            decoded = json.loads(value)
+        except ValueError:
+            return value
+        return decoded if isinstance(decoded, (dict, list)) else value
+    return value
+
+
+def _db_tables(db_path: str) -> Result[dict, ClientError]:
+    """The records of a Raptor SQLite database, in ``_index_tables``' shape (a DB carries no import diagnostics)."""
+    import sqlite3
+    path = pathlib.Path(db_path)
+    if not path.is_file():
+        return fail("INPUT.MISSING", f"Raptor database not found: {db_path!r}", action="Pass the path of the Raptor --db.")
+    out = {}
+    try:
+        connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)
+        try:
+            connection.row_factory = sqlite3.Row
+            for table in RECORD_TABLES:
+                for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid"):
+                    record = {key: _db_value(row[key]) for key in row.keys()}
+                    if isinstance(record.get("id"), str) and record["id"]:
+                        out[record["id"]] = (table, record, False)
+        finally:
+            connection.close()
+    except sqlite3.Error as exc:
+        return fail("INPUT.MALFORMED", f"{db_path}: the record tables could not be read: {exc}", action=REGENERATE)
+    return Ok(out)
+
+
 def parse_checkouts(values: list) -> Result[dict, ClientError]:
     """``--checkout <repo_id>=<path>`` (repeatable) as ``{repo_id: path}``."""
     out: dict[str, pathlib.Path] = {}
@@ -2692,14 +2729,16 @@ def checkout_files(root: pathlib.Path) -> list:
     """Every file of a checkout as repository-relative POSIX paths, sorted: Git's tracked-plus-untracked,
     ignore-respecting set (as Raptor lists a working tree), or every file when the folder is not a Git checkout."""
     import subprocess
+    listing: Optional[bytes] = None
     try:
         done = subprocess.run(["git", "-C", str(root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
                               capture_output=True, stdin=subprocess.DEVNULL, timeout=RAPTOR_TIMEOUT_SECS)
-        listed = done.returncode == 0
+        if done.returncode == 0:
+            listing = done.stdout
     except (OSError, subprocess.SubprocessError):
-        listed = False
-    if listed:
-        names = {name.decode("utf-8", "surrogateescape") for name in done.stdout.split(b"\0") if name}
+        listing = None
+    if listing is not None:
+        names = {name.decode("utf-8", "surrogateescape") for name in listing.split(b"\0") if name}
         return sorted(name for name in names if (root / name).is_file())
     return sorted(p.relative_to(root).as_posix() for p in root.rglob("*")
                   if p.is_file() and ".git" not in p.relative_to(root).parts)
@@ -2923,17 +2962,20 @@ def cmd_implements(args) -> Result[Any, ClientError]:
     if isinstance(binary, Err):
         return binary
     records_root = args.records_root or args.repository_root or "."
-    for flag, snapshot in (("--index", args.index),) + ((("--db", args.db),) if args.db else ()):
-        fresh = snapshot_freshness(binary.value, records_root, flag, snapshot)
-        if isinstance(fresh, Err):
-            return fresh
-    records = _index_tables(args.index)
+    if bool(args.index) == bool(args.db):
+        return fail("VALIDATION.INPUT", "pass exactly one Raptor snapshot: --index <json> or --db <sqlite>",
+                    action="Pass --index or --db, not both and not neither.")
+    flag, snapshot = ("--db", args.db) if args.db else ("--index", args.index)
+    fresh = snapshot_freshness(binary.value, records_root, flag, snapshot)
+    if isinstance(fresh, Err):
+        return fresh
+    records = _db_tables(args.db) if args.db else _index_tables(args.index)
     if isinstance(records, Err):
         return records
     selected = []
     for kind, rid in wanted:
         if rid not in records.value:
-            return fail("RECORD.NOT_FOUND", f"{rid} is not in {args.index}", action="Check the id and that the index is current.")
+            return fail("RECORD.NOT_FOUND", f"{rid} is not in {snapshot}", action="Check the id and that the snapshot is current.")
         table, record, blocked = records.value[rid]
         if table != QUALITY_TABLES[kind] or not rid.startswith(kind.upper() + "-"):
             return fail("VALIDATION.INPUT", f"{rid} is not a {kind.upper()} record", action=f"Select it with the flag of its kind.")
@@ -3334,8 +3376,8 @@ def build_parser() -> argparse.ArgumentParser:
     im = sub.add_parser("implements", help="does the code a record points to meet each statement and implement each diagram edge? one yes/no request per item per run, three-run median gate")
     for kind in ("req", "adr", "nfr"):
         im.add_argument(f"--{kind}", metavar="ID", action="append", default=[], help=f"a {kind.upper()} record id; repeat it (and mix kinds) to check several records")
-    im.add_argument("--index", required=True, help="the Raptor import index (JSON written by Raptor's scripts/extract.py --output)")
-    im.add_argument("--db", default="", help="a Raptor SQLite database: read implementation_pointers from it (default: the --index's implementation_pointers); its freshness is checked too")
+    im.add_argument("--index", default="", help="the Raptor JSON index snapshot: records and implementation_pointers (pass this or --db)")
+    im.add_argument("--db", default="", help="the Raptor SQLite database snapshot: records and implementation_pointers (pass this or --index)")
     im.add_argument("--checkout", action="append", default=[], metavar="REPO_ID=PATH", help="the code checkout of a pointer's repository (its repo_id URN) at the review revision; repeat per repository")
     im.add_argument("--records-root", default="", help="the records repository Raptor's freshness check reads (default --repository-root)")
     im.add_argument("--raptor", default="", help="the raptor executable (default $RAPTOR_BIN, else raptor on PATH)")

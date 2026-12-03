@@ -26,8 +26,8 @@ uv run --script "$J" implements --adr ADR-EX-0003 --index index.json \
 ```
 
 **Code pointers come only from Raptor.** judge-jev reads the
-`implementation_pointers` rows of Raptor's JSON `--index` (or of its SQLite
-database with `--db`); it never reads `.raptor/` or `docs/`. A record may have
+`implementation_pointers` rows (and the records) of one Raptor snapshot: its
+JSON `--index` or its SQLite `--db`; it never reads `.raptor/` or `docs/`. A record may have
 many rows, from several repositories. Each row carries `path_glob`,
 `language`, `query`, `capture`, `expect` (`exactly_one` or `at_least_one`) and
 `kind` (`implementation` or `test`). Give each row's repository its code
@@ -44,7 +44,7 @@ request, never a pass.
 
 **Freshness.** Before any request (dry runs too) judge-jev runs Raptor's
 read-only `raptor implements freshness` with `--records-root <records repo>`
-and `--index <index>` (and `--db <db>` when given). A stale report is `INDEX.STALE`,
+and the same `--index <index>` or `--db <db>`. A stale report is `INDEX.STALE`,
 naming the differing paths and commits: regenerate the snapshot with Raptor's
 repository import, then rerun. Its input diagnostics are forwarded as `INPUT.MISSING` or
 `INPUT.MALFORMED`. The executable is `--raptor`, else `$RAPTOR_BIN`,

@@ -599,17 +599,29 @@ class RaptorStub:
 
     def __init__(self, d, exit_code=0, payload=FRESH, stdout=None):
         self.log = Path(d) / "raptor-argv.jsonl"
-        self.path = Path(d) / "raptor-stub"
+        script = Path(d) / "raptor_stub.py"
         text = stdout if stdout is not None else json.dumps(payload)
-        self.path.write_text(
-            f"#!{sys.executable}\n"
+        script.write_text(
             "import json, sys\n"
             f"open({str(self.log)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
             f"sys.stdout.write({text!r} + '\\n')\n"
             f"sys.exit({exit_code})\n",
             encoding="utf-8",
         )
-        self.path.chmod(0o755)
+        # The stub always runs under this interpreter (sys.executable): a .cmd wrapper on Windows, a sh wrapper
+        # elsewhere, so no shebang or file association decides how it runs.
+        if os.name == "nt":
+            self.path = Path(d) / "raptor-stub.cmd"
+            self.path.write_text(
+                f'@"{sys.executable}" "{script}" %*\r\n', encoding="utf-8"
+            )
+        else:
+            self.path = Path(d) / "raptor-stub"
+            self.path.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$@"\n',
+                encoding="utf-8",
+            )
+            self.path.chmod(0o755)
 
     def calls(self):
         if not self.log.exists():
@@ -660,6 +672,24 @@ def pointer_db(d, rows):
     path = Path(d) / "raptor.sqlite"
     connection = sqlite3.connect(path)
     with connection:
+        for table in ("requirements", "decisions"):
+            records = INDEX[table]
+            keys = sorted({k for r in records for k in r})
+            connection.execute(
+                f"CREATE TABLE {table} ({', '.join(k + ' TEXT' for k in keys)})"
+            )
+            connection.executemany(
+                f"INSERT INTO {table} VALUES ({', '.join('?' for _ in keys)})",
+                [
+                    [
+                        json.dumps(r[k])
+                        if isinstance(r.get(k), (dict, list))
+                        else r.get(k)
+                        for k in keys
+                    ]
+                    for r in records
+                ],
+            )
         connection.execute(
             f"CREATE TABLE implementation_pointers ({', '.join(c + ' TEXT' for c in columns)})"
         )
@@ -690,7 +720,9 @@ class Cli(unittest.TestCase):
         require_sitr(self)
 
     def _run(self, *argv, index=None, checkout=FULL, records_root=None, extra=()):
-        args = ["implements", *argv, "--index", index or str(FIXTURES / "index.json")]
+        args = ["implements", *argv]
+        if index is not False:
+            args += ["--index", index or str(FIXTURES / "index.json")]
         if checkout is not None:
             args += ["--checkout", f"{REPO}={checkout}"]
         if records_root is not None:
@@ -754,13 +786,49 @@ class Cli(unittest.TestCase):
                 "--adr", ADR, "--req", REQS[3], extra=("--dry-run",)
             )
             code, from_db = self._run(
-                "--adr", ADR, "--req", REQS[3], extra=("--dry-run", "--db", db)
+                "--adr",
+                ADR,
+                "--req",
+                REQS[3],
+                index=False,
+                extra=("--dry-run", "--db", db),
             )
+            both, out = self._run("--adr", ADR, extra=("--dry-run", "--db", db))
             calls = stub.calls()
         self.assertEqual(code, 0, from_db)
         self.assertEqual(from_db["data"]["requests"], from_index["data"]["requests"])
-        self.assertEqual(calls[-1][-2:], ["--db", db])
-        self.assertEqual(calls[-2][-2:], ["--index", str(FIXTURES / "index.json")])
+        self.assertEqual(calls[1][-2:], ["--db", db])
+        self.assertEqual(calls[0][-2:], ["--index", str(FIXTURES / "index.json")])
+        self.assertEqual((both, out["error"]["code"]), (2, "VALIDATION.INPUT"))
+
+    def test_db_error_paths(self):
+        with raptor(), tempfile.TemporaryDirectory() as d:
+            code, out = self._run(
+                "--adr",
+                ADR,
+                index=False,
+                extra=("--dry-run", "--db", str(Path(d) / "none.sqlite")),
+            )
+            self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+            empty = Path(d) / "empty.sqlite"
+            sqlite3.connect(empty).close()
+            code, out = self._run(
+                "--adr", ADR, index=False, extra=("--dry-run", "--db", str(empty))
+            )
+            self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MALFORMED"))
+            garbage = Path(d) / "garbage.sqlite"
+            garbage.write_bytes(b"not a database at all" * 10)
+            self.assertEqual(
+                jj.db_pointer_rows(str(garbage)).error.code, "INPUT.MALFORMED"
+            )
+            self.assertEqual(
+                jj.db_pointer_rows(str(empty)).error.code, "INPUT.MALFORMED"
+            )
+            self.assertEqual(
+                jj.db_pointer_rows(str(Path(d) / "none")).error.code, "INPUT.MISSING"
+            )
+            bad = pointer_db(d, [row_for(ADR, expect="many")])
+            self.assertEqual(jj.db_pointer_rows(bad).error.code, "INPUT.MALFORMED")
 
     def test_two_checkouts_and_two_rows_for_one_record(self):
         other_repo = "urn:raptor:repo:other"
@@ -915,6 +983,155 @@ class Cli(unittest.TestCase):
         self.assertFalse(jj.implements_questions(bad, "bad").ok)
 
 
+def pointer_row(**over):
+    return jj.PointerRow.model_validate({**row_for(ADR), **over})
+
+
+class PathGlob(unittest.TestCase):
+    """Raptor's path_glob expansion and checkout listing, on fixed folders (no sitr, no model)."""
+
+    FILES = [
+        "README.md",
+        "Src/d.py",
+        "src/a.py",
+        "src/deep/b.py",
+        "src/deep/c.rs",
+        "src/e.pyi",
+    ]
+
+    def test_file_directory_and_posix_glob(self):
+        py = jj.POINTER_EXTENSIONS["python"]
+        self.assertEqual(
+            jj.expand_path_glob("README.md", self.FILES, py), ["README.md"]
+        )
+        self.assertEqual(
+            jj.expand_path_glob("src", self.FILES, py),
+            ["src/a.py", "src/deep/b.py", "src/e.pyi"],
+        )
+        self.assertEqual(
+            jj.expand_path_glob("src/", self.FILES, py),
+            ["src/a.py", "src/deep/b.py", "src/e.pyi"],
+        )
+        self.assertEqual(
+            jj.expand_path_glob(".", self.FILES, py),
+            ["Src/d.py", "src/a.py", "src/deep/b.py", "src/e.pyi"],
+        )
+        self.assertEqual(jj.expand_path_glob("src/*.py", self.FILES, py), ["src/a.py"])
+        self.assertEqual(
+            jj.expand_path_glob("src/**/*.py", self.FILES, py),
+            ["src/a.py", "src/deep/b.py"],
+        )
+        self.assertEqual(jj.expand_path_glob("s?c/*.py", self.FILES, py), ["src/a.py"])
+        self.assertEqual(
+            jj.expand_path_glob("[Ss]rc/[!a]*.py", self.FILES, py), ["Src/d.py"]
+        )
+        self.assertEqual(
+            jj.expand_path_glob("**/*.rs", self.FILES, jj.POINTER_EXTENSIONS["rust"]),
+            ["src/deep/c.rs"],
+        )
+        self.assertEqual(jj.expand_path_glob("missing/*.py", self.FILES, py), [])
+
+    def _checkout(self, d):
+        root = Path(d) / "checkout"
+        for name, text in (
+            ("src/a.py", "def a():\n    pass\n"),
+            ("src/deep/b.py", "def b():\n    pass\n"),
+            ("src/notes.txt", "x\n"),
+            ("lib.go", "package x\n"),
+        ):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text(text, encoding="utf-8")
+        return root
+
+    def test_directory_and_glob_rows_resolve(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self._checkout(d)
+            for glob, expected in (
+                ("src", ["src/a.py", "src/deep/b.py"]),
+                ("src/**/*.py", ["src/a.py", "src/deep/b.py"]),
+                ("src/*.py", ["src/a.py"]),
+            ):
+                got = jj.resolve_pointer(pointer_row(path_glob=glob), {REPO: root}, {})
+                self.assertTrue(got.ok, got)
+                self.assertEqual([s.path for s in got.value.sources], expected, glob)
+            got = jj.resolve_pointer(
+                pointer_row(path_glob="nothing/*.py"), {REPO: root}, {}
+            )
+            self.assertEqual(
+                got.value.sources, ()
+            )  # empty glob: extraction reports IMPLEMENTS.NO_MATCH
+
+    def test_other_language_is_refused_for_folder_or_glob_only(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self._checkout(d)
+            for glob in (".", "*.go"):
+                got = jj.resolve_pointer(
+                    pointer_row(path_glob=glob, language="go"), {REPO: root}, {}
+                )
+                self.assertEqual(
+                    (got.error.code, got.error.data["field"]),
+                    ("INPUT.MALFORMED", "language"),
+                    glob,
+                )
+            got = jj.resolve_pointer(
+                pointer_row(path_glob="lib.go", language="go"), {REPO: root}, {}
+            )
+            self.assertTrue(got.ok, got)
+            self.assertEqual([s.path for s in got.value.sources], ["lib.go"])
+
+    @unittest.skipIf(
+        os.name == "nt", "creating a symbolic link needs extra privileges on Windows"
+    )
+    def test_source_resolving_outside_the_checkout_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self._checkout(d)
+            outside = Path(d) / "outside.py"
+            outside.write_text("def x():\n    pass\n", encoding="utf-8")
+            (root / "src" / "link.py").symlink_to(outside)
+            got = jj.resolve_pointer(
+                pointer_row(path_glob="src/link.py"), {REPO: root}, {}
+            )
+        self.assertEqual(
+            (got.error.code, got.error.data["field"]), ("INPUT.MALFORMED", "path_glob")
+        )
+        self.assertIn("outside the checkout", got.error.message)
+
+    def test_checkout_files_on_a_plain_folder(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = self._checkout(d)
+            with mock.patch("subprocess.run", side_effect=OSError("no git")):
+                listed = jj.checkout_files(root)
+        self.assertEqual(
+            listed, ["lib.go", "src/a.py", "src/deep/b.py", "src/notes.txt"]
+        )
+
+    def test_checkout_files_on_a_git_folder_skips_ignored_files(self):
+        import shutil
+        import subprocess
+
+        if shutil.which("git") is None:
+            self.skipTest("git is not installed")
+        with tempfile.TemporaryDirectory() as d:
+            root = self._checkout(d)
+            (root / ".gitignore").write_text("build/\n", encoding="utf-8")
+            (root / "build").mkdir()
+            (root / "build" / "gen.py").write_text(
+                "def g():\n    pass\n", encoding="utf-8"
+            )
+            subprocess.run(
+                ["git", "init", "-q", str(root)], check=True, stdin=subprocess.DEVNULL
+            )
+            listed = jj.checkout_files(root)
+            got = jj.resolve_pointer(pointer_row(path_glob="."), {REPO: root}, {})
+        self.assertEqual(
+            listed,
+            [".gitignore", "lib.go", "src/a.py", "src/deep/b.py", "src/notes.txt"],
+        )
+        self.assertEqual(
+            [s.path for s in got.value.sources], ["src/a.py", "src/deep/b.py"]
+        )
+
+
 class Freshness(unittest.TestCase):
     """REQ-JEV-0230: Raptor's read-only freshness command, replayed through a controlled stub, runs before any request."""
 
@@ -991,6 +1208,16 @@ class Freshness(unittest.TestCase):
             self.assertEqual(
                 (code, out["error"]["code"]), (2, "DEPENDENCY.RAPTOR"), stdout
             )
+
+    def test_raptor_flag_takes_precedence_over_the_environment(self):
+        with tempfile.TemporaryDirectory() as d:
+            flag = RaptorStub(d, 0, FRESH)
+            with raptor(1, STALE) as env_stub:
+                code, out = self._cli("--dry-run", "--raptor", str(flag.path))
+                env_calls = env_stub.calls()
+            self.assertEqual(code, 0, out)
+            self.assertEqual(len(flag.calls()), 1)
+        self.assertEqual(env_calls, [])
 
     def test_absent_raptor_is_a_dependency_error(self):
         with mock.patch.dict(
