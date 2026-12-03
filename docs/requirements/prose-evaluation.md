@@ -355,8 +355,9 @@ questions that judges whether a record is well written: waves of questions
 - Each dry-run entry MUST report the full composed request.
 - For `quality`, the dry run MUST report the decision tree.
 - For `quality`, the dry run MUST report the composed wave-1 request.
-- A dry run MUST fail with a typed error on anything that would make the
-  live request wrong: an unresolved record or location or a render failure.
+- For an unresolved requested record id, a dry run MUST return a typed error.
+- For an unresolved location, a dry run MUST return a typed error.
+- For a render failure, a dry run MUST return a typed error.
 - A dry run MUST report its entries only in the result it prints on stdout.
 
 **MUST NOT statements:**
@@ -464,8 +465,8 @@ questions, choices or probabilities do not match the request.
   `--answers-file` applies before the first request.
 - The answers-file envelope MUST require an object of string keys.
 - The answers-file envelope MUST require each key's value to be an object.
-- The answers-file envelope MUST require an object with `__error__` to hold
-  only a string code.
+- The answers-file envelope MUST reject a non-string `__error__` value.
+- For an object containing `__error__`, the answers-file envelope MUST reject additional keys.
 
 **MUST NOT statements:**
 - `judge-jev validate` MUST NOT call Jev.
