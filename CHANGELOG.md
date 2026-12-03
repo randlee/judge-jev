@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.11.9 — 2026-12-02
+
+- `SKILL.md` and `jev-api.md`: records are read only through Raptor's output (the SQLite DB and the JSON `--index` from its import), never from `docs/`, so the planned move of records to Dolt (checked out to a same-schema SQLite DB) changes nothing for judge-jev. The index and DB are derived data, regenerated after records change and never edited or judged stale; Sitr code pointers are Raptor data keyed by record ID that judge-jev only consumes (Rand Lee, 2026-12-02).
+
 ## 0.11.8 — 2026-12-02
 
 - `fix-strategy.md`: own diagnostic questions offer plausible alternatives, including `none` or `other`; a question whose choices supply the suspected answer confirms a hypothesis but is not independent evidence (kept from the dropped `docs/quality-diagnostics-repeats` branch).

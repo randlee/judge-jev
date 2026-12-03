@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.11.8
+version: 0.11.9
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -16,6 +16,8 @@ metadata:
 # judge-jev
 
 judge-jev sends each REQ, NFR or ADR record to Jev with its kind's question tree. Jev answers every question with a choice and a confidence; judge-jev turns the answers into a verdict, `yes` or `no`. The answers are the reasons: each chosen option's criterion names the defect, and a failing one carries a `Fix:` line. Records come from Raptor's import index; judge-jev never parses Markdown.
+
+Records live today as Markdown in `docs/`; Raptor imports them into a SQLite DB, and the JSON index `--index` takes comes from that import. Later the records leave the repository: they live in Dolt and are checked out to a local SQLite DB with the same schema. judge-jev reads records only through Raptor's output, never `docs/` directly, so that move changes nothing for it. The index and DB are derived data: after records change, delete and regenerate them (today `scripts/extract.py`, then `scripts/load_sqlite.py`) before judging; never edit them or judge a stale one. Sitr code pointers are Raptor data keyed by record ID (`.raptor/` now, the DB later); judge-jev only consumes them.
 
 This file is the table of contents. Do Steps 1 and 2, then read only the reference for your mode.
 
