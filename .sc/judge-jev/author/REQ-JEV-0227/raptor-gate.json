@@ -1,7 +1,7 @@
 {
   "data": {
     "failed": 0,
-    "passed": 3,
+    "passed": 2,
     "records": [
       {
         "answers": [
@@ -9,7 +9,7 @@
             "asked": 3,
             "choice": "yes",
             "confidences": [
-              0.97,
+              0.98,
               0.98,
               0.98
             ],
@@ -25,12 +25,12 @@
             "runs": [
               {
                 "choice": "yes",
-                "confidence": 0.97,
+                "confidence": 0.98,
                 "criterion": "Yes, by a test, a command run, or reading files.",
                 "runner_up": {
                   "choice": "needs a measure",
                   "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
+                  "probability": 0.01
                 }
               },
               {
@@ -60,8 +60,8 @@
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.89,
               0.88,
+              0.89,
               0.89
             ],
             "criterion": "One obligation.",
@@ -76,7 +76,7 @@
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.89,
+                "confidence": 0.88,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
@@ -86,12 +86,12 @@
               },
               {
                 "choice": "1",
-                "confidence": 0.88,
+                "confidence": 0.89,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.09
+                  "probability": 0.08
                 }
               },
               {
@@ -112,8 +112,277 @@
             "choice": "yes",
             "confidences": [
               0.96,
-              0.96,
+              0.94,
               0.97
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.96,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.03
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.96,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.03
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.94,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.03
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.02
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.85,
+              0.89,
+              0.84
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.85,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "2",
+              "criterion": "Two independent obligations.",
+              "probability": 0.1
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.85,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.1
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.89,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.06
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.84,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.1
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.98,
+              0.98,
+              0.98
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.98,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 3
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.69,
+              0.61,
+              0.61
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.61,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "3",
+              "criterion": "Three independent obligations.",
+              "probability": 0.17
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.69,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.13
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.61,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.17
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.61,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.17
+                }
+              }
+            ],
+            "statement": 3
+          }
+        ],
+        "comparable": true,
+        "id": "REQ-JEV-0227",
+        "kind": "req",
+        "low": [],
+        "lowest": {
+          "asked": 3,
+          "choice": "1",
+          "confidences": [
+            0.69,
+            0.61,
+            0.61
+          ],
+          "criterion": "One obligation.",
+          "gating": true,
+          "median": 0.61,
+          "question": "obligations",
+          "runner_up": {
+            "choice": "3",
+            "criterion": "Three independent obligations.",
+            "probability": 0.17
+          },
+          "runs": [
+            {
+              "choice": "1",
+              "confidence": 0.69,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "3",
+                "criterion": "Three independent obligations.",
+                "probability": 0.13
+              }
+            },
+            {
+              "choice": "1",
+              "confidence": 0.61,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "3",
+                "criterion": "Three independent obligations.",
+                "probability": 0.17
+              }
+            },
+            {
+              "choice": "1",
+              "confidence": 0.61,
+              "criterion": "One obligation.",
+              "runner_up": {
+                "choice": "3",
+                "criterion": "Three independent obligations.",
+                "probability": 0.17
+              }
+            }
+          ],
+          "statement": 3
+        },
+        "pass": true,
+        "verdicts": [
+          "yes",
+          "yes",
+          "yes"
+        ]
+      },
+      {
+        "answers": [
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.96,
+              0.96,
+              0.96
             ],
             "criterion": "Yes, by a test, a command run, or reading files.",
             "gating": true,
@@ -147,24 +416,24 @@
               },
               {
                 "choice": "yes",
-                "confidence": 0.97,
+                "confidence": 0.96,
                 "criterion": "Yes, by a test, a command run, or reading files.",
                 "runner_up": {
                   "choice": "needs a measure",
                   "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
+                  "probability": 0.03
                 }
               }
             ],
-            "statement": 2
+            "statement": 1
           },
           {
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.89,
-              0.89,
-              0.84
+              0.87,
+              0.91,
+              0.89
             ],
             "criterion": "One obligation.",
             "gating": true,
@@ -178,276 +447,7 @@
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.89,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.07
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.89,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.07
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.84,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.1
-                }
-              }
-            ],
-            "statement": 2
-          },
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
-              0.98,
-              0.98,
-              0.98
-            ],
-            "criterion": "Yes, by a test, a command run, or reading files.",
-            "gating": true,
-            "median": 0.98,
-            "question": "checkable",
-            "runner_up": {
-              "choice": "needs a measure",
-              "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.01
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.98,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.01
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.98,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.01
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.98,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.01
-                }
-              }
-            ],
-            "statement": 3
-          },
-          {
-            "asked": 3,
-            "choice": "1",
-            "confidences": [
-              0.73,
-              0.63,
-              0.67
-            ],
-            "criterion": "One obligation.",
-            "gating": true,
-            "median": 0.67,
-            "question": "obligations",
-            "runner_up": {
-              "choice": "3",
-              "criterion": "Three independent obligations.",
-              "probability": 0.15
-            },
-            "runs": [
-              {
-                "choice": "1",
-                "confidence": 0.73,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "3",
-                  "criterion": "Three independent obligations.",
-                  "probability": 0.11
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.63,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "3",
-                  "criterion": "Three independent obligations.",
-                  "probability": 0.17
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.67,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "3",
-                  "criterion": "Three independent obligations.",
-                  "probability": 0.15
-                }
-              }
-            ],
-            "statement": 3
-          }
-        ],
-        "comparable": true,
-        "id": "REQ-JEV-0227",
-        "kind": "req",
-        "low": [],
-        "lowest": {
-          "asked": 3,
-          "choice": "1",
-          "confidences": [
-            0.73,
-            0.63,
-            0.67
-          ],
-          "criterion": "One obligation.",
-          "gating": true,
-          "median": 0.67,
-          "question": "obligations",
-          "runner_up": {
-            "choice": "3",
-            "criterion": "Three independent obligations.",
-            "probability": 0.15
-          },
-          "runs": [
-            {
-              "choice": "1",
-              "confidence": 0.73,
-              "criterion": "One obligation.",
-              "runner_up": {
-                "choice": "3",
-                "criterion": "Three independent obligations.",
-                "probability": 0.11
-              }
-            },
-            {
-              "choice": "1",
-              "confidence": 0.63,
-              "criterion": "One obligation.",
-              "runner_up": {
-                "choice": "3",
-                "criterion": "Three independent obligations.",
-                "probability": 0.17
-              }
-            },
-            {
-              "choice": "1",
-              "confidence": 0.67,
-              "criterion": "One obligation.",
-              "runner_up": {
-                "choice": "3",
-                "criterion": "Three independent obligations.",
-                "probability": 0.15
-              }
-            }
-          ],
-          "statement": 3
-        },
-        "pass": true,
-        "verdicts": [
-          "yes",
-          "yes",
-          "yes"
-        ]
-      },
-      {
-        "answers": [
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
-              0.97,
-              0.96,
-              0.97
-            ],
-            "criterion": "Yes, by a test, a command run, or reading files.",
-            "gating": true,
-            "median": 0.97,
-            "question": "checkable",
-            "runner_up": {
-              "choice": "needs a measure",
-              "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.02
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.97,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.96,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.03
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.97,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.02
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "1",
-            "confidences": [
-              0.88,
-              0.89,
-              0.88
-            ],
-            "criterion": "One obligation.",
-            "gating": true,
-            "median": 0.88,
-            "question": "obligations",
-            "runner_up": {
-              "choice": "2",
-              "criterion": "Two independent obligations.",
-              "probability": 0.07
-            },
-            "runs": [
-              {
-                "choice": "1",
-                "confidence": 0.88,
+                "confidence": 0.87,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
@@ -457,17 +457,17 @@
               },
               {
                 "choice": "1",
-                "confidence": 0.89,
+                "confidence": 0.91,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.07
+                  "probability": 0.06
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.88,
+                "confidence": 0.89,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
@@ -533,48 +533,48 @@
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.75,
-              0.85,
-              0.84
+              0.83,
+              0.81,
+              0.77
             ],
             "criterion": "One obligation.",
             "gating": true,
-            "median": 0.84,
+            "median": 0.81,
             "question": "obligations",
             "runner_up": {
               "choice": "2",
               "criterion": "Two independent obligations.",
-              "probability": 0.1
+              "probability": 0.12
             },
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.75,
+                "confidence": 0.83,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.15
+                  "probability": 0.11
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.85,
+                "confidence": 0.81,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.09
+                  "probability": 0.12
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.84,
+                "confidence": 0.77,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.1
+                  "probability": 0.13
                 }
               }
             ],
@@ -635,38 +635,28 @@
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.93,
-              0.93,
-              0.95
+              0.89,
+              0.95,
+              0.92
             ],
             "criterion": "One obligation.",
             "gating": true,
-            "median": 0.93,
+            "median": 0.92,
             "question": "obligations",
             "runner_up": {
               "choice": "2",
               "criterion": "Two independent obligations.",
-              "probability": 0.04
+              "probability": 0.05
             },
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.93,
+                "confidence": 0.89,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.04
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.93,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.04
+                  "probability": 0.07
                 }
               },
               {
@@ -678,6 +668,16 @@
                   "criterion": "Two independent obligations.",
                   "probability": 0.03
                 }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.92,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "2",
+                  "criterion": "Two independent obligations.",
+                  "probability": 0.05
+                }
               }
             ],
             "statement": 3
@@ -688,7 +688,7 @@
             "confidences": [
               0.98,
               0.98,
-              1.0
+              0.98
             ],
             "criterion": "Yes, by a test, a command run, or reading files.",
             "gating": true,
@@ -722,9 +722,13 @@
               },
               {
                 "choice": "yes",
-                "confidence": 1.0,
+                "confidence": 0.98,
                 "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": null
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
               }
             ],
             "statement": 4
@@ -733,38 +737,38 @@
             "asked": 3,
             "choice": "1",
             "confidences": [
-              0.83,
-              0.8,
+              0.81,
+              0.77,
               0.84
             ],
             "criterion": "One obligation.",
             "gating": true,
-            "median": 0.83,
+            "median": 0.81,
             "question": "obligations",
             "runner_up": {
               "choice": "2",
               "criterion": "Two independent obligations.",
-              "probability": 0.09
+              "probability": 0.1
             },
             "runs": [
               {
                 "choice": "1",
-                "confidence": 0.83,
+                "confidence": 0.81,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.09
+                  "probability": 0.1
                 }
               },
               {
                 "choice": "1",
-                "confidence": 0.8,
+                "confidence": 0.77,
                 "criterion": "One obligation.",
                 "runner_up": {
                   "choice": "2",
                   "criterion": "Two independent obligations.",
-                  "probability": 0.09
+                  "probability": 0.11
                 }
               },
               {
@@ -790,17 +794,17 @@
           "choice": "1",
           "confidences": [
             0.83,
-            0.8,
-            0.84
+            0.81,
+            0.77
           ],
           "criterion": "One obligation.",
           "gating": true,
-          "median": 0.83,
+          "median": 0.81,
           "question": "obligations",
           "runner_up": {
             "choice": "2",
             "criterion": "Two independent obligations.",
-            "probability": 0.09
+            "probability": 0.12
           },
           "runs": [
             {
@@ -810,296 +814,31 @@
               "runner_up": {
                 "choice": "2",
                 "criterion": "Two independent obligations.",
-                "probability": 0.09
+                "probability": 0.11
               }
             },
             {
               "choice": "1",
-              "confidence": 0.8,
+              "confidence": 0.81,
               "criterion": "One obligation.",
               "runner_up": {
                 "choice": "2",
                 "criterion": "Two independent obligations.",
-                "probability": 0.09
+                "probability": 0.12
               }
             },
             {
               "choice": "1",
-              "confidence": 0.84,
+              "confidence": 0.77,
               "criterion": "One obligation.",
               "runner_up": {
                 "choice": "2",
                 "criterion": "Two independent obligations.",
-                "probability": 0.08
+                "probability": 0.13
               }
             }
           ],
-          "statement": 4
-        },
-        "pass": true,
-        "verdicts": [
-          "yes",
-          "yes",
-          "yes"
-        ]
-      },
-      {
-        "answers": [
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
-              0.94,
-              0.94,
-              0.94
-            ],
-            "criterion": "Yes, by a test, a command run, or reading files.",
-            "gating": true,
-            "median": 0.94,
-            "question": "checkable",
-            "runner_up": {
-              "choice": "needs a measure",
-              "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.04
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "1",
-            "confidences": [
-              1.0,
-              0.99,
-              0.99
-            ],
-            "criterion": "One obligation.",
-            "gating": true,
-            "median": 0.99,
-            "question": "obligations",
-            "runner_up": {
-              "choice": "2",
-              "criterion": "Two independent obligations.",
-              "probability": 0.01
-            },
-            "runs": [
-              {
-                "choice": "1",
-                "confidence": 1.0,
-                "criterion": "One obligation.",
-                "runner_up": null
-              },
-              {
-                "choice": "1",
-                "confidence": 0.99,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.01
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.99,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.01
-                }
-              }
-            ],
-            "statement": 1
-          },
-          {
-            "asked": 3,
-            "choice": "yes",
-            "confidences": [
-              0.94,
-              0.94,
-              0.94
-            ],
-            "criterion": "Yes, by a test, a command run, or reading files.",
-            "gating": true,
-            "median": 0.94,
-            "question": "checkable",
-            "runner_up": {
-              "choice": "needs a measure",
-              "criterion": "A check exists only once a measure is stated.",
-              "probability": 0.04
-            },
-            "runs": [
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              },
-              {
-                "choice": "yes",
-                "confidence": 0.94,
-                "criterion": "Yes, by a test, a command run, or reading files.",
-                "runner_up": {
-                  "choice": "needs a measure",
-                  "criterion": "A check exists only once a measure is stated.",
-                  "probability": 0.04
-                }
-              }
-            ],
-            "statement": 2
-          },
-          {
-            "asked": 3,
-            "choice": "1",
-            "confidences": [
-              0.99,
-              0.99,
-              0.99
-            ],
-            "criterion": "One obligation.",
-            "gating": true,
-            "median": 0.99,
-            "question": "obligations",
-            "runner_up": {
-              "choice": "2",
-              "criterion": "Two independent obligations.",
-              "probability": 0.01
-            },
-            "runs": [
-              {
-                "choice": "1",
-                "confidence": 0.99,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.01
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.99,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.01
-                }
-              },
-              {
-                "choice": "1",
-                "confidence": 0.99,
-                "criterion": "One obligation.",
-                "runner_up": {
-                  "choice": "2",
-                  "criterion": "Two independent obligations.",
-                  "probability": 0.01
-                }
-              }
-            ],
-            "statement": 2
-          }
-        ],
-        "comparable": true,
-        "id": "REQ-JEV-0231",
-        "kind": "req",
-        "low": [],
-        "lowest": {
-          "asked": 3,
-          "choice": "yes",
-          "confidences": [
-            0.94,
-            0.94,
-            0.94
-          ],
-          "criterion": "Yes, by a test, a command run, or reading files.",
-          "gating": true,
-          "median": 0.94,
-          "question": "checkable",
-          "runner_up": {
-            "choice": "needs a measure",
-            "criterion": "A check exists only once a measure is stated.",
-            "probability": 0.04
-          },
-          "runs": [
-            {
-              "choice": "yes",
-              "confidence": 0.94,
-              "criterion": "Yes, by a test, a command run, or reading files.",
-              "runner_up": {
-                "choice": "needs a measure",
-                "criterion": "A check exists only once a measure is stated.",
-                "probability": 0.04
-              }
-            },
-            {
-              "choice": "yes",
-              "confidence": 0.94,
-              "criterion": "Yes, by a test, a command run, or reading files.",
-              "runner_up": {
-                "choice": "needs a measure",
-                "criterion": "A check exists only once a measure is stated.",
-                "probability": 0.04
-              }
-            },
-            {
-              "choice": "yes",
-              "confidence": 0.94,
-              "criterion": "Yes, by a test, a command run, or reading files.",
-              "runner_up": {
-                "choice": "needs a measure",
-                "criterion": "A check exists only once a measure is stated.",
-                "probability": 0.04
-              }
-            }
-          ],
-          "statement": 1
+          "statement": 2
         },
         "pass": true,
         "verdicts": [

@@ -47,4 +47,4 @@ Raptor owns record and pointer formats. Consumers read imported pointers through
 
 - [atm-bd first case, PR #39](https://github.com/randlee/atm-bd/pull/39) ADR-ABD-0003 and REQ-ABD-0009 through REQ-ABD-0017.
 
-- [Raptor implementation-pointer contracts](https://github.com/randlee/raptor/pull/106) REQ-RAP-0013 through REQ-RAP-0017, all Proposed; Q14 remains OPEN.
+- [Raptor implementation-pointer contracts](https://github.com/randlee/raptor/pull/106) REQ-RAP-0013 through REQ-RAP-0017, all Proposed; Q14 is CLOSED: REPORT stale, no automatic regeneration.
