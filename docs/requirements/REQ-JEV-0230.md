@@ -1,6 +1,6 @@
 # Requirement: Report and gate implementation judgments after preflight
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-02  
 **Last Updated:** 2026-12-02  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0230: Report and gate implementation judgments after preflight
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Requirement Statement
 
