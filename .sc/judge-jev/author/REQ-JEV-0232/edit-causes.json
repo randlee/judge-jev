@@ -1,0 +1,5 @@
+{
+  "statement_1": "Jev chose no single part (0.69), with typed input error as runner-up (.11), and identified observable result (.51) and ordering (.26). State the typed-error return directly instead of reject plus error; keep the invalid-input condition and before-rendering order. Terms were already attached and diagnosed sure yes (.82).",
+  "old": "Before rendering, the quality report renderer MUST reject an invalid fix-run folder with a typed input error.",
+  "new": "For an invalid fix-run folder, the quality report renderer MUST return a typed input error before rendering."
+}

@@ -1,6 +1,6 @@
 # Requirement: Render quality panels from trees and record changes
 
-**Status:** Approved  
+**Status:** Proposed  
 **Version:** 0.1.0  
 **Created:** 2026-12-01  
 **Last Updated:** 2026-12-02  
@@ -10,7 +10,7 @@
 
 ## REQ-JEV-0225: Render quality panels from trees and record changes
 
-**Status:** Approved  
+**Status:** Proposed  
 
 ### Requirement Statement
 
@@ -24,11 +24,15 @@
 
 ### Rationale
 
+Proposed amendment: the per-record change panel is one shared design used by the quality panels and the fix-run quality report (REQ-JEV-0232). Reusing presentation templates keeps the same edit/fault view without a separate structural decision.
+
 Readers need to see the checks actually used and the fault behind each record edit. Repository templates in templates/quality-panels/ are dev tooling, not installed; no runtime consumer needs them, so an additional architecture decision is unnecessary. The hexide #6 hexide-reviewing report follows the same sc-compose pattern: separate XHTML panels wrapped by a report page, checked offline with fixed JSON input. Reuse that composition and well-formedness check. Its review findings, report archive, copy buttons and reply workflow do not describe quality trees or record changes and are outside this requirement.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
+
+- [ ] The per-record panel is one shared design used by both scripts/render_quality_panels.py and the fix-run quality report. A fixed record/change fixture rendered through both entry points has the same record-change content and presentation; report-specific charts and navigation may wrap or extend the shared panel. A change to the shared design is verified against both entry points.
 
 - [ ] Run scripts/render_quality_panels.py <out-dir> writes tree-req.panel.xhtml, tree-nfr.panel.xhtml, tree-adr.panel.xhtml and index.html. Each supplied --changes file adds fix-<record.id>.panel.xhtml. With no --changes option, the three sc-agent fixtures templates/quality-panels/examples/REQ-SAG-0702.json, templates/quality-panels/examples/NFR-SAG-0004.json and templates/quality-panels/examples/ADR-SAG-0018.json are used; --changes with no files produces only tree panels and the page. Check rendering uses sc-compose and records zero model requests.
 - [ ] Each tree panel shows every check in its shipped assets/questions/quality-<kind>.json: its question instructions after the input-context preamble, answer choices and meanings, order and routing, plus diagnostic questions distinguished from deciding checks. Every reachable path shows its conditions and verdict, distinguishing a question not asked from an answer not used. The panel identifies the tree source and SHA-256 digest. An independent traversal of every answer combination matches exactly one displayed path and verdict; a changed rule or hand-edited verdict is detected.
