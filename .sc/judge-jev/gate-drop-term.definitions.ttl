@@ -11,14 +11,14 @@ a:gate-drop-term-gate-trees-req a jj:Attachment ; jj:record <urn:raptor:repo:jud
 
 d:gate-drop-term-gate a jj:Definition ;
     jj:term "gate" ;
-    jj:text "To gate a statement on a question is to let that question's answer decide the statement's verdict: a path rule reads its choice, or its confidence counts against the 0.6 threshold. A diagnostic question is asked but gates nothing." ;
+    jj:text "To gate a statement on a question is to use its answer as a pass/fail criterion or count its confidence against the 0.6 threshold. Selecting a question group from a routing-only answer is not gating. Diagnostic and routing-only answers are reported but excluded from gating confidence summaries." ;
     jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_gate.py.j2" ;
     jj:attachedTo a:gate-drop-term-gate-req .
 a:gate-drop-term-gate-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
 
 d:gate-drop-term-obligations a jj:Definition ;
     jj:term "obligations" ;
-    jj:text "The gate question asking how many independent obligations a statement imposes: 1, 2, 3 or 4+." ;
+    jj:text "The routing-only question asking how many independent obligations a statement imposes: 1, 2, 3 or 4+. Its top-probability choice selects the single group for 1 or the joined_by group otherwise; its confidence does not gate." ;
     jj:source "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions/quality-req.json" ;
     jj:attachedTo a:gate-drop-term-obligations-req .
 a:gate-drop-term-obligations-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
@@ -43,3 +43,6 @@ d:gate-drop-term-term a jj:Definition ;
     jj:source "https://github.com/randlee/judge-jev/issues/170" ;
     jj:attachedTo a:gate-drop-term-term-req .
 a:gate-drop-term-term-req a jj:Attachment ; jj:record <urn:raptor:repo:judge-jev#REQ-JEV-0226> .
+
+d:routing-only a jj:Definition ; jj:term "question used only for routing" ; jj:text "A question whose top-probability answer selects which question group to ask, without itself imposing a pass/fail criterion or confidence threshold. In the shipped REQ/NFR trees obligations is routing-only." ; jj:source "docs/requirements/REQ-JEV-0226.md" ; jj:attachedTo a:gate-drop-term-gate-req .
+d:non-routing a jj:Definition ; jj:term "non-routing questions" ; jj:text "The statement pass/fail questions checkable, and joined_by only when asked; their answers and confidence gate the statement under REQ-JEV-0226." ; jj:source "docs/requirements/REQ-JEV-0226.md" ; jj:attachedTo a:gate-drop-term-gate-req .
