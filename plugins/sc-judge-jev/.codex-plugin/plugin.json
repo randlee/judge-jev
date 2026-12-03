@@ -1,6 +1,6 @@
 {
   "name": "sc-judge-jev",
-  "version": "0.12.4",
+  "version": "0.12.5",
   "description": "Install judge-jev into a repository or a parent folder.",
   "author": {
     "name": "randlee",

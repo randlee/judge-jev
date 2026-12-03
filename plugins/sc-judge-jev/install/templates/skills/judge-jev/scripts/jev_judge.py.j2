@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.12.4
+version: 0.12.5
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -2688,17 +2688,37 @@ def db_pointer_rows(db_path: str) -> Result[list[PointerRow], ClientError]:
 
 
 RECORD_TABLES = ("requirements", "decisions")
+# The record columns Raptor's schema types as object or array, which sqlite_records.upsert stores as JSON text
+# (raptor-schema json_schema(), integration/judge-jev). Every other column is kept exactly as stored.
+JSON_COLUMNS = {
+    "requirements": frozenset({"dependencies", "implementation_notes", "product_applicability", "related_documents",
+                               "requirement_statement", "success_criteria", "test_strategy"}),
+    "decisions": frozenset({"alternatives", "consequences", "context", "decision", "impact_analysis",
+                            "implementation", "rationale", "related_documents"}),
+}
 
 
-def _db_value(value: Any) -> Any:
-    """Raptor stores a record's object and array fields as JSON text (sqlite_records.upsert); decode those back."""
-    if isinstance(value, str) and value[:1] in ("{", "["):
-        try:
-            decoded = json.loads(value)
-        except ValueError:
-            return value
-        return decoded if isinstance(decoded, (dict, list)) else value
-    return value
+def _db_value(table: str, column: str, value: Any, db_path: str, record_id: Any = None) -> Result[Any, ClientError]:
+    """A stored record value: JSON-decoded for Raptor's object/array columns only, any other value unchanged. A known
+    column that does not hold a JSON object or array is INPUT.MALFORMED (strict: never passed on as text)."""
+    if column not in JSON_COLUMNS.get(table, frozenset()) or not isinstance(value, str):
+        return Ok(value)
+    try:
+        decoded = json.loads(value)
+        found = type(decoded).__name__
+    except ValueError:
+        decoded, found = None, "non-JSON text"
+    if isinstance(decoded, (dict, list)):
+        return Ok(decoded)
+    return fail("INPUT.MALFORMED",
+                f"{db_path}: {table}.{column} of {record_id or 'a record'} holds {found}, not the JSON object or array "
+                "this judge-jev expects there",
+                action=(f"Check that this judge-jev and the Raptor that wrote {db_path} agree on {table}.{column}: if "
+                        "Raptor's schema no longer stores it as a JSON object or array, upgrade judge-jev (regenerating "
+                        "will not help); otherwise the database is damaged, so rerun Raptor's repository import, "
+                        "or pass the JSON --index instead."),
+                data={"snapshot": db_path, "table": table, "column": column, "record": record_id, "found": found,
+                      "expected": "JSON object or array"})
 
 
 def _db_tables(db_path: str) -> Result[dict, ClientError]:
@@ -2714,7 +2734,12 @@ def _db_tables(db_path: str) -> Result[dict, ClientError]:
             connection.row_factory = sqlite3.Row
             for table in RECORD_TABLES:
                 for row in connection.execute(f"SELECT * FROM {table} ORDER BY rowid"):
-                    record = {key: _db_value(row[key]) for key in row.keys()}
+                    record = {}
+                    for key in row.keys():
+                        value = _db_value(table, key, row[key], db_path, row["id"] if "id" in row.keys() else None)
+                        if isinstance(value, Err):
+                            return value
+                        record[key] = value.value
                     if isinstance(record.get("id"), str) and record["id"]:
                         out[record["id"]] = (table, record, False)
         finally:
