@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_implements
-version: 0.12.2
+version: 0.12.3
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -10,13 +10,15 @@ required_variables:
 implement each edge of its Mermaid flowchart?
 
 The seam is ``check(selected, pointers, questions, provider, ...)``. It receives already-resolved inputs: the selected
-records (Raptor index records with their kind) and, per record id, a ``CodePointer`` holding the language, the sitr
-query and the source texts with their repository-relative paths. Loading pointers from files (REQ-JEV-0227) is a
-separate step that produces ``CodePointer`` values; nothing here reads the file system.
+records (Raptor index records with their kind) and, per record id, zero or more ``CodePointer`` values. Each one is a
+Raptor ``implementation_pointers`` row (REQ-JEV-0227) with the source texts its ``path_glob`` selected in the
+``--checkout`` of its repository. Reading Raptor's snapshot and the checkouts is jev_judge's step; nothing here reads
+the file system.
 
-Order of work: preflight (inputs, statement selection, diagram parsing, sitr extraction, IMPLEMENTS.NO_MATCH) for every
-record, then the composed requests for every run, then the answers. No ``provider`` call happens unless every record
-passed preflight. Each item (statement or edge) gets its own request per run with one yes/no choice question, and the
+Order of work: preflight (inputs, statement selection, diagram parsing, sitr extraction of each pointer's named capture,
+its ``expect`` check and IMPLEMENTS.NO_MATCH) for every record, then the composed requests for every run, then the
+answers. A record with no pointer row is reported as not judged and makes no request. No ``provider`` call happens unless
+every record passed preflight. Each item (statement or edge) gets its own request per run with one yes/no choice question, and the
 three-run gate is ``jev_gate.gate`` (the rule ``quality`` uses), applied per item.
 
 Expected failures travel as ``Err(ClientError)``. Standard library only; sitr is reached through
@@ -62,15 +64,25 @@ class Source:
     text: str
 
 
+EXPECTS = ("exactly_one", "at_least_one")
+KINDS = ("implementation", "test")
+
+
 @dataclass(frozen=True)
 class CodePointer:
-    """A record's resolved code pointer. ``origin`` names where it came from, for error messages."""
+    """One resolved Raptor pointer row: ``id`` is the row's pointer id, ``capture`` the query capture that is judged
+    (helper captures are ignored), ``sources`` the files ``path_glob`` selected in the ``repo_id`` checkout."""
 
+    id: str
     record_id: str
+    repo_id: str
+    path_glob: str
     language: str
     query: str
+    capture: str
+    expect: str
+    kind: str
     sources: tuple[Source, ...]
-    origin: str = ""
 
 
 @dataclass(frozen=True)
@@ -318,11 +330,13 @@ def _bad_sitr_output(pointer: CodePointer, path: str, why: str) -> Err[ClientErr
     """sitr answered, but not with the capture shape it documents: a typed refusal, never an exception."""
     return fail("DEPENDENCY.SC_DECIDR", f"{pointer.record_id}: sitr returned a malformed capture for {path}: {why}",
                 "Reinstall or upgrade sc-decidr (sitr) to a release whose query() returns integer spans, then rerun.",
-                record=pointer.record_id, pointer=pointer.origin, path=path)
+                record=pointer.record_id, pointer=pointer.id, path=path)
 
 
 def extract_code(pointer: CodePointer, extractor: Extractor) -> Result[list[dict], ClientError]:
-    """Nonempty captures of every source (in path order, then source position), each with its path and span."""
+    """The pointer's nonempty named captures (``pointer.capture``; helper captures are ignored), distinct by span, in path
+    order then source position, each with its provenance (repository, pointer id, kind, file and span). Zero is
+    IMPLEMENTS.NO_MATCH; more than one for ``exactly_one`` is INPUT.MALFORMED (REQ-JEV-0227, REQ-JEV-0230)."""
     captures: list[dict] = []
     for source in sorted(pointer.sources, key=lambda s: s.path):
         got = extractor(pointer.language, source.text, pointer.query)
@@ -333,16 +347,17 @@ def extract_code(pointer: CodePointer, extractor: Extractor) -> Result[list[dict
             if code.startswith("DEPENDENCY."):
                 return Err(decidr_client.from_tool_error(error))
             return fail("INPUT.MALFORMED",
-                        f"{pointer.record_id}: sitr could not run the pointer's {pointer.language} query on {source.path}: "
-                        f"{fields.get('message') or code or 'unknown error'}",
-                        "Fix the pointer's language or query so sitr accepts it, then rerun.",
-                        record=pointer.record_id, pointer=pointer.origin, path=source.path)
+                        f"{pointer.record_id}: sitr could not run pointer {pointer.id}'s {pointer.language} query on "
+                        f"{source.path}: {fields.get('message') or code or 'unknown error'}",
+                        "Fix the pointer's language or query in Raptor's pointer file so sitr accepts it, re-run the "
+                        "Raptor import, then rerun.",
+                        record=pointer.record_id, pointer=pointer.id, field="query", path=source.path)
         value = got.get("value")
         if value is None:
             value = []
         if not isinstance(value, list):
             return _bad_sitr_output(pointer, source.path, f"value is {type(value).__name__}, not a list")
-        found = []
+        found: dict[tuple[int, int], Mapping[str, Any]] = {}
         for index, capture in enumerate(value):
             if not isinstance(capture, Mapping):
                 return _bad_sitr_output(pointer, source.path, f"capture {index} is not an object")
@@ -352,21 +367,67 @@ def extract_code(pointer: CodePointer, extractor: Extractor) -> Result[list[dict
                                             f"capture {index} {key} is {capture.get(key)!r}, not a nonnegative integer")
             if not isinstance(capture.get("text"), str):
                 return _bad_sitr_output(pointer, source.path, f"capture {index} text is not a string")
-            if capture["text"].strip():
-                found.append(capture)
-        for capture in sorted(found, key=lambda c: (c["start_byte"], c["end_byte"])):
-            captures.append({"path": source.path, "name": capture.get("name"),
-                             "start_line": capture.get("start_line"), "end_line": capture.get("end_line"),
-                             "start_byte": capture.get("start_byte"), "end_byte": capture.get("end_byte"),
-                             "text": capture.get("text")})
+            if capture.get("name") == pointer.capture and capture["text"].strip():
+                found.setdefault((capture["start_byte"], capture["end_byte"]), capture)
+        for span in sorted(found):
+            capture = found[span]
+            captures.append({"repo_id": pointer.repo_id, "pointer": pointer.id, "kind": pointer.kind,
+                             "path": source.path, "name": capture["name"],
+                             "start_line": capture["start_line"], "end_line": capture["end_line"],
+                             "start_byte": capture["start_byte"], "end_byte": capture["end_byte"],
+                             "text": capture["text"]})
+    paths = sorted(s.path for s in pointer.sources)
     if not captures:
-        paths = sorted(s.path for s in pointer.sources)
         return fail("IMPLEMENTS.NO_MATCH",
-                    f"{pointer.record_id}: the code pointer's query matched nothing in {', '.join(paths) or 'no source files'}",
-                    "Point the query or the source paths at the code that implements the record (the code may have moved "
-                    "or been renamed), then rerun.",
-                    record=pointer.record_id, pointer=pointer.origin, query=pointer.query, paths=paths)
+                    f"{pointer.record_id}: pointer {pointer.id} (path_glob {pointer.path_glob!r} in {pointer.repo_id}) has "
+                    f"no @{pointer.capture} capture in {', '.join(paths) or 'no source files'}",
+                    "Point the query or path_glob at the code that implements the record (the code may have moved or "
+                    "been renamed) in Raptor's pointer file, re-run the Raptor import, then rerun.",
+                    record=pointer.record_id, pointer=pointer.id, repo_id=pointer.repo_id, field="query",
+                    query=pointer.query, capture=pointer.capture, paths=paths)
+    if pointer.expect == "exactly_one" and len(captures) > 1:
+        return fail("INPUT.MALFORMED",
+                    f"{pointer.record_id}: pointer {pointer.id} expects exactly_one @{pointer.capture} capture but found "
+                    f"{len(captures)} in {', '.join(paths)}",
+                    "Narrow the query or path_glob to one capture, or set expect = \"at_least_one\", in Raptor's pointer "
+                    "file; re-run the Raptor import, then rerun.",
+                    record=pointer.record_id, pointer=pointer.id, repo_id=pointer.repo_id, field="expect",
+                    found=len(captures), paths=paths)
     return Ok(captures)
+
+
+def record_code(record_id: str, pointers: Sequence[CodePointer], extractor: Extractor) -> Result[list[dict], ClientError]:
+    """Every pointer of one record is checked on its own; the judged code is all of their captures, ordered by repository,
+    path and span (pointer id breaks ties)."""
+    code: list[dict] = []
+    for pointer in sorted(pointers, key=lambda p: (p.repo_id, p.path_glob, p.id)):
+        problem = _pointer_problem(record_id, pointer)
+        if problem is not None:
+            return problem
+        got = extract_code(pointer, extractor)
+        if isinstance(got, Err):
+            return got
+        code.extend(got.value)
+    code.sort(key=lambda c: (c["repo_id"], c["path"], c["start_byte"], c["end_byte"], c["pointer"]))
+    return Ok(code)
+
+
+def _pointer_problem(record_id: str, pointer: CodePointer) -> Optional[Err[ClientError]]:
+    for name in ("id", "repo_id", "path_glob", "language", "query", "capture"):
+        value = getattr(pointer, name)
+        if not isinstance(value, str) or not value.strip():
+            return fail("INPUT.MALFORMED", f"{record_id}: pointer {pointer.id!r} has a blank {name}",
+                        "Fix the pointer file and re-run the Raptor import, then rerun.",
+                        record=record_id, pointer=pointer.id, field=name)
+    if pointer.record_id != record_id:
+        return fail("INPUT.MALFORMED", f"{record_id}: pointer {pointer.id} targets {pointer.record_id}",
+                    "Report this with the command line.", record=record_id, pointer=pointer.id, field="record_id")
+    for name, allowed in (("expect", EXPECTS), ("kind", KINDS)):
+        if getattr(pointer, name) not in allowed:
+            return fail("INPUT.MALFORMED", f"{record_id}: pointer {pointer.id} {name} {getattr(pointer, name)!r} is not "
+                        f"one of {', '.join(allowed)}", "Fix the pointer file and re-run the Raptor import, then rerun.",
+                        record=record_id, pointer=pointer.id, field=name)
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -384,13 +445,17 @@ class Item:
 
     @property
     def code(self) -> list:
-        return [{key: c[key] for key in ("path", "start_line", "end_line", "start_byte", "end_byte")} for c in self.state["code"]]
+        return [{key: c[key] for key in PROVENANCE} for c in self.state["code"]]
+
+
+PROVENANCE = ("repo_id", "pointer", "kind", "path", "start_line", "end_line", "start_byte", "end_byte")
 
 
 @dataclass(frozen=True)
 class Prepared:
     items: tuple[Item, ...]
-    records: tuple[dict, ...]  # per record: id, kind, pointer, statements, edges
+    records: tuple[dict, ...]  # per judged record: id, kind, pointers, statements, edges
+    not_judged: tuple[dict, ...] = ()  # per selected record without a pointer row: id, kind, reason
 
 
 def _items(selected: Selected, statements: list[Statement], charts: list[Flowchart], code: list[dict]) -> list[Item]:
@@ -415,13 +480,15 @@ def _items(selected: Selected, statements: list[Statement], charts: list[Flowcha
     return items
 
 
-def preflight(selected: Sequence[Selected], pointers: Mapping[str, CodePointer], *, pointer_hint: str,
+def preflight(selected: Sequence[Selected], pointers: Mapping[str, Sequence[CodePointer]], *,
               extractor: Extractor = default_extractor) -> Result[Prepared, ClientError]:
-    """Everything that can refuse, for every record, before any request (REQ-JEV-0230)."""
+    """Everything that can refuse, for every record, before any request (REQ-JEV-0230). A record with no pointer row is
+    not judged (REQ-JEV-0227): it is reported, makes no item and never counts as passing."""
     if not selected:
         return fail("VALIDATION.INPUT", "no record selected", "Pass one or more --req, --adr or --nfr ids.")
     items: list[Item] = []
     summaries = []
+    not_judged = []
     seen: set[str] = set()
     for chosen in selected:
         rid = chosen.id
@@ -430,21 +497,17 @@ def preflight(selected: Sequence[Selected], pointers: Mapping[str, CodePointer],
         if rid in seen:
             return fail("VALIDATION.INPUT", f"{rid} is selected twice", "Select each record once.")
         seen.add(rid)
-        pointer = pointers.get(rid)
-        if pointer is None:
-            return fail("INPUT.MISSING", f"{rid} has no code pointer (expected in {pointer_hint})",
-                        f"Add a code pointer for {rid} (language, query, source paths) to {pointer_hint}, then rerun.",
-                        record=rid, expected=pointer_hint)
-        if pointer.record_id != rid or not pointer.language.strip() or not pointer.query.strip() or not pointer.sources:
-            return fail("INPUT.MALFORMED", f"{rid}: the code pointer needs this record id, a language, a query and one or more sources",
-                        f"Fix the pointer for {rid} in {pointer_hint}.", record=rid, pointer=pointer.origin)
+        mine = tuple(pointers.get(rid) or ())
+        if not mine:
+            not_judged.append({"id": rid, "kind": chosen.kind, "judged": False, "reason": "no_pointer", "pass": None})
+            continue
         statements = select_statements(chosen)
         if isinstance(statements, Err):
             return statements
         charts = select_flowcharts(chosen)
         if isinstance(charts, Err):
             return charts
-        code = extract_code(pointer, extractor)
+        code = record_code(rid, mine, extractor)
         if isinstance(code, Err):
             return code
         made = _items(chosen, statements.value, charts.value, code.value)
@@ -452,14 +515,17 @@ def preflight(selected: Sequence[Selected], pointers: Mapping[str, CodePointer],
             return fail("RECORD.STATEMENTS", f"{rid} has no statement or diagram edge to check",
                         "Check that the record has MUST or MUST NOT statements (REQ, NFR) or Decision text (ADR).", record=rid)
         items.extend(made)
-        summaries.append({"id": rid, "kind": chosen.kind, "pointer": pointer.origin, "language": pointer.language,
-                          "query": pointer.query, "sources": sorted(s.path for s in pointer.sources),
+        summaries.append({"id": rid, "kind": chosen.kind, "judged": True,
+                          "pointers": [{"id": p.id, "repo_id": p.repo_id, "kind": p.kind, "expect": p.expect,
+                                        "path_glob": p.path_glob, "language": p.language, "query": p.query,
+                                        "capture": p.capture, "sources": sorted(s.path for s in p.sources)}
+                                       for p in sorted(mine, key=lambda p: (p.repo_id, p.path_glob, p.id))],
                           "statements": sum(1 for i in made if i.kind == "statement"),
                           "edges": sum(1 for i in made if i.kind == "edge")})
     ids = [item.id for item in items]
     if len(set(ids)) != len(ids):
         return fail("SCRIPT.INTERNAL", "duplicate item identities", "Report this with the command line.")
-    return Ok(Prepared(tuple(items), tuple(summaries)))
+    return Ok(Prepared(tuple(items), tuple(summaries), tuple(not_judged)))
 
 
 def request_body(item: Item, questions: Mapping[str, Mapping[str, Any]], model: str) -> dict:
@@ -527,8 +593,8 @@ def gate_items(items: Sequence[Item], runs: Sequence[Mapping[str, tuple[str, flo
     return out
 
 
-def check(selected: Sequence[Selected], pointers: Mapping[str, CodePointer], questions: Mapping[str, Mapping[str, Any]],
-          provider: Provider, *, pointer_hint: str, threshold: float = DEFAULT_THRESHOLD, runs: int = RUNS,
+def check(selected: Sequence[Selected], pointers: Mapping[str, Sequence[CodePointer]],
+          questions: Mapping[str, Mapping[str, Any]], provider: Provider, *, threshold: float = DEFAULT_THRESHOLD, runs: int = RUNS,
           model: str = "jev-latest", extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
     """Preflight, then one request per item per run through ``provider``, then the per-item gate and the report."""
     if runs != RUNS:
@@ -538,7 +604,7 @@ def check(selected: Sequence[Selected], pointers: Mapping[str, CodePointer], que
     if set(QUESTION_IDS) - set(questions):
         return fail("INPUT.MALFORMED", "the implements question set needs meets and implements",
                     "Use assets/questions/implements.json's shape.")
-    prepared = preflight(selected, pointers, pointer_hint=pointer_hint, extractor=extractor)
+    prepared = preflight(selected, pointers, extractor=extractor)
     if isinstance(prepared, Err):
         return prepared
     items = prepared.value.items
@@ -574,17 +640,21 @@ def report(prepared: Prepared, answered: Sequence[Mapping[str, tuple[str, float]
                         "failed": [r["id"] for r in mine if not r["pass"]]})
     failed = [{"id": r["id"], "record": r["record"], "kind": r["kind"], "location": r["location"], "text": r["text"],
                "choice": r["choice"], "median": r["median"], "comparable": r["comparable"]} for r in results if not r["pass"]]
-    return {"threshold": threshold, "runs": len(answered), "pass": all(r["pass"] for r in records),
-            "records": records, "failed": failed, "items": results}
+    # Not-judged records are reported but excluded from the gate; with no judged record there is no passing verdict.
+    return {"threshold": threshold, "runs": len(answered), "pass": bool(records) and all(r["pass"] for r in records),
+            "judged": len(records), "not_judged": [r["id"] for r in prepared.not_judged],
+            "records": records + list(prepared.not_judged), "failed": failed, "items": results}
 
 
-def dry_run(selected: Sequence[Selected], pointers: Mapping[str, CodePointer], questions: Mapping[str, Mapping[str, Any]], *,
-            pointer_hint: str, model: str = "jev-latest", extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
+def dry_run(selected: Sequence[Selected], pointers: Mapping[str, Sequence[CodePointer]],
+            questions: Mapping[str, Mapping[str, Any]], *, model: str = "jev-latest",
+            extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
     """Preflight and the run-1 request of every item; calls nothing."""
-    prepared = preflight(selected, pointers, pointer_hint=pointer_hint, extractor=extractor)
+    prepared = preflight(selected, pointers, extractor=extractor)
     if isinstance(prepared, Err):
         return prepared
     requests = [{"request_id": request_id(item, 1), "item": item.id, "request": request_body(item, questions, model),
                  "request_bytes": len(json.dumps(request_body(item, questions, model)).encode("utf-8"))}
                 for item in prepared.value.items]
-    return Ok({"records": list(prepared.value.records), "items": len(requests), "runs": RUNS, "requests": requests})
+    return Ok({"records": list(prepared.value.records) + list(prepared.value.not_judged),
+               "not_judged": [r["id"] for r in prepared.value.not_judged], "items": len(requests), "runs": RUNS, "requests": requests})

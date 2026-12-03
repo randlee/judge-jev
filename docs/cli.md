@@ -101,19 +101,25 @@ Details: the installed `references/crosscheck-report.md`.
 ## `judge-jev implements`
 
 ```text
-judge-jev implements (--req|--adr|--nfr <id>)... --index <file> --pointers <file>
-    [--runs 3] [--threshold <p>] [--questions <file>] [--project <name>]
+judge-jev implements (--req|--adr|--nfr <id>)... --index <file> [--db <file>]
+    [--checkout <repo_id>=<path>]... [--records-root <path>] [--raptor <path>] [--runs 3] [--threshold <p>] [--questions <file>] [--project <name>]
     [--run-name <name>] [--repository-root <path>] [--dry-run | --answers-file <file>]
 ```
 
-REQ-JEV-0228..0231. This is a review-time check, run at QA, phase-end review
-and final PR review. Each selected record's code pointer names a sitr language,
-a query and repository-relative source paths. Until the REQ-JEV-0227 loader
-lands, the pointers come from the `--pointers` JSON file:
-`{"<record id>": {"language", "query", "sources": [...]}}`.
+REQ-JEV-0227..0231. This is a review-time check, run at QA, phase-end review
+and final PR review. Code pointers are Raptor's `implementation_pointers`
+rows, read only from the `--index` JSON or the `--db` SQLite database (never
+from `.raptor/` or `docs/`); a record may have many. Each row's `repo_id`
+needs a `--checkout <repo_id>=<path>` of that code at the review revision
+(missing: `INPUT.MISSING`). Before any request, `raptor implements freshness`
+(read-only; `--raptor`, `$RAPTOR_BIN` or PATH, else `DEPENDENCY.RAPTOR`)
+checks the snapshot against `--records-root`; stale is `INDEX.STALE`. A record
+without a row is not judged and never passes.
 
-sitr `query()` runs on each source, in path order. The selected code is the
-nonempty captures, each carrying its path and span. Jev then answers one
+sitr `query()` runs on each file `path_glob` selects. The selected code is
+the nonempty captures named by the row's `capture` (zero is
+`IMPLEMENTS.NO_MATCH`; more than one for `exactly_one` is `INPUT.MALFORMED`),
+each carrying its repo_id, pointer id, kind, path and span. Jev then answers one
 typed yes/no choice per item per run, and runs are keyed by item identity:
 
 - `meets` for each REQ/NFR MUST or MUST NOT statement;

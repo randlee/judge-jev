@@ -5,8 +5,11 @@ item identity and run, and a sentinel fails any live call. sitr runs for real on
 import contextlib
 import hashlib
 import importlib.util
+import io
 import json
 import os
+import sqlite3
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -22,7 +25,11 @@ INDEX = json.loads((FIXTURES / "index.json").read_text(encoding="utf-8"))
 RECORDS = {r["id"]: r for r in INDEX["requirements"] + INDEX["decisions"]}
 ADR = "ADR-ABD-0003"
 REQS = [f"REQ-ABD-00{n:02d}" for n in range(9, 18)]
-QUERY = "(function_definition) @fn"
+REPO = INDEX["metadata"]["repository"]
+QUERY = "(function_definition name: (identifier) @name) @fn"  # @name is a helper capture; only @fn is judged
+FULL = FIXTURES / "checkouts" / "full"
+MISSING = FIXTURES / "checkouts" / "missing-inbox"
+ROWS = jj.pointer_rows(INDEX["implementation_pointers"], "index.json").value
 QUESTIONS = json.loads(
     (SKILL / "assets" / "questions" / "implements.json").read_text(encoding="utf-8")
 )["questions"]
@@ -83,26 +90,53 @@ def require_sitr(test):
         )
 
 
-def sources(*paths):
-    return tuple(
-        ji.Source(p, (FIXTURES / p).read_text(encoding="utf-8")) for p in paths
+def sources(*paths, root=FULL):
+    return tuple(ji.Source(p, (root / p).read_text(encoding="utf-8")) for p in paths)
+
+
+def code_pointer(rid, paths=("code/hook.py",), query=QUERY, root=FULL, **over):
+    fields = dict(
+        id=f"ptr-{rid}",
+        record_id=rid,
+        repo_id=REPO,
+        path_glob=paths[0] if len(paths) == 1 else "code",
+        language="python",
+        query=query,
+        capture="fn",
+        expect="at_least_one",
+        kind="implementation",
+        sources=sources(*paths, root=root),
     )
+    fields.update(over)
+    return ji.CodePointer(**fields)
 
 
-def pointers(ids, paths=("code/hook.py", "code/profile.py"), query=QUERY):
-    return {
-        rid: ji.CodePointer(rid, "python", query, sources(*paths), origin=f"test#{rid}")
-        for rid in ids
-    }
+def pointers(ids, root=FULL, query=None):
+    """The fixture index's pointer rows for ``ids``, resolved in ``root`` as the atm-bd checkout."""
+    got = jj.resolve_pointers(ROWS, list(ids), {REPO: root})
+    assert got.ok, got
+    if query is not None:
+        return {
+            rid: [ji.CodePointer(**{**p.__dict__, "query": query}) for p in ps]
+            for rid, ps in got.value.items()
+        }
+    return got.value
+
+
+def pointer_id(rid, path):
+    for row in ROWS:
+        if row.record_id == rid and (row.path_glob == path or row.path_glob == "code"):
+            return row.id, row.kind
+    raise KeyError((rid, path))
 
 
 def selected(*ids):
     return [ji.Selected(rid.split("-")[0].lower(), RECORDS[rid]) for rid in ids]
 
 
-def captures(path, *spans):
+def captures(path, *spans, root=FULL):
     """Expected captures of ``path``: (start line, end line) pairs, text cut from the file by line."""
-    lines = (FIXTURES / path).read_text(encoding="utf-8").split("\n")
+    lines = (root / path).read_text(encoding="utf-8").split("\n")
     out = []
     for start, end in spans:
         text = "\n".join(lines[start - 1 : end]).strip()
@@ -114,16 +148,17 @@ FULL_CODE = captures("code/hook.py", (8, 11), (14, 48), (51, 52), (56, 57)) + ca
     "code/profile.py", (7, 8)
 )
 MISSING_CODE = captures(
-    "code-missing-inbox/hook.py", (8, 11), (14, 42), (45, 46), (50, 51)
-) + captures("code/profile.py", (7, 8))
+    "code/hook.py", (8, 11), (14, 42), (45, 46), (50, 51), root=MISSING
+) + captures("code/profile.py", (7, 8), root=MISSING)
 
 
-def payload_code(path_spans):
+def payload_code(path_spans, rid):
     """The exact ``state.code`` entries for (path, start line, end line, text) captures: capture name ``fn`` and byte
     offsets computed from the fixture file, independent of the code under test."""
     out = []
     for path, start, end, text in path_spans:
-        lines = (FIXTURES / path).read_text(encoding="utf-8").split("\n")
+        lines = (FULL / path).read_text(encoding="utf-8").split("\n")
+        pointer, kind = pointer_id(rid, path)
         line_start = sum(len(line.encode("utf-8")) + 1 for line in lines[: start - 1])
         first = lines[start - 1]
         start_byte = line_start + len(
@@ -131,6 +166,9 @@ def payload_code(path_spans):
         )
         out.append(
             {
+                "repo_id": REPO,
+                "pointer": pointer,
+                "kind": kind,
                 "path": path,
                 "name": "fn",
                 "start_line": start,
@@ -209,9 +247,7 @@ class ImplementationReplay(unittest.TestCase):
         provider = Recorder(answers)
         ids = [ADR, *REQS]
         with no_live_model():
-            got = ji.check(
-                selected(*ids), pointers(ids), QUESTIONS, provider, pointer_hint="test"
-            )
+            got = ji.check(selected(*ids), pointers(ids), QUESTIONS, provider)
         self.assertTrue(got.ok, got)
         data = got.value
         items = {item["id"]: item for item in data["items"]}
@@ -287,7 +323,6 @@ class ImplementationReplay(unittest.TestCase):
 
     def _assert_exact_payloads(self, requests):
         """RQA-F003: every request is compared whole (equality, not subsets) with a payload built from the fixtures."""
-        code = payload_code(FULL_CODE)
         decision = RECORDS[ADR]["decision"]["text"].split("\n")
         flowchart = "\n".join(decision[n - 1] for n in FLOWCHART_LINES)
         self.assertTrue(flowchart.startswith('flowchart TD\n  req["Typed request'))
@@ -303,7 +338,7 @@ class ImplementationReplay(unittest.TestCase):
                         "modal": None,
                         "text": decision[line - 1].strip(),
                     },
-                    "code": code,
+                    "code": payload_code(FULL_CODE, ADR),
                 },
             )
         for rid in REQS:
@@ -319,7 +354,7 @@ class ImplementationReplay(unittest.TestCase):
                             "modal": st["modal"],
                             "text": st["text"],
                         },
-                        "code": code,
+                        "code": payload_code(FULL_CODE, rid),
                     },
                 )
         for n, ((source, source_text, target, target_text), line) in enumerate(
@@ -337,7 +372,7 @@ class ImplementationReplay(unittest.TestCase):
                         "target": {"id": target, "text": target_text},
                         "label": None,
                     },
-                    "code": code,
+                    "code": payload_code(FULL_CODE, ADR),
                 },
             )
         self.assertEqual(
@@ -362,14 +397,12 @@ class ImplementationReplay(unittest.TestCase):
 
     def test_missing_inbox_edge(self):
         provider = Recorder(load_answers("missing-inbox.json"))
-        paths = ("code-missing-inbox/hook.py", "code/profile.py")
         with no_live_model():
             got = ji.check(
                 selected(ADR),
-                pointers([ADR], paths),
+                pointers([ADR], MISSING),
                 QUESTIONS,
                 provider,
-                pointer_hint="test",
             )
         self.assertTrue(got.ok, got)
         data = got.value
@@ -394,10 +427,9 @@ class ImplementationReplay(unittest.TestCase):
         with no_live_model():
             got = ji.check(
                 selected(ADR),
-                pointers([ADR], ("code-missing-inbox/hook.py", "code/profile.py")),
+                pointers([ADR], MISSING),
                 QUESTIONS,
                 Recorder(answers),
-                pointer_hint="test",
             )
         self.assertFalse(got.ok)
         self.assertEqual(got.error.code, "FIXTURE.MISSING")
@@ -411,19 +443,90 @@ class ImplementationReplay(unittest.TestCase):
             return jj.Ok({})
 
         with no_live_model():
-            got = ji.check(
-                chosen, given, QUESTIONS, provider, pointer_hint="pointers.json"
-            )
+            got = ji.check(chosen, given, QUESTIONS, provider)
         self.assertFalse(got.ok)
         self.assertEqual(calls, [])
         return got.error
 
-    def test_no_pointer_makes_no_request(self):
-        error = self._refused(selected(REQS[0], ADR), pointers([REQS[0]]))
-        self.assertEqual(error.code, "INPUT.MISSING")
-        self.assertIn(ADR, error.message)
-        self.assertIn("pointers.json", error.message)
-        self.assertTrue(error.action)
+    def test_no_pointer_is_not_judged_and_makes_no_request(self):
+        calls = []
+
+        def provider(request_id, body):
+            calls.append(request_id)
+            return jj.Ok({})
+
+        with no_live_model():
+            got = ji.check(selected(ADR), {}, QUESTIONS, provider)
+        self.assertTrue(got.ok, got)
+        self.assertEqual(calls, [])
+        self.assertFalse(got.value["pass"])  # no judged record: no passing verdict
+        self.assertEqual(got.value["judged"], 0)
+        self.assertEqual(got.value["not_judged"], [ADR])
+        self.assertEqual(
+            got.value["records"],
+            [
+                {
+                    "id": ADR,
+                    "kind": "adr",
+                    "judged": False,
+                    "reason": "no_pointer",
+                    "pass": None,
+                }
+            ],
+        )
+
+    def test_unpointed_record_does_not_block_or_pass_others(self):
+        provider = Recorder(load_answers("close-hook.json"))
+        record = {**RECORDS[REQS[0]], "id": "REQ-ABD-0099"}
+        with no_live_model():
+            got = ji.check(
+                [*selected(REQS[0]), ji.Selected("req", record)],
+                pointers([REQS[0]]),
+                QUESTIONS,
+                provider,
+            )
+        self.assertTrue(got.ok, got)
+        self.assertEqual(
+            (got.value["judged"], got.value["not_judged"]), (1, ["REQ-ABD-0099"])
+        )
+        self.assertTrue(got.value["pass"])
+        self.assertTrue(all(r.startswith(REQS[0]) for r in provider.requests))
+
+    def test_excess_captures_for_exactly_one_makes_no_request(self):
+        given = {
+            ADR: [code_pointer(ADR, expect="exactly_one")]
+        }  # hook.py holds four functions
+        error = self._refused(selected(ADR), given)
+        self.assertEqual(error.code, "INPUT.MALFORMED")
+        self.assertEqual((error.data["field"], error.data["found"]), ("expect", 4))
+        self.assertEqual(error.data["pointer"], f"ptr-{ADR}")
+
+    def test_helper_captures_are_ignored_and_rows_from_two_repositories_join(self):
+        provider = Recorder(load_answers("close-hook.json"))
+        other = code_pointer(
+            REQS[3],
+            ("code/profile.py",),
+            id="ptr-other",
+            repo_id="urn:raptor:repo:other",
+            expect="exactly_one",
+            kind="test",
+        )
+        with no_live_model():
+            got = ji.check(
+                selected(REQS[3]),
+                {REQS[3]: [code_pointer(REQS[3]), other]},
+                QUESTIONS,
+                provider,
+            )
+        self.assertTrue(got.ok, got)
+        code = provider.requests["REQ-ABD-0012.s1/r1"]["state"]["code"]
+        self.assertEqual({c["name"] for c in code}, {"fn"})
+        self.assertEqual(
+            [(c["repo_id"], c["pointer"], c["kind"], c["path"]) for c in code],
+            [(REPO, f"ptr-{REQS[3]}", "implementation", "code/hook.py")] * 4
+            + [("urn:raptor:repo:other", "ptr-other", "test", "code/profile.py")],
+        )
+        self.assertEqual(len(got.value["records"][0]["pointers"]), 2)
 
     def test_no_match_makes_no_request(self):
         given = {
@@ -436,8 +539,8 @@ class ImplementationReplay(unittest.TestCase):
         error = self._refused(selected(REQS[0], ADR), given)
         self.assertEqual(error.code, "IMPLEMENTS.NO_MATCH")
         self.assertIn(ADR, error.message)
-        self.assertEqual(error.data["paths"], ["code/hook.py", "code/profile.py"])
-        self.assertEqual(error.data["pointer"], f"test#{ADR}")
+        self.assertEqual(error.data["paths"], ["code/hook.py"])
+        self.assertEqual(error.data["pointer"], pointer_id(ADR, "code/hook.py")[0])
         self.assertTrue(error.action)
 
     def test_unsupported_diagram_makes_no_request(self):
@@ -467,138 +570,330 @@ class ImplementationReplay(unittest.TestCase):
                 pointers([REQS[3]]),
                 QUESTIONS,
                 provider,
-                pointer_hint="t",
             )
         self.assertTrue(got.ok, got)
         paths = {c[0] for c in code_of(provider.requests["REQ-ABD-0012.s2/r1"])}
         self.assertEqual(paths, {"code/hook.py", "code/profile.py"})
 
 
+FRESH = {
+    "repo_id": REPO,
+    "state": "fresh",
+    "differing_paths": [],
+    "recorded_commit": "c0ffee",
+    "current_commit": "c0ffee",
+    "remedy": None,
+}
+STALE = {
+    "repo_id": REPO,
+    "state": "stale",
+    "differing_paths": [".raptor/implements/close-hook.toml", "docs/requirements.md"],
+    "recorded_commit": "c0ffee",
+    "current_commit": "decade",
+    "remedy": "Snapshot is stale; re-run the deliberate repository import to regenerate it. Nothing was changed.",
+}
+
+
+class RaptorStub:
+    """A controlled stand-in for ``raptor implements freshness``: fixed stdout and exit code, argv recorded."""
+
+    def __init__(self, d, exit_code=0, payload=FRESH, stdout=None):
+        self.log = Path(d) / "raptor-argv.jsonl"
+        self.path = Path(d) / "raptor-stub"
+        text = stdout if stdout is not None else json.dumps(payload)
+        self.path.write_text(
+            f"#!{sys.executable}\n"
+            "import json, sys\n"
+            f"open({str(self.log)!r}, 'a').write(json.dumps(sys.argv[1:]) + '\\n')\n"
+            f"sys.stdout.write({text!r} + '\\n')\n"
+            f"sys.exit({exit_code})\n",
+            encoding="utf-8",
+        )
+        self.path.chmod(0o755)
+
+    def calls(self):
+        if not self.log.exists():
+            return []
+        return [json.loads(line) for line in self.log.read_text().splitlines()]
+
+
+@contextlib.contextmanager
+def raptor(exit_code=0, payload=FRESH, stdout=None):
+    with tempfile.TemporaryDirectory() as d:
+        stub = RaptorStub(d, exit_code, payload, stdout)
+        with mock.patch.dict(os.environ, {jj.RAPTOR_ENV: str(stub.path)}):
+            yield stub
+
+
+@contextlib.contextmanager
+def records_repository():
+    """A records repository whose docs/ and .raptor/ judge-jev must never read (the source-parser sentinel): only the
+    Raptor freshness process (the stub) owns those reads."""
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d).resolve()
+        for name in (
+            "docs/requirements.md",
+            ".raptor/implements/close-hook.toml",
+            ".raptor/sources.toml",
+        ):
+            (root / name).parent.mkdir(parents=True, exist_ok=True)
+            (root / name).write_text("sentinel\n", encoding="utf-8")
+        forbidden = (root / "docs", root / ".raptor")
+        real_open = io.open
+
+        def guarded(file, *args, **kwargs):
+            if isinstance(file, (str, os.PathLike)):
+                target = Path(file).resolve()
+                if any(target == f or f in target.parents for f in forbidden):
+                    raise AssertionError(
+                        f"judge-jev read a record/pointer source: {target}"
+                    )
+            return real_open(file, *args, **kwargs)
+
+        with mock.patch("builtins.open", guarded), mock.patch("io.open", guarded):
+            yield root
+
+
+def pointer_db(d, rows):
+    """A Raptor SQLite snapshot holding ``rows`` in implementation_pointers (the REQ-RAP-0014 column order)."""
+    columns = list(jj.PointerRow.model_fields)
+    path = Path(d) / "raptor.sqlite"
+    connection = sqlite3.connect(path)
+    with connection:
+        connection.execute(
+            f"CREATE TABLE implementation_pointers ({', '.join(c + ' TEXT' for c in columns)})"
+        )
+        connection.executemany(
+            f"INSERT INTO implementation_pointers VALUES ({', '.join('?' for _ in columns)})",
+            [[row[c] for c in columns] for row in rows],
+        )
+    connection.close()
+    return str(path)
+
+
+def index_with(d, rows=None, drop_pointers=False):
+    index = json.loads(json.dumps(INDEX))
+    if drop_pointers:
+        del index["implementation_pointers"]
+    elif rows is not None:
+        index["implementation_pointers"] = rows
+    return write(d, "index.json", index)
+
+
+def row_for(rid, **over):
+    base = next(r for r in INDEX["implementation_pointers"] if r["record_id"] == rid)
+    return {**base, **over}
+
+
 class Cli(unittest.TestCase):
     def setUp(self):
         require_sitr(self)
 
-    def _pointers(self, d, paths=("code/hook.py", "code/profile.py")):
-        return write(
-            d,
-            "pointers.json",
-            {ADR: {"language": "python", "query": QUERY, "sources": list(paths)}},
-        )
+    def _run(self, *argv, index=None, checkout=FULL, records_root=None, extra=()):
+        args = ["implements", *argv, "--index", index or str(FIXTURES / "index.json")]
+        if checkout is not None:
+            args += ["--checkout", f"{REPO}={checkout}"]
+        if records_root is not None:
+            args += ["--records-root", str(records_root)]
+        with no_live_model():
+            return run_cli([*args, *extra])
 
     def test_replay_through_the_cli(self):
-        with tempfile.TemporaryDirectory() as d, no_live_model():
-            code, out = run_cli(
-                [
-                    "implements",
-                    "--adr",
-                    ADR,
-                    "--index",
-                    str(FIXTURES / "index.json"),
-                    "--pointers",
-                    self._pointers(
-                        d, ("code-missing-inbox/hook.py", "code/profile.py")
-                    ),
-                    "--repository-root",
-                    str(FIXTURES),
+        with raptor() as stub, records_repository() as records:
+            code, out = self._run(
+                "--adr",
+                ADR,
+                checkout=MISSING,
+                records_root=records,
+                extra=(
                     "--answers-file",
                     str(FIXTURES / "answers" / "missing-inbox.json"),
                     "--run-name",
                     "implements-test",
-                ]
+                ),
             )
+            calls = stub.calls()
         self.assertEqual(code, 0, out)
         self.assertTrue(out["success"])
         self.assertFalse(out["data"]["pass"])
         self.assertEqual([f["id"] for f in out["data"]["failed"]], [INBOX_EDGE])
-
-    def test_dry_run_calls_nothing(self):
-        with tempfile.TemporaryDirectory() as d, no_live_model():
-            code, out = run_cli(
+        # the freshness command reads the records repository (its HEAD), never the code checkout
+        self.assertEqual(
+            calls,
+            [
                 [
                     "implements",
-                    "--adr",
-                    ADR,
+                    "freshness",
+                    "--records-root",
+                    str(records),
                     "--index",
                     str(FIXTURES / "index.json"),
-                    "--pointers",
-                    self._pointers(d),
-                    "--repository-root",
-                    str(FIXTURES),
-                    "--dry-run",
                 ]
-            )
+            ],
+        )
+
+    def test_dry_run_calls_nothing(self):
+        with raptor():
+            code, out = self._run("--adr", ADR, extra=("--dry-run",))
         self.assertEqual(code, 0, out)
         self.assertEqual(out["data"]["items"], 20)
         self.assertEqual(out["data"]["runs"], 3)
+        (record,) = out["data"]["records"]
+        self.assertEqual(
+            [(p["path_glob"], p["expect"], p["sources"]) for p in record["pointers"]],
+            [
+                ("code/hook.py", "at_least_one", ["code/hook.py"]),
+                ("code/profile.py", "exactly_one", ["code/profile.py"]),
+            ],
+        )
 
-    def test_no_pointers_is_input_missing(self):
-        with no_live_model():
-            code, out = run_cli(
-                [
-                    "implements",
-                    "--req",
-                    REQS[0],
-                    "--index",
-                    str(FIXTURES / "index.json"),
-                    "--dry-run",
-                ]
+    def test_db_and_index_give_the_same_requests(self):
+        with raptor() as stub, tempfile.TemporaryDirectory() as d:
+            db = pointer_db(d, INDEX["implementation_pointers"])
+            _, from_index = self._run(
+                "--adr", ADR, "--req", REQS[3], extra=("--dry-run",)
             )
-        self.assertEqual(code, 2)
-        self.assertEqual(out["error"]["code"], "INPUT.MISSING")
+            code, from_db = self._run(
+                "--adr", ADR, "--req", REQS[3], extra=("--dry-run", "--db", db)
+            )
+            calls = stub.calls()
+        self.assertEqual(code, 0, from_db)
+        self.assertEqual(from_db["data"]["requests"], from_index["data"]["requests"])
+        self.assertEqual(calls[-1][-2:], ["--db", db])
+        self.assertEqual(calls[-2][-2:], ["--index", str(FIXTURES / "index.json")])
 
-    def test_unsafe_source_path(self):
-        with tempfile.TemporaryDirectory() as d:
-            for bad in ("../x.py", "/etc/passwd"):
-                code, out = run_cli(
-                    [
-                        "implements",
-                        "--adr",
-                        ADR,
-                        "--index",
-                        str(FIXTURES / "index.json"),
-                        "--pointers",
-                        self._pointers(d, (bad,)),
-                        "--repository-root",
-                        str(FIXTURES),
-                        "--dry-run",
-                    ]
+    def test_two_checkouts_and_two_rows_for_one_record(self):
+        other_repo = "urn:raptor:repo:other"
+        with tempfile.TemporaryDirectory() as d, raptor():
+            other = Path(d) / "other"
+            (other / "lib").mkdir(parents=True)
+            (other / "lib" / "close.py").write_text(
+                "def close_other():\n    return 1\n", encoding="utf-8"
+            )
+            rows = INDEX["implementation_pointers"] + [
+                row_for(
+                    REQS[3],
+                    id="ptr-other0000000001",
+                    repo_id=other_repo,
+                    path_glob="lib/**/*.py",
+                    kind="test",
                 )
+            ]
+            index = index_with(d, rows)
+            code, out = self._run(
+                "--req",
+                REQS[3],
+                index=index,
+                extra=("--checkout", f"{other_repo}={other}", "--dry-run"),
+            )
+            self.assertEqual(code, 0, out)
+            state = out["data"]["requests"][0]["request"]["state"]
+            self.assertEqual(
+                [(c["repo_id"], c["path"]) for c in state["code"]],
+                [("urn:raptor:repo:atm-bd", "code/hook.py")] * 4
+                + [
+                    ("urn:raptor:repo:atm-bd", "code/profile.py"),
+                    (other_repo, "lib/close.py"),
+                ],
+            )
+            # the second repository's mapping is required: without it, INPUT.MISSING names its repo_id
+            code, out = self._run("--req", REQS[3], index=index, extra=("--dry-run",))
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+        self.assertIn(other_repo, out["error"]["message"])
+        self.assertIn(f"--checkout {other_repo}=", out["error"]["suggested_action"])
+
+    def test_missing_checkout_and_missing_source(self):
+        with raptor():
+            code, out = self._run("--adr", ADR, checkout=None, extra=("--dry-run",))
+            self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+            self.assertEqual(out["data"]["repo_id"], REPO)
+            code, out = self._run(
+                "--adr",
+                ADR,
+                checkout=FIXTURES / "no-such-checkout",
+                extra=("--dry-run",),
+            )
+            self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+            with tempfile.TemporaryDirectory() as d:
+                index = index_with(d, [row_for(ADR, path_glob="code/gone.py")])
+                code, out = self._run("--adr", ADR, index=index, extra=("--dry-run",))
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+        self.assertEqual(
+            (out["data"]["field"], out["data"]["record"]), ("path_glob", ADR)
+        )
+
+    def test_unsafe_path_glob_and_invalid_utf8(self):
+        with raptor(), tempfile.TemporaryDirectory() as d:
+            for bad in ("../x.py", "/etc/passwd"):
+                index = index_with(d, [row_for(ADR, path_glob=bad)])
+                code, out = self._run("--adr", ADR, index=index, extra=("--dry-run",))
                 self.assertEqual(
                     (code, out["error"]["code"]), (2, "INPUT.MALFORMED"), bad
                 )
-
-    def test_unreadable_source(self):
-        with tempfile.TemporaryDirectory() as d:
-            code, out = run_cli(
-                [
-                    "implements",
-                    "--adr",
-                    ADR,
-                    "--index",
-                    str(FIXTURES / "index.json"),
-                    "--pointers",
-                    self._pointers(d, ("code/gone.py",)),
-                    "--repository-root",
-                    str(FIXTURES),
-                    "--dry-run",
-                ]
+            checkout = Path(d) / "checkout"
+            checkout.mkdir()
+            (checkout / "bad.py").write_bytes(b"def f():\n    return '\xff'\n")
+            index = index_with(d, [row_for(ADR, path_glob="bad.py")])
+            code, out = self._run(
+                "--adr", ADR, index=index, checkout=checkout, extra=("--dry-run",)
             )
-        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MISSING"))
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MALFORMED"))
+        self.assertIn("UTF-8", out["error"]["message"])
 
-    def test_runs_must_be_three(self):
-        code, out = run_cli(
-            [
-                "implements",
+    def test_malformed_pointer_rows(self):
+        cases = {
+            "bad expect": [row_for(ADR, expect="many")],
+            "bad kind": [row_for(ADR, kind="docs")],
+            "blank capture": [row_for(ADR, capture=" ")],
+            "missing query": [{k: v for k, v in row_for(ADR).items() if k != "query"}],
+            "not a string": [row_for(ADR, language=3)],
+            "repeated id": [row_for(ADR), row_for(ADR)],
+            "not a list": {"rows": []},
+        }
+        with raptor(), tempfile.TemporaryDirectory() as d:
+            for name, rows in cases.items():
+                code, out = self._run(
+                    "--adr", ADR, index=index_with(d, rows), extra=("--dry-run",)
+                )
+                self.assertEqual(
+                    (code, out["error"]["code"]), (2, "INPUT.MALFORMED"), name
+                )
+                self.assertTrue(out["error"]["suggested_action"], name)
+            code, out = self._run(
                 "--adr",
                 ADR,
-                "--index",
-                str(FIXTURES / "index.json"),
-                "--runs",
-                "2",
-                "--dry-run",
-            ]
-        )
+                index=index_with(d, drop_pointers=True),
+                extra=("--dry-run",),
+            )
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MALFORMED"))
+
+    def test_record_without_pointer_is_not_judged(self):
+        with raptor(), tempfile.TemporaryDirectory() as d:
+            index = index_with(
+                d,
+                [r for r in INDEX["implementation_pointers"] if r["record_id"] != ADR],
+            )
+            code, out = self._run(
+                "--adr",
+                ADR,
+                index=index,
+                extra=("--answers-file", str(FIXTURES / "answers" / "close-hook.json")),
+            )
+        self.assertEqual(code, 0, out)
+        self.assertFalse(out["data"]["pass"])
+        self.assertEqual((out["data"]["judged"], out["data"]["not_judged"]), (0, [ADR]))
+        self.assertEqual(out["data"]["items"], [])
+
+    def test_runs_must_be_three(self):
+        code, out = self._run("--adr", ADR, extra=("--runs", "2", "--dry-run"))
         self.assertEqual((code, out["error"]["code"]), (2, "VALIDATION.INPUT"))
+
+    def test_pointers_flag_is_gone(self):
+        with raptor():
+            code, _out = self._run(
+                "--adr", ADR, extra=("--pointers", "p.json", "--dry-run")
+            )
+        self.assertEqual(code, 2)
 
     def test_doctor_accepts_the_shipped_question_set(self):
         path = str(SKILL / "assets" / "questions" / "implements.json")
@@ -620,11 +915,112 @@ class Cli(unittest.TestCase):
         self.assertFalse(jj.implements_questions(bad, "bad").ok)
 
 
+class Freshness(unittest.TestCase):
+    """REQ-JEV-0230: Raptor's read-only freshness command, replayed through a controlled stub, runs before any request."""
+
+    def _cli(self, *extra):
+        with no_live_model(), records_repository() as records:
+            return run_cli(
+                [
+                    "implements",
+                    "--adr",
+                    ADR,
+                    "--index",
+                    str(FIXTURES / "index.json"),
+                    "--checkout",
+                    f"{REPO}={FULL}",
+                    "--records-root",
+                    str(records),
+                    "--answers-file",
+                    str(FIXTURES / "answers" / "close-hook.json"),
+                    *extra,
+                ]
+            )
+
+    def test_stale_is_index_stale_naming_paths_and_remedy(self):
+        provider = mock.Mock(side_effect=AssertionError("answer provider reached"))
+        with (
+            raptor(1, STALE),
+            mock.patch.object(jj, "implements_fixture_provider", provider),
+        ):
+            code, out = self._cli()
+        provider.assert_not_called()
+        self.assertEqual((code, out["error"]["code"]), (2, "INDEX.STALE"))
+        for path in STALE["differing_paths"]:
+            self.assertIn(path, out["error"]["message"])
+        self.assertIn("decade", out["error"]["message"])
+        self.assertIn("regenerate", out["error"]["suggested_action"].lower())
+        self.assertEqual(out["data"]["differing_paths"], STALE["differing_paths"])
+
+    def test_stale_blocks_a_dry_run_too(self):
+        with raptor(1, STALE):
+            code, out = self._cli("--dry-run")
+        self.assertEqual((code, out["error"]["code"]), (2, "INDEX.STALE"))
+
+    def test_fresh_proceeds(self):
+        with raptor(0, FRESH):
+            code, out = self._cli("--dry-run")
+        self.assertEqual(code, 0, out)
+
+    def test_error_diagnostics_are_typed_input_refusals(self):
+        for raptor_code, expected in (
+            ("SNAPSHOT_UNREADABLE", "INPUT.MISSING"),
+            ("SNAPSHOT_INVALID", "INPUT.MALFORMED"),
+            ("COMMIT_UNREADABLE", "INPUT.MISSING"),
+        ):
+            payload = {
+                "error": {
+                    "code": raptor_code,
+                    "message": "x: broken",
+                    "action": "Fix or supply the named input; nothing was changed.",
+                }
+            }
+            with raptor(2, payload):
+                code, out = self._cli("--dry-run")
+            self.assertEqual((code, out["error"]["code"]), (2, expected), raptor_code)
+            self.assertEqual(out["data"]["raptor_code"], raptor_code)
+
+    def test_unexpected_output_is_a_dependency_error_never_fresh(self):
+        for exit_code, stdout in (
+            (0, "not json"),
+            (0, json.dumps({**FRESH, "state": "stale"})),
+            (3, json.dumps(FRESH)),
+        ):
+            with raptor(exit_code, stdout=stdout):
+                code, out = self._cli("--dry-run")
+            self.assertEqual(
+                (code, out["error"]["code"]), (2, "DEPENDENCY.RAPTOR"), stdout
+            )
+
+    def test_absent_raptor_is_a_dependency_error(self):
+        with mock.patch.dict(
+            os.environ, {jj.RAPTOR_ENV: str(FIXTURES / "no-such-raptor")}
+        ):
+            code, out = self._cli("--dry-run")
+        self.assertEqual((code, out["error"]["code"]), (2, "DEPENDENCY.RAPTOR"))
+        self.assertIn(jj.RAPTOR_ENV, out["error"]["suggested_action"])
+        with mock.patch.dict(os.environ, {jj.RAPTOR_ENV: "", "PATH": ""}):
+            code, out = self._cli("--dry-run")
+        self.assertEqual((code, out["error"]["code"]), (2, "DEPENDENCY.RAPTOR"))
+
+
 class CliRefusals(unittest.TestCase):
     """PQA-F001: every cmd_implements refusal branch is exit 2 with its typed code, before any request (dry run or not)."""
 
+    def setUp(self):
+        stub = raptor()
+        stub.__enter__()
+        self.addCleanup(stub.__exit__, None, None, None)
+
     def _cli(self, *argv, index=None, live=False):
-        args = ["implements", *argv, "--index", index or str(FIXTURES / "index.json")]
+        args = [
+            "implements",
+            *argv,
+            "--index",
+            index or str(FIXTURES / "index.json"),
+            "--checkout",
+            f"{REPO}={FULL}",
+        ]
         if not live:
             args.append("--dry-run")
         with no_live_model():
@@ -648,6 +1044,11 @@ class CliRefusals(unittest.TestCase):
     def test_empty_record_id(self):
         self._refused("VALIDATION.INPUT", "--req", "")
 
+    def test_bad_checkout_argument(self):
+        for bad in ("no-equals", "=path", "repo="):
+            self._refused("VALIDATION.INPUT", "--req", REQS[0], "--checkout", bad)
+        self._refused("VALIDATION.INPUT", "--req", REQS[0], "--checkout", f"{REPO}=x")
+
     def test_record_with_import_diagnostics(self):
         index = json.loads(json.dumps(INDEX))
         index["diagnostics"]["issues"] = [
@@ -666,57 +1067,11 @@ class CliRefusals(unittest.TestCase):
         for bad in ("1.5", "-0.1"):
             self._refused("VALIDATION.INPUT", "--req", REQS[0], "--threshold", bad)
 
-    def test_pointers_file_problems(self):
-        good = {"language": "python", "query": QUERY, "sources": ["code/hook.py"]}
-        cases = {
-            "duplicate source": {
-                ADR: {**good, "sources": ["code/hook.py", "code/hook.py"]}
-            },
-            "missing query": {ADR: {"language": "python", "sources": ["code/hook.py"]}},
-            "blank language": {ADR: {**good, "language": " "}},
-            "no sources": {ADR: {**good, "sources": []}},
-            "extra key": {ADR: {**good, "pointer": "x"}},
-            "not an object": [good],
-        }
-        for name, pointers_value in cases.items():
-            with tempfile.TemporaryDirectory() as d:
-                error = self._refused(
-                    "INPUT.MALFORMED",
-                    "--adr",
-                    ADR,
-                    "--pointers",
-                    write(d, "pointers.json", pointers_value),
-                    "--repository-root",
-                    str(FIXTURES),
-                )
-            self.assertTrue(error["message"], name)
-
-    def test_unparseable_pointers_file(self):
-        with tempfile.TemporaryDirectory() as d:
-            code, out = self._cli(
-                "--adr",
-                ADR,
-                "--pointers",
-                write(d, "pointers.json", "{not json"),
-                "--repository-root",
-                str(FIXTURES),
-            )
-        self.assertEqual(code, 2)
-        self.assertFalse(out["success"])
-
     def test_live_run_refuses_in_preflight_before_any_request(self):
         """Not a dry run: the preflight refusal still precedes consent, logging and any request."""
         with tempfile.TemporaryDirectory() as d:
-            pointers_path = write(
-                d,
-                "pointers.json",
-                {
-                    ADR: {
-                        "language": "python",
-                        "query": QUERY,
-                        "sources": ["code/hook.py"],
-                    }
-                },
+            index = index_with(
+                d, [row_for(ADR), row_for(REQS[0], path_glob="code/gone.py")]
             )
             error = self._refused(
                 "INPUT.MISSING",
@@ -724,12 +1079,7 @@ class CliRefusals(unittest.TestCase):
                 ADR,
                 "--req",
                 REQS[0],
-                "--pointers",
-                pointers_path,
-                "--repository-root",
-                str(FIXTURES),
-                "--answers-file",
-                str(FIXTURES / "answers" / "close-hook.json"),
+                index=index,
                 live=True,
             )
         self.assertIn(REQS[0], error["message"])
@@ -763,25 +1113,25 @@ class PreflightErrors(unittest.TestCase):
     }
 
     def _pointer(self, rid="REQ-X-0001", **over):
-        fields = {
-            "language": "python",
-            "query": QUERY,
-            "sources": (ji.Source("a.py", "def f(): pass\n"),),
-        }
-        fields.update(over)
-        return ji.CodePointer(
-            rid,
-            fields["language"],
-            fields["query"],
-            fields["sources"],
-            origin=f"t#{rid}",
+        fields = dict(
+            id=f"t#{rid}",
+            record_id=rid,
+            repo_id=REPO,
+            path_glob="a.py",
+            language="python",
+            query=QUERY,
+            capture="fn",
+            expect="at_least_one",
+            kind="implementation",
+            sources=(ji.Source("a.py", "def f(): pass\n"),),
         )
+        fields.update(over)
+        return [ji.CodePointer(**fields)]
 
     def _preflight(self, chosen, given, extractor=None):
         return ji.preflight(
             chosen,
             given,
-            pointer_hint="t",
             extractor=extractor or fake_extractor({"ok": True, "value": [capture()]}),
         )
 
@@ -807,10 +1157,12 @@ class PreflightErrors(unittest.TestCase):
 
     def test_malformed_pointer(self):
         for pointer in (
-            self._pointer(rid="REQ-X-0002"),
+            self._pointer(record_id="REQ-X-0002"),
             self._pointer(language=" "),
             self._pointer(query=""),
-            self._pointer(sources=()),
+            self._pointer(capture=""),
+            self._pointer(expect="many"),
+            self._pointer(kind="docs"),
         ):
             got = self._preflight(
                 [ji.Selected("req", self.REQ)], {"REQ-X-0001": pointer}
@@ -915,6 +1267,9 @@ class PreflightErrors(unittest.TestCase):
             got.value.items[0].state["code"],
             [
                 {
+                    "repo_id": REPO,
+                    "pointer": "t#REQ-X-0001",
+                    "kind": "implementation",
                     "path": "a.py",
                     "name": "fn",
                     "start_line": 1,
@@ -1127,17 +1482,12 @@ class AnswerContract(unittest.TestCase):
 
     def _run(self, kind_record, answer_for):
         chosen = [kind_record]
-        given = {
-            kind_record.id: ji.CodePointer(
-                kind_record.id, "python", QUERY, sources("code/hook.py")
-            )
-        }
+        given = {kind_record.id: [code_pointer(kind_record.id)]}
         return ji.check(
             chosen,
             given,
             QUESTIONS,
             lambda rid, body: jj.Ok(answer_for(rid, body)),
-            pointer_hint="t",
         )
 
     def test_req_nfr_adr_typed_answers(self):
