@@ -15,6 +15,10 @@
 - Code pointers come from an interim `--pointers` JSON file. The REQ-JEV-0227 pointer loader follows separately and plugs into the same `jev_implements.check` seam.
 - `tests/sc-judge-jev/test_implements.py` replays the pinned ADR-ABD-0003 close-hook fixture set (atm-bd PR #39, commit e67952b) through sitr with keyed three-run answer maps and a live-call sentinel. The missing-inbox variant fails on closed->inbox alone.
 
+## 0.11.8 — 2026-12-02
+
+- `fix-strategy.md`: own diagnostic questions offer plausible alternatives, including `none` or `other`; a question whose choices supply the suspected answer confirms a hypothesis but is not independent evidence (kept from the dropped `docs/quality-diagnostics-repeats` branch).
+
 ## 0.11.7 — 2026-12-02
 
 - #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing. Runs recorded before this change carry `term` answers, and consumer `--questions` overrides that still ask `term` keep gating on it.
