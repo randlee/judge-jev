@@ -319,7 +319,7 @@ paths in a profile are relative to the profile or to the repository root.
 
 ## REQ-JEV-0208: Dry run audits the composed request
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Requirement Statement
 
@@ -332,8 +332,7 @@ mode) names what a location holds: `prompt` (prompt text), `skill` (a skill
 file), `task` (a task template) or `code` (source code). A question set is
 the data file of questions sent to Jev; its shipped id is the `id` of a set
 shipped with the tool, its override path the file given with `--questions`.
-A vars file holds the values of a task template's variables. The request
-limit is 24000 bytes by default. A quality decision tree is the data file of
+A vars file holds the values of a task template's variables. A quality decision tree is the data file of
 questions that judges whether a record is well written: waves of questions
 (REQ-JEV-0101). The wave-1 request is the request for its first wave.
 
@@ -354,13 +353,10 @@ questions that judges whether a record is well written: waves of questions
 - In `task` mode, each dry-run entry MUST report the vars file.
 - In `task` mode, each dry-run entry MUST report the rendered text.
 - Each dry-run entry MUST report the full composed request.
-- Each dry-run entry MUST report the composed request's size against the
-  request limit.
 - For `quality`, the dry run MUST report the decision tree.
 - For `quality`, the dry run MUST report the composed wave-1 request.
 - A dry run MUST fail with a typed error on anything that would make the
-  live request wrong: an unresolved record or location, a render failure,
-  or an oversize request.
+  live request wrong: an unresolved record or location or a render failure.
 - A dry run MUST report its entries only in the result it prints on stdout.
 
 **MUST NOT statements:**
@@ -371,6 +367,10 @@ questions that judges whether a record is well written: waves of questions
   sc-observability logger.
 
 ### Rationale
+
+Owner-ruled trim from [PR #154](https://github.com/randlee/judge-jev/pull/154), pinned source 0f98cd19e104fb31ead4eaef9c3c085602dc9098: "REQ-JEV-0208: deleted "report the composed request's size in bytes". CAP." The remaining size-reporting obligation is deleted with the cap clauses.
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 The caller must know the prompt will be built correctly before any text
 leaves the machine. Owner ruling (2026-11-24, phase j): a dry run only
@@ -433,7 +433,7 @@ otherwise be answered from sc-agent's cache (ADR-JEV-0001).
 
 ## REQ-JEV-0210: Validate command
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Requirement Statement
 
@@ -465,12 +465,14 @@ questions, choices or probabilities do not match the request.
 - The answers-file envelope MUST require an object of string keys.
 - The answers-file envelope MUST require each key's value to be an object.
 - The answers-file envelope MUST require an object with `__error__` to hold
-  only a string code of at most 64 characters.
+  only a string code.
 
 **MUST NOT statements:**
 - `judge-jev validate` MUST NOT call Jev.
 
 ### Rationale
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 A tree variation checked before a run costs nothing; one refused after a
 paid call wastes it.
@@ -490,7 +492,7 @@ is checked after the send as `DECIDR.RESPONSE_INVALID`.
 
 ## REQ-JEV-0211: A typed result for every input
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Requirement Statement
 
@@ -502,11 +504,7 @@ with a stable `code` (such as `INPUT.MALFORMED`), a `message` and a
 `suggested_action`. A tree is a quality decision tree file, a question set a
 file of questions, an index a Raptor import index, a request stream the
 request lines of the batch command. An input is a tree, question set,
-index or request stream. A log event is one event written through the
-sc-observability logger. The event size limit is the largest event the
-installed sc-observability package accepts; it is that package's limit,
-not a judge-jev rule. Whether a request fits a session-log row is
-sc-agent's rule.
+index or request stream.
 
 **MUST statements:**
 - For every input, every `judge-jev` command MUST print exactly one JSON
@@ -519,11 +517,10 @@ sc-agent's rule.
 - `judge-jev` MUST refuse an invalid index before its first Jev request.
 - `judge-jev` MUST refuse an invalid request stream before its first Jev
   request.
-- `judge-jev` MUST check that every log event judge-jev writes for a
-  request (its result, statement, wave and verdict events) fits the event
-  size limit before sending the request.
 
 ### Rationale
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 Rand Lee, 2026-11-08: "Crash is not acceptable for any input." A refusal
 after a paid call wastes the call; a crash loses its answer.
@@ -541,13 +538,12 @@ after a paid call wastes the call; a crash loses its answer.
 
 ## REQ-JEV-0212: Targeted definitions
 
-**Status:** Draft  
+**Status:** Proposed  
 
 ### Requirement Statement
 
 Definitions: A definition is attached to a record, or to a record and a
-location. A request's state is the data it sends. The size limit is 24000
-bytes. A definition's digest is the SHA-256. A request's result record is
+location. A request's state is the data it sends. A definition's digest is the SHA-256. A request's result record is
 judge-jev's own record of that request's result; it carries the request's
 `session_id`.
 
@@ -559,12 +555,12 @@ judge-jev's own record of that request's result; it carries the request's
   that record and the request's location.
 - A request with no matching definition MUST be identical to the request
   sent without definitions.
-- `judge-jev` MUST refuse, before sending, a request whose definitions take
-  it over the size limit.
 - Every request's result record MUST carry the digest of each definition
   the request carried.
 
 ### Rationale
+
+Owner ruling ANC-004, Rand Lee, 2026-11-26 ([PR #153](https://github.com/randlee/judge-jev/pull/153), pinned source 5ec5c2e3f920c21247e8152c4bbefdf39f2130a4): "These limits are clearly over-specified. Input is limited by model context." Size-cap removal is Proposed here; implementation follows separately.
 
 Rand Lee, 2026-11-08: "we can NOT write a single definition file and add it
 to every prompt" when running over 1000 to 2000 records with 1 to 200

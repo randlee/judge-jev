@@ -1,0 +1,12 @@
+{
+  "records": [
+    "REQ-JEV-0002",
+    "REQ-JEV-0208",
+    "REQ-JEV-0210",
+    "REQ-JEV-0211",
+    "REQ-JEV-0212",
+    "ADR-JEV-0008"
+  ],
+  "source": "5ec5c2e3f920c21247e8152c4bbefdf39f2130a4",
+  "notes": "Deletion-only cap clauses, except retained dry-run byte count as source #153; no replacement cap prohibition, which #154 later deleted as CAP. No code, CLI docs or templates changed."
+}
