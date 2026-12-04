@@ -212,10 +212,11 @@ class MedianGateTests(GateCase):
             else:
                 self.assertIsNone(entry["runner_up"]["criterion"])
 
-    def test_the_threshold_is_inclusive_and_can_be_set(self):
+    def test_the_threshold_passes_at_t_and_can_be_raised(self):
         runs = self.three("REQ-A-0001", (0.6, 0.6, 0.7))
         self.assertTrue(self.gate(*runs)["records"][0]["pass"])
-        self.assertFalse(self.gate("--threshold", "0.65", *runs)["records"][0]["pass"])
+        # median 0.6 against t = 0.7: below the borderline band [0.65, 0.75) (REQ-JEV-0226), so it fails
+        self.assertFalse(self.gate("--threshold", "0.7", *runs)["records"][0]["pass"])
 
     def test_a_no_verdict_in_most_runs_fails_whatever_the_confidences(self):
         runs = self.three("REQ-A-0001", (0.9, 0.9, 0.9), verdicts=("no", "no", "yes"))
@@ -287,7 +288,7 @@ class MedianGateTests(GateCase):
         )
 
     def test_one_run_gates_on_that_run(self):
-        data = self.gate(self.three("REQ-A-0001", (0.59,), verdicts=("yes",))[0])
+        data = self.gate(self.three("REQ-A-0001", (0.54,), verdicts=("yes",))[0])
         self.assertEqual((data["runs"], data["records"][0]["pass"]), (1, False))
 
 

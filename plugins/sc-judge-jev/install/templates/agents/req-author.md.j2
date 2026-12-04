@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-req-author
-version: 0.12.5
+version: 0.12.6
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -67,7 +67,7 @@ Set once: `S=<this skill's directory>`, `A=$S/assets/templates`, `J=$S/scripts/j
    python3 "$G" --threshold 0.6 "$W"/<n>-r*.json
    ```
    Rule: run once. If every gating answer's score is below 0.50 or above 0.70, that run decides. If any is from 0.50 to 0.70, run `-r2` and `-r3` the same way and rerun the gate on all three: their medians decide. `pass=true` means done: return `pass`.
-5. Find what to fix. A failing statement (REQ, NFR) is one with a gating answer whose median is under 0.6, or whose choice takes the tree's no path (`checkable` = needs a measure or no, `joined_by` = and-list, alternatives or obligation+rationale), even when confident.
+5. Find what to fix. A failing statement (REQ, NFR) is one with a gating answer whose median is under 0.55 (the gate threshold 0.6 less its 0.05 borderline band; 0.55 up to 0.65 passes flagged borderline), or whose choice takes the tree's no path (`checkable` = needs a measure or no, `joined_by` = and-list, alternatives or obligation+rationale), even when confident.
    - REQ, NFR: for each failing statement, copy `$S/assets/questions/diag-$K.json` to `$W/which-<n>-s<i>.json` and add under `.nodes["wave-1"].questions`:
      ```json
      "d_which_part": {"type": "choice",
