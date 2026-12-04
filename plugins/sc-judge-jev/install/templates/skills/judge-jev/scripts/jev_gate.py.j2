@@ -179,19 +179,29 @@ def gate(runs: list, threshold: float) -> dict:
 
 
 def bad_confidence(result) -> str | None:
-    """Why a run result's gate answers cannot be gated (a missing field, or a confidence that is not a finite number
-    from 0 to 1, such as NaN), or None. Checked before gating so the band comparison never sees a non-number."""
+    """Why a run result's gating answers cannot be gated, or None. A gating answer needs a choice and a confidence that
+    is a finite number from 0 to 1 (NaN is refused), so the band comparison never sees a non-number. ``d_*`` answers
+    are skipped. Routing answers (``routing: true``) never gate, so only their confidence must parse as a number: the
+    report lists it as evidence. A non-object answer is refused."""
     if not isinstance(result, dict):
         return "a result is not an object"
     for wave in result.get("waves") or []:
-        for reason in wave.get("reason") or []:
+        for reason in (wave.get("reason") or []) if isinstance(wave, dict) else [wave]:
+            if not isinstance(reason, dict):
+                return "a reason entry is not an object"
             for answer in reason["answers"] if "answers" in reason else ([reason] if "id" in reason else []):
+                if not isinstance(answer, dict):
+                    return f"an answer is not an object: {answer!r}"
+                if str(answer.get("id")).startswith("d_"):
+                    continue
                 try:
                     value = float(answer["confidence"])
                 except (KeyError, TypeError, ValueError):
                     value = None
                 if value is None or "choice" not in answer:
                     return f"answer {answer.get('id')!r} has no numeric choice confidence"
+                if answer.get(ROUTING_KEY) is True:
+                    continue
                 if not math.isfinite(value) or not 0.0 <= value <= 1.0:
                     return f"answer {answer.get('id')!r} confidence {answer['confidence']!r} is not a finite number from 0 to 1"
     return None

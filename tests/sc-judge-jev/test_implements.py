@@ -441,7 +441,7 @@ class ImplementationReplay(unittest.TestCase):
             got = ji.check(
                 selected(ADR), pointers([ADR], MISSING), QUESTIONS, Recorder(answers)
             )
-        self.assertTrue(got.ok, got)
+        assert isinstance(got, jj.Ok), got
         data = got.value
         items = {item["id"]: item for item in data["items"]}
         self.assertEqual(

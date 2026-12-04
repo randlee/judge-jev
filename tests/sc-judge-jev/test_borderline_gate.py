@@ -173,18 +173,43 @@ class Borderline(GateCase):
         )  # a below-band routing median never fails the record
         self.assertEqual(record["lowest"]["question"], "checkable")
 
-    def test_a_nan_confidence_is_a_typed_input_error(self):
-        files = [
-            self.write(
-                f"n{i}.json", [result("yes", {"checkable": ("yes", float("nan"), {})})]
-            )
-            for i in range(3)
-        ]
-        code, out, err = self.run_gate(*files)
-        self.assertEqual(
-            (code, out["success"], out["data"], out["error"]["code"], err),
-            (2, False, None, "INPUT.RUN_MALFORMED", ""),
-        )
+    def gate_one(self, answer):
+        """Run the gate on three runs of one statement holding a passing ``checkable`` and ``answer``."""
+        files = []
+        for i in range(3):
+            run = result("yes", {"checkable": ("yes", 0.9, {})})
+            run["waves"][0]["reason"][0]["answers"].append(answer)
+            files.append(self.write(f"v{i}.json", [run]))
+        return self.run_gate(*files)
+
+    def test_an_unusable_gating_confidence_is_a_typed_input_error(self):
+        bad = {
+            "nan": {"id": "joined_by", "choice": "yes", "confidence": float("nan")},
+            "above 1": {"id": "joined_by", "choice": "yes", "confidence": 1.5},
+            "below 0": {"id": "joined_by", "choice": "yes", "confidence": -0.1},
+            "missing": {"id": "joined_by", "choice": "yes"},
+            "non-numeric": {"id": "joined_by", "choice": "yes", "confidence": "high"},
+            "no choice": {"id": "joined_by", "confidence": 0.9},
+            "non-object": "joined_by=yes",
+        }
+        for name, answer in bad.items():
+            with self.subTest(name):
+                code, out, err = self.gate_one(answer)
+                self.assertEqual(
+                    (code, out["success"], out["data"], out["error"]["code"], err),
+                    (2, False, None, "INPUT.RUN_MALFORMED", ""),
+                )
+
+    def test_diagnostic_and_routing_answers_are_not_range_checked(self):
+        for answer in (
+            {"id": "d_term_kind", "choice": "x", "confidence": float("nan")},
+            {"id": "d_check_method", "choice": "x", "confidence": "high"},
+            {"id": "obligations", "choice": "1", "confidence": 1.5, "routing": True},
+        ):
+            with self.subTest(answer["id"]):
+                code, out, err = self.gate_one(answer)
+                self.assertEqual((code, out["success"], err), (0, True, ""), out)
+                self.assertTrue(out["data"]["records"][0]["pass"])
 
     def test_an_incomparable_record_is_not_repaired(self):
         files = [
