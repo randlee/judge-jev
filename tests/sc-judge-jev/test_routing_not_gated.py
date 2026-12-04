@@ -13,6 +13,8 @@ from child_support import run_child
 from jev_support import ROOT  # noqa: F401 - puts the rendered scripts on sys.path
 from layout_support import SCRIPTS
 import jev_graph  # noqa: E402
+import jev_judge as jj  # noqa: E402
+from result import Ok  # noqa: E402
 
 from test_jev_judge import answer, write  # noqa: E402
 from test_quality import INDEX, QUESTIONS, QualityCase, requirement, tree_answers  # noqa: E402
@@ -35,9 +37,9 @@ class Marker(unittest.TestCase):
                 shipped = tree(f"{name}.json")
                 self.assertEqual(shipped["nodes"]["wave-1"]["routing"], ["obligations"])
                 self.assertNotIn("routing", shipped["nodes"]["wave-2"])
-                compiled = jev_graph.tree_to_quality_json(
-                    jev_graph.load_tree(QUESTIONS / f"{name}.ttl").value
-                )
+                loaded = jev_graph.load_tree(QUESTIONS / f"{name}.ttl")
+                assert isinstance(loaded, Ok), loaded
+                compiled = jev_graph.tree_to_quality_json(loaded.value)
                 self.assertEqual(
                     compiled["nodes"]["wave-1"].get("routing"), ["obligations"]
                 )
@@ -77,6 +79,7 @@ class RoutingNotGated(QualityCase):
                 answers={f"{rid}.s1/wave-1": wave1, f"{rid}.s1/wave-2": wave2},
             )
             self.assertEqual(code, 0, out)
+            assert isinstance(out, dict), out
             files.append(write(self.d, f"run-{run}.json", out))
             results.append(out["data"]["results"][0])
         proc = run_child(
@@ -165,8 +168,6 @@ class RoutingNotGated(QualityCase):
 
 class WaveModel(unittest.TestCase):
     def test_a_routing_id_that_is_not_a_question_of_the_wave_is_refused(self):
-        import jev_judge as jj
-
         node = dict(tree("quality-req.json")["nodes"]["wave-1"], routing=["nope"])
         with self.assertRaisesRegex(ValueError, "routing.nope"):
             jj.Wave.model_validate(node)

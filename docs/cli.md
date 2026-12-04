@@ -211,6 +211,17 @@ judges every named record under one run name.
   That file is per user and shared by every repository and worktree; `--run-name` tags a run's events. In the result, each answer carries
   `probabilities` (every option) and `runner_up` (the option Jev nearly chose: its name, probability and criterion),
   and each wave carries `models`, the Jev versions that answered.
+- Routing-only questions (REQ-JEV-0226). A tree question marked `jj:routing true`
+  (Turtle) is asked, and its choice selects the next group, but it never gates.
+  The Turtle `jj:routing` is the source: `jev_graph` compiles it into the
+  wave's JSON `routing` key, a list of that wave's question ids (an id that is
+  not a question of the wave is refused). The shipped REQ and NFR trees mark
+  `obligations`. In the result, the reason entry of each routing answer carries
+  `routing: true`; the logged reason does not. `jev_gate.py` lists every answer
+  under `answers` with `gating` (true when the answer counts toward the
+  threshold) and, for a routing answer, `routing: true` with `gating: false`;
+  routing answers are reported as evidence but never appear in `lowest` or
+  `low`, so only `checkable`, and `joined_by` when asked, decide the gate.
 
 - `--definitions <file>` (repeatable) adds the definitions attached to each
   record to its requests (see Definitions); with no flag the repository's

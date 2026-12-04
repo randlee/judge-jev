@@ -40,7 +40,7 @@ import statistics
 import sys
 from collections import Counter
 
-from result import run_main
+from result import ROUTING_KEY, run_main
 
 SCRIPT = "jev_gate.py"
 DEFAULT_THRESHOLD = 0.6
@@ -113,7 +113,7 @@ def gate(runs: list, threshold: float) -> dict:
         low, all_answers, lowest = [], [], None
         for key in sorted(keys, key=lambda k: (k[0] or 0, k[1])) if comparable else []:
             asking = [found for found in answers if key in found]  # a later wave may ask a key in some runs only
-            routing = any(found[key][3].get("routing") is True for found in asking)
+            routing = any(found[key][3].get(ROUTING_KEY) is True for found in asking)
             gating = len(asking) * 2 > len(runs) and not routing
             confidences = [found[key][1] for found in asking]
             median = round(statistics.median(confidences), 4)
@@ -132,7 +132,7 @@ def gate(runs: list, threshold: float) -> dict:
                      "median": median, "confidences": confidences, "runs": per_run,
                      "runner_up": runner_up(originals, choice), "asked": len(asking), "gating": gating}
             if routing:
-                entry["routing"] = True
+                entry[ROUTING_KEY] = True
             all_answers.append(entry)
             if not gating:
                 continue

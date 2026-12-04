@@ -101,7 +101,7 @@ import sys
 from typing import Annotated, Any, Literal, NamedTuple, Optional, Union
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from result import Err, Ok, Result, utf8_stdio  # noqa: E402
+from result import ROUTING_KEY, Err, Ok, Result, utf8_stdio  # noqa: E402
 from jev_errors import redact_sensitive
 from decidr_client import (ClientError, BatchSettings, BatchJob, StreamedResult,
                            BATCH_MAX_WORKERS, BATCH_FIXTURE_ERROR, BATCH_ID_RE,
@@ -1272,7 +1272,7 @@ def wave_reason(node: Wave, answers: dict) -> list:
 def mark_routing(node: Wave, reason: list) -> list:
     """The result's reason entries with ``routing: true`` on each routing-only question (REQ-JEV-0226)."""
     routing = set(node.routing or ())
-    return [{**entry, "routing": True} if entry.get("id") in routing else entry for entry in reason]
+    return [{**entry, ROUTING_KEY: True} if entry.get("id") in routing else entry for entry in reason]
 
 
 def reveal(node: Wave, answers: dict, reason: list) -> list:
