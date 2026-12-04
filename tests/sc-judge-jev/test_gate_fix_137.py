@@ -268,7 +268,8 @@ class GateRuns(QualityCase):
 
     def test_term_no_is_not_asked_and_no_longer_fails_a_statement(self):
         # REQ-SAG-0602 statements 1-3: statement 1 answered term = no in every run under the #137 prototype. term is not
-        # gated (REQ-JEV-0226), so each run takes the yes path; the gate still fails statement 1 on its weak obligations.
+        # gated (REQ-JEV-0226), so each run takes the yes path. obligations is routing-only (REQ-JEV-0226): its weak 0.43
+        # median stays in the report as evidence but no longer gates, so nothing is low and the record passes.
         statements = {i: ("REQ-SAG-0602", i) for i in (1, 2, 3)}
         results, record = self.runs("REQ-X-0602", statements, "proto")
         self.assertEqual(
@@ -281,9 +282,18 @@ class GateRuns(QualityCase):
                 (low["statement"], low["question"], low["median"])
                 for low in record["low"]
             ],
-            [(1, "obligations", 0.43)],
+            [],
         )
-        self.assertFalse(record["pass"])
+        weak = [
+            a
+            for a in record["answers"]
+            if a["question"] == "obligations" and a["statement"] == 1
+        ]
+        self.assertEqual(
+            [(a["median"], a["gating"], a.get("routing")) for a in weak],
+            [(0.43, False, True)],
+        )
+        self.assertTrue(record["pass"])
 
 
 class OnlyMatched(QualityCase):

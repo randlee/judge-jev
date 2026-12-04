@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-result
-version: 0.12.4
+version: 0.12.5
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -87,6 +87,9 @@ def utf8_stdio() -> None:
 
 
 CANCELED_EXIT = 130
+
+# A result reason entry's flag for a routing-only question (REQ-JEV-0226): set by jev_judge, read by jev_gate.
+ROUTING_KEY = "routing"
 
 
 def canceled_envelope() -> dict:
