@@ -142,9 +142,13 @@ def logged(question_id, question, choice, confidence):
 
 
 def plain(reason):
-    """A result reason as the log holds it: without the revealed probabilities and runner-up."""
+    """A result reason as the log holds it: without the revealed probabilities, runner-up and routing flag."""
     return [
-        {k: v for k, v in entry.items() if k not in ("probabilities", "runner_up")}
+        {
+            k: v
+            for k, v in entry.items()
+            if k not in ("probabilities", "runner_up", "routing")
+        }
         for entry in reason
     ]
 
