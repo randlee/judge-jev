@@ -16,7 +16,7 @@ description: How to fix a REQ, NFR or ADR record that fails Jev or passes below 
 
 Jev's answers say what is wrong. Ask Jev why before any edit; never reason about why. A low-confidence answer is unclear wording, not noise.
 
-- **Gate.** Judge the record three times on identical text and take the middle (median) confidence of each gate answer. A record passes when its verdict is `yes` in at least two runs and every gate answer's median is at or above `T`. `T` is 0.6 unless the repository states another value. One run is not a pass: a score near `T` moves a few points between identical runs.
+- **Gate.** Judge the record three times on identical text and take the middle (median) confidence of each gate answer. A record passes when its verdict is `yes` in at least two runs and no gate answer's median is below `T` - 0.05. A median from `T` - 0.05 up to `T` + 0.05 passes but is flagged `borderline` for a human look. `T` is 0.6 unless the repository states another value. One run is not a pass: a score near `T` moves a few points between identical runs.
 - **Unit of work.** One record. Jev judges each statement with the whole record as context, so an edit to one statement changes the input for all the others. Never give two agents the same record. Records are independent: run as many in parallel as you like.
 - **State.** `$W/state.jsonl` is your memory. Read its last line before every step and append one line after it. Do not track rounds, candidates or results in your head.
 

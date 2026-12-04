@@ -632,15 +632,17 @@ def report(prepared: Prepared, answered: Sequence[Mapping[str, tuple[str, float]
                         "question": item.question, "text": item.text, "code": item.code,
                         "runs": [{"run": n, "verdict": run[item.id][0], "confidence": run[item.id][1]} if item.id in run
                                  else {"run": n, "verdict": None, "confidence": None} for n, run in enumerate(answered, 1)],
-                        "choice": outcome["choice"], "median": outcome["median"],
+                        "choice": outcome["choice"], "median": outcome["median"], "borderline": outcome["borderline"],
                         "comparable": outcome["comparable"], "pass": outcome["pass"]})
     records = []
     for summary in prepared.records:
         mine = [r for r in results if r["record"] == summary["id"]]
         records.append({**summary, "pass": all(r["pass"] for r in mine),
-                        "failed": [r["id"] for r in mine if not r["pass"]]})
+                        "failed": [r["id"] for r in mine if not r["pass"]],
+                        "borderline": any(r["borderline"] for r in mine)})
     failed = [{"id": r["id"], "record": r["record"], "kind": r["kind"], "location": r["location"], "text": r["text"],
-               "choice": r["choice"], "median": r["median"], "comparable": r["comparable"]} for r in results if not r["pass"]]
+               "choice": r["choice"], "median": r["median"], "borderline": r["borderline"], "comparable": r["comparable"]}
+              for r in results if not r["pass"]]
     # Not-judged records are reported but excluded from the gate; with no judged record there is no passing verdict.
     return {"threshold": threshold, "runs": len(answered), "pass": bool(records) and all(r["pass"] for r in records),
             "judged": len(records), "not_judged": [r["id"] for r in prepared.not_judged],

@@ -212,7 +212,7 @@ class MedianGateTests(GateCase):
             else:
                 self.assertIsNone(entry["runner_up"]["criterion"])
 
-    def test_the_threshold_is_inclusive_and_can_be_set(self):
+    def test_the_threshold_passes_at_t_and_can_be_raised(self):
         runs = self.three("REQ-A-0001", (0.6, 0.6, 0.7))
         self.assertTrue(self.gate(*runs)["records"][0]["pass"])
         # median 0.6 against t = 0.7: below the borderline band [0.65, 0.75) (REQ-JEV-0226), so it fails

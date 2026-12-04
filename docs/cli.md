@@ -229,7 +229,11 @@ judges every named record under one run name.
   flagged for a human look. At 0.6 the band is 0.55 (inclusive) to 0.65
   (exclusive). m < t - 0.05 fails, and m >= t + 0.05 passes unflagged. The
   edges are compared as exact decimals of the unrounded median and threshold,
-  so no float rounding decides them. In the `jev_gate.py` report:
+  so no float rounding decides them. The effective pass floor of
+  `--threshold t` is therefore t - 0.05 (flagged up to t + 0.05); the band
+  width is fixed by REQ-JEV-0226 and no flag changes it. A run file with a
+  non-finite or out-of-range confidence (such as NaN) is refused with
+  `INPUT.RUN_MALFORMED` (exit 2). In the `jev_gate.py` report:
   - `data.band` is `{"lower", "upper"}` for the applied `data.threshold`.
   - Every answer has `borderline` (true or false). A borderline answer also
     carries `human_review: true`, `threshold` and `band`, with its

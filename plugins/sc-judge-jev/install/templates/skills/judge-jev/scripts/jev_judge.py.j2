@@ -59,7 +59,7 @@ Subcommands
                   an answer flips or its confidence crosses the decision threshold (REQ-JEV-0213)
   implements      the implements check (REQ-JEV-0228..0231): sitr extracts the code each record's pointer selects; Jev
                   answers yes/no per MUST/MUST NOT statement (ADR: per Decision paragraph or list item) and per Mermaid
-                  flowchart edge, three runs; the quality gate decides each item (median confidence >= --threshold);
+                  flowchart edge, three runs; the quality gate decides each item (median confidence >= --threshold - 0.05; up to --threshold + 0.05 flagged borderline);
                   every check (pointer, sources, extraction, IMPLEMENTS.NO_MATCH, diagram parse) runs before any request
   doctor          checks every tree, question set and definitions file of the repository scope, calls nothing
                   (REQ-JEV-0214, REQ-JEV-0215)
@@ -3421,7 +3421,7 @@ def build_parser() -> argparse.ArgumentParser:
     im.add_argument("--raptor", default="", help="the raptor executable (default $RAPTOR_BIN, else raptor on PATH)")
     im.add_argument("--questions", default="", help="a question set overriding the shipped assets/questions/implements.json")
     im.add_argument("--runs", type=int, default=3, help="runs per item; the gate needs exactly 3 (default 3)")
-    im.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="lowest passing median confidence (default %s)" % DEFAULT_THRESHOLD)
+    im.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="gate threshold t (default %s); medians from t-0.05 pass, below t+0.05 flagged borderline" % DEFAULT_THRESHOLD)
     im.add_argument("--dry-run", action="store_true", help="run every preflight check and report each item's run-1 request; call nothing")
     im.add_argument("--answers-file", default="", help="fixture answers keyed '<item>/r<run>'; no network")
     im.add_argument("--run-name", default="", help="run name carried by every log event; default a UTC timestamp")

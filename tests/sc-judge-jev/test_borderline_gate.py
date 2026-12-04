@@ -155,8 +155,8 @@ class Borderline(GateCase):
         _, record, answers = self.runs(
             {
                 "checkable": (0.9, 0.9, 0.9),
-                "obligations": ((0.6, 0.6, 0.6), {"routing": True}),
-                "d_term_kind": (0.6, 0.6, 0.6),
+                "obligations": ((0.3, 0.3, 0.3), {"routing": True}),
+                "d_term_kind": (0.3, 0.3, 0.3),
             }
         )
         self.assertEqual(
@@ -168,6 +168,23 @@ class Borderline(GateCase):
             (False, False),
         )
         self.assertNotIn("d_term_kind", answers)
+        self.assertEqual(
+            record["low"], []
+        )  # a below-band routing median never fails the record
+        self.assertEqual(record["lowest"]["question"], "checkable")
+
+    def test_a_nan_confidence_is_a_typed_input_error(self):
+        files = [
+            self.write(
+                f"n{i}.json", [result("yes", {"checkable": ("yes", float("nan"), {})})]
+            )
+            for i in range(3)
+        ]
+        code, out, err = self.run_gate(*files)
+        self.assertEqual(
+            (code, out["success"], out["data"], out["error"]["code"], err),
+            (2, False, None, "INPUT.RUN_MALFORMED", ""),
+        )
 
     def test_an_incomparable_record_is_not_repaired(self):
         files = [

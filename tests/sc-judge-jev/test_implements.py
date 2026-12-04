@@ -421,6 +421,42 @@ class ImplementationReplay(unittest.TestCase):
         self.assertEqual(data["records"][0]["failed"], [INBOX_EDGE])
         self.assertFalse(data["pass"])
 
+    def test_the_report_carries_borderline_items_records_and_failures(self):
+        # REQ-JEV-0226 / REQ-JEV-0230: one edge at a fixed 0.58 median passes flagged borderline; the inbox edge still
+        # fails on its confident no, unflagged; the record is flagged and still fails
+        answers = load_answers("missing-inbox.json")
+        edge = sorted(
+            k.split("/")[0] for k in answers if k.split("/")[0] != INBOX_EDGE
+        )[0]
+        for run in (1, 2, 3):
+            answers[f"{edge}/r{run}"] = {
+                "implements": {
+                    "type": "choice",
+                    "choice": "yes",
+                    "confidence": 0.58,
+                    "probabilities": {"yes": 0.58, "no": 0.42},
+                }
+            }
+        with no_live_model():
+            got = ji.check(
+                selected(ADR), pointers([ADR], MISSING), QUESTIONS, Recorder(answers)
+            )
+        self.assertTrue(got.ok, got)
+        data = got.value
+        items = {item["id"]: item for item in data["items"]}
+        self.assertEqual(
+            (items[edge]["pass"], items[edge]["median"], items[edge]["borderline"]),
+            (True, 0.58, True),
+        )
+        self.assertEqual([i for i, item in items.items() if item["borderline"]], [edge])
+        self.assertEqual(
+            [(f["id"], f["borderline"]) for f in data["failed"]], [(INBOX_EDGE, False)]
+        )
+        self.assertEqual(
+            (data["records"][0]["borderline"], data["records"][0]["pass"]),
+            (True, False),
+        )
+
     def test_missing_answer_fails(self):
         answers = load_answers("missing-inbox.json")
         del answers[f"{INBOX_EDGE}/r2"]
@@ -1898,8 +1934,9 @@ class Gate(unittest.TestCase):
         self.assertFalse(
             self._gate([("yes", 0.95), ("no", 0.95), ("no", 0.95)])["pass"]
         )
-        self.assertTrue(self._gate([("yes", 0.7)] * 3, threshold=0.7)["pass"])
-        self.assertFalse(self._gate([("yes", 0.7)] * 3, threshold=0.76)["pass"])
+        # adjacent to the band's lower edge at t = 0.7 (0.65 inclusive)
+        self.assertTrue(self._gate([("yes", 0.65)] * 3, threshold=0.7)["pass"])
+        self.assertFalse(self._gate([("yes", 0.649)] * 3, threshold=0.7)["pass"])
 
     def test_missing_item_cannot_pass(self):
         got = ji.gate_items(

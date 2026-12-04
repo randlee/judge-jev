@@ -10,7 +10,7 @@ flowchart LR
     D -- no --> AS{"Asked in more than<br/>half of the runs?"}
     AS -- no --> NG["Listed with gating: false<br/>(e.g. joined_by asked in 1 of 3 runs)"]
     AS -- yes --> M["Median confidence over the runs that asked it;<br/>runner-up choice and its median"]
-    M --> T{"Median ≥ threshold<br/>(--threshold, default 0.6)?"}
+    M --> T{"Median ≥ threshold − 0.05<br/>(--threshold, default 0.6;<br/>below threshold + 0.05 flagged borderline)?"}
     A --> V{"Verdict yes in more<br/>than half of the runs?"}
     A --> C{"Comparable? every run has the record,<br/>same statement text"}
     C -- yes --> AND
