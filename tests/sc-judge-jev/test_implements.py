@@ -1887,8 +1887,11 @@ class Gate(unittest.TestCase):
 
     def test_threshold_boundaries(self):
         self.assertFalse(
-            self._gate([("yes", 0.5), ("yes", 0.59), ("yes", 0.9)])["pass"]
+            self._gate([("yes", 0.5), ("yes", 0.549), ("yes", 0.9)])["pass"]
         )
+        # the quality gate's borderline band (REQ-JEV-0226, REQ-JEV-0230): 0.59 passes, flagged for review
+        borderline = self._gate([("yes", 0.5), ("yes", 0.59), ("yes", 0.9)])
+        self.assertEqual((borderline["pass"], borderline["borderline"]), (True, True))
         self.assertTrue(self._gate([("yes", 0.5), ("yes", 0.6), ("yes", 0.9)])["pass"])
         self.assertTrue(self._gate([("yes", 0.61), ("yes", 0.7), ("yes", 0.9)])["pass"])
         self.assertFalse(self._gate([("no", 0.95)] * 3)["pass"])
@@ -1896,7 +1899,7 @@ class Gate(unittest.TestCase):
             self._gate([("yes", 0.95), ("no", 0.95), ("no", 0.95)])["pass"]
         )
         self.assertTrue(self._gate([("yes", 0.7)] * 3, threshold=0.7)["pass"])
-        self.assertFalse(self._gate([("yes", 0.7)] * 3, threshold=0.71)["pass"])
+        self.assertFalse(self._gate([("yes", 0.7)] * 3, threshold=0.76)["pass"])
 
     def test_missing_item_cannot_pass(self):
         got = ji.gate_items(

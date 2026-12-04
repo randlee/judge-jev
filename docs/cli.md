@@ -137,8 +137,9 @@ typed yes/no choice per item per run, and runs are keyed by item identity:
 
 The gate is `quality`'s rule (`jev_gate.gate`), applied per item across
 exactly three runs (`--runs` must be 3). An item passes when `yes` wins a
-majority of runs and its median confidence is at least `--threshold`
-(default 0.6). A record passes only when every item passes. `data.items`
+majority of runs and its median confidence passes `--threshold`
+(default 0.6) under the same borderline band as `quality` (a median from
+threshold - 0.05 up to threshold + 0.05 passes, flagged `borderline` on the item). A record passes only when every item passes. `data.items`
 lists every item with its location, code spans, per-run verdicts and
 confidences, median and pass flag. `data.failed` names each failing item.
 `data.records` gives each record's pass flag. A failing item is a result
@@ -222,6 +223,24 @@ judges every named record under one run name.
   threshold) and, for a routing answer, `routing: true` with `gating: false`;
   routing answers are reported as evidence but never appear in `lowest` or
   `low`, so only `checkable`, and `joined_by` when asked, decide the gate.
+- Borderline medians (REQ-JEV-0226). With threshold t (`--threshold`,
+  default 0.6), a gating answer whose three-run median m satisfies
+  t - 0.05 <= m < t + 0.05 passes the confidence check, even below t, and is
+  flagged for a human look. At 0.6 the band is 0.55 (inclusive) to 0.65
+  (exclusive). m < t - 0.05 fails, and m >= t + 0.05 passes unflagged. The
+  edges are compared as exact decimals of the unrounded median and threshold,
+  so no float rounding decides them. In the `jev_gate.py` report:
+  - `data.band` is `{"lower", "upper"}` for the applied `data.threshold`.
+  - Every answer has `borderline` (true or false). A borderline answer also
+    carries `human_review: true`, `threshold` and `band`, with its
+    `statement`, `question` and `median`.
+  - Each record has `borderline` (true when any gating answer is borderline,
+    whether or not the record passes) and `borderline_answers`.
+  - `lowest` keeps the measured median.
+
+  A borderline flag never fails a record. It never repairs a failing verdict,
+  missing or malformed data, or an incomparable record. Routing-only and `d_*`
+  answers are never flagged. Exit codes are unchanged.
 
 - `--definitions <file>` (repeatable) adds the definitions attached to each
   record to its requests (see Definitions); with no flag the repository's
