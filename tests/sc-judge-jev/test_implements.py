@@ -1860,6 +1860,21 @@ class AnswerContract(unittest.TestCase):
             self.assertTrue(got.ok, got)
             self.assertTrue(got.value["pass"])
 
+    def test_live_typed_choice_answer(self):
+        """The live client returns ChoiceAnswer values; accept those through typed_choice and the full check."""
+        live_answer = jj.decidr_client.typed_answer(choice("yes", 0.9))
+        self.assertIsInstance(live_answer, jj.decidr_client.ChoiceAnswer)
+        direct = ji.typed_choice({"meets": live_answer}, "meets", "r")
+        self.assertTrue(direct.ok, direct)
+        self.assertEqual(direct.value, ("yes", 0.9))
+
+        got = self._run(
+            ji.Selected("req", RECORDS[REQS[0]]),
+            lambda rid, body: {next(iter(body["questions"])): live_answer},
+        )
+        self.assertTrue(got.ok, got)
+        self.assertTrue(got.value["pass"])
+
     def test_malformed_answers(self):
         record = ji.Selected("req", RECORDS[REQS[0]])
         for bad in (
