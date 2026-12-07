@@ -12,7 +12,7 @@
     },
     "implements": {
       "type": "choice",
-      "instructions": "`edge` is one edge of the Mermaid flowchart in `flowchart`, from the record in `record`: `source` and `target` carry each node's id and display text, and `label` the edge label or null. `code` is the selected code: each entry is one capture with its `path`, lines and `text`. Judge only `edge` against `code`; use `record` and `flowchart` as context. Does this code implement this diagram edge?",
+      "instructions": "`edge` is one edge of the Mermaid flowchart in `flowchart`, from the record in `record`: `source` and `target` carry each node's id and display text, and `label` the edge label or null. `code` is the selected code: each entry is one capture with its `path`, lines and `text`. Judge only `edge` against `code`; use `record` and `flowchart` as context. Does this code implement this diagram edge exactly: the same condition, the same action and the same target, with no added condition, action, message, call or fallback? Answer no if the code does more or less than the edge, or if any code path does something no edge of `flowchart` shows.",
       "criteria": {
         "yes": "Yes.",
         "no": "No."
