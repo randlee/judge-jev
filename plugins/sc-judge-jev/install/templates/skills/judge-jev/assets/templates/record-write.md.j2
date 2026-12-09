@@ -9,8 +9,9 @@ required_variables:
   - title
   - tenets
   - prd_clauses
+  - concern
 defaults:
-  concern: ""
+  statement_limit: 2
   n: 3
   threshold: 0.6
   rationale: []
@@ -22,7 +23,7 @@ defaults:
 
 Write {{ n }} complete candidate texts for the {{ kind | upper }} record `{{ record_id }}`. Each candidate stands alone. Each must require every tenet below and nothing else.
 
-The requester’s named concern is `{{ concern }}`. Target one or two statements; three or four are allowed only when every statement serves that concern. Move unrelated statements to a proposed division rather than writing them into this record. Never write more than four statements or join independent duties to fit the target.
+The requester’s named concern is `{{ concern }}`; `statement_limit` is `{{ statement_limit }}`. Target one or two statements; the default of two allows three or four only when every statement serves that concern. Honour a caller limit of one and every other explicit ceiling up to four. Move unrelated statements to a proposed division rather than writing them into this record. Never write more than four statements or join independent duties to fit the target.
 
 ## Tenets: what the record must require
 

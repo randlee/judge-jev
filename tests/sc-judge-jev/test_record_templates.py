@@ -1,5 +1,6 @@
 """The runtime prompt templates of references/write-records.md and the commands that page gives."""
 
+import copy
 import json
 import re
 import shutil
@@ -91,6 +92,15 @@ class TemplateShape(unittest.TestCase):
                 self.assertTrue(
                     lines[1].startswith("name: judge-jev-record-"), lines[1]
                 )
+
+    def test_runtime_templates_require_the_requesters_concern(self):
+        lib = sc_compose()
+        for template, variables in ((TENETS, RECORD), (WRITE, write_vars())):
+            with (
+                self.subTest(template=template.name),
+                self.assertRaises(lib.ScComposeError),
+            ):
+                render(template, {k: v for k, v in variables.items() if k != "concern"})
 
     def test_write_template_never_reads_the_old_record(self):
         self.assertNotIn("record_text", WRITE.read_text(encoding="utf-8"))
@@ -291,7 +301,7 @@ class ReferenceCommands(unittest.TestCase):
                 if before is not None:
                     self.assertEqual(text, before)
 
-    def tenet_guard(self, source):
+    def tenet_guard(self, source, record_input=None):
         script = re.search(
             r"<<'PY_GUARD'\n(.*?)\nPY_GUARD\n",
             fenced("proposed_division"),
@@ -300,9 +310,10 @@ class ReferenceCommands(unittest.TestCase):
         path = self.dir / "tenets.json"
         path.write_text(json.dumps(source), encoding="utf-8")
         record = self.dir / "record.json"
-        record_input = {"concern": source.get("concern", RECORD["concern"])}
-        if "statement_limit" in source:
-            record_input["statement_limit"] = source["statement_limit"]
+        if record_input is None:
+            record_input = {"concern": source.get("concern", RECORD["concern"])}
+            if "statement_limit" in source:
+                record_input["statement_limit"] = source["statement_limit"]
         record.write_text(json.dumps(record_input), encoding="utf-8")
         done = run_child(
             [sys.executable, "-c", script, str(path), str(record)], text=True
@@ -357,6 +368,43 @@ class ReferenceCommands(unittest.TestCase):
         self.assertEqual([t for g in groups for t in g["tenets"]], source["tenets"])
         self.assertTrue(all("record_id" not in g for g in groups))
         self.assertFalse((self.dir / "record.md").exists())
+
+    def test_missing_requester_concern_returns_typed_blocked_reply(self):
+        for concern in (None, "", "   "):
+            record = {"statement_limit": 2}
+            if concern is not None:
+                record["concern"] = concern
+            with self.subTest(concern=concern):
+                code, result = self.tenet_guard(TENET_REPLY, record)
+                self.assertEqual((code, result["outcome"]), (2, "blocked"))
+                self.assertTrue(result["blocking_question"])
+                self.assertEqual(
+                    [t for g in result["proposed_division"] for t in g["tenets"]],
+                    TENET_REPLY["tenets"],
+                )
+
+    def test_missing_tenet_concern_returns_typed_blocked_reply(self):
+        source = copy.deepcopy(TENET_REPLY)
+        source["tenets"][0].pop("concern")
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+        self.assertTrue(result["blocking_question"])
+        self.assertEqual(
+            [t for g in result["proposed_division"] for t in g["tenets"]],
+            source["tenets"],
+        )
+
+    def test_lower_caller_limit_is_honoured(self):
+        source = {**TENET_REPLY, "statement_limit": 1}
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+        code, result = self.tenet_guard({**source, "tenets": source["tenets"][:1]})
+        self.assertEqual(
+            (code, result["outcome"], result["statement_limit"]), (0, "ready", 1)
+        )
+        source = self.source_fixture("three-statements-one-concern.json")
+        code, result = self.tenet_guard({**source, "statement_limit": 1})
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
 
     def test_default_target_is_two(self):
         code, result = self.tenet_guard(TENET_REPLY)
@@ -413,7 +461,7 @@ class ReferenceCommands(unittest.TestCase):
     @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
     def test_coverage_check(self):
         program = re.search(
-            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" '(.*?)' \"\$X/<writer>.json\"",
+            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" --slurpfile r \"\$X/record.json\" '(.*?)' \"\$X/<writer>.json\"",
             fenced("REJECT uncovered"),
             re.S,
         ).group(1)
@@ -430,7 +478,10 @@ class ReferenceCommands(unittest.TestCase):
         }
         (self.dir / "w.json").write_text(json.dumps(reply), encoding="utf-8")
 
-        def check(kind):
+        def check(kind, limit=2):
+            (self.dir / "record.json").write_text(
+                json.dumps({"statement_limit": limit}), encoding="utf-8"
+            )
             done = run_child(
                 [
                     "jq",
@@ -441,6 +492,9 @@ class ReferenceCommands(unittest.TestCase):
                     "--slurpfile",
                     "t",
                     str(self.dir / "tenets.json"),
+                    "--slurpfile",
+                    "r",
+                    str(self.dir / "record.json"),
                     program,
                     str(self.dir / "w.json"),
                 ],
@@ -461,6 +515,8 @@ class ReferenceCommands(unittest.TestCase):
             ],
         )
         self.assertEqual(check("adr")[2], "c3: ok")
+        self.assertEqual(check("req", 1)[0], "c1: REJECT caller statement limit")
+        self.assertEqual(check("req", 1)[4], "c5: REJECT caller statement limit")
         reply["cannot"] = [{"tenet": "T2", "why": "no measure"}]
         (self.dir / "w.json").write_text(json.dumps(reply), encoding="utf-8")
         self.assertEqual(check("req")[1], "c2: ok")

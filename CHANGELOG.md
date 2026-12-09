@@ -4,7 +4,7 @@
 
 ## 0.12.9 — 2026-12-09
 
-- Replace the absolute two-statement authoring cap with the tiered rule: target one or two (`statement_limit` defaults to 2); admit three or four only after checking each against the requester’s one named concern; block mixed concerns or more than four with a proposed division by concern, without an override. Keep the single-obligation statement rules, req-author routing and cross-record review. Deterministic fixtures cover a written three-statement single-concern source, a divided three-statement mixed source, and a blocked five-statement source.
+- Replace the absolute two-statement authoring cap with the tiered rule: target one or two (`statement_limit` defaults to 2); admit three or four only after checking each against the requester’s one named concern; block mixed concerns or more than four with a proposed division by concern, without an override. An explicit caller limit of one remains a hard limit of one; the three-or-four-statement exception applies to the default target of two, and other explicit limits remain ceilings up to four. Missing concern data returns a typed blocked reply, and both runtime templates require the requester’s concern. Keep the single-obligation statement rules, req-author routing and cross-record review. Deterministic fixtures cover a written three-statement single-concern source, a divided three-statement mixed source, and a blocked five-statement source.
 
 ## 0.12.8 — 2026-12-09
 

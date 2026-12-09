@@ -78,7 +78,7 @@ jq -r '"tenets \(.tenets | length), conflicts \(.conflicts | length), terms with
 ```
 
 - `conflicts` above 0: the record requires something a PRD clause forbids. Stop work on this record and list it for the owner with the conflict. Do not write around it.
-- Target one or two statements (`statement_limit` defaults to 2). Three or four are allowed only when every tenet serves the one concern the requester names. The tenets writer supplies a `concern` for each tenet after a semantic scope check; do not manufacture classifications from counts or keywords.
+- Target one or two statements (`statement_limit` defaults to 2). At the default target of two, three or four are allowed only when every tenet serves the one concern the requester names. Honour a caller limit of one; other explicit limits remain ceilings up to four. The tenets writer supplies a `concern` for each tenet after a semantic scope check; do not manufacture classifications from counts or keywords.
 - Mixed concerns: stop and return a proposed division by concern, keeping every tenet. Never move an unrelated statement into the record merely to fill the target. More than four statements or a requested target above four also returns `blocked` with a proposed division; no override. The owner supplies any new record IDs. Run this guard before any record writer:
 - Do not edit `tenets.json`. A tenet or concern you think is wrong goes back to the tenets writer, once, with the reason.
 
@@ -89,15 +89,25 @@ source = json.load(open(sys.argv[1], encoding="utf-8"))
 record = json.load(open(sys.argv[2], encoding="utf-8"))
 tenets = source["tenets"]
 limit = record.get("statement_limit", 2)
-concern = record["concern"]
+concern = record.get("concern")
+missing_concern = not isinstance(concern, str) or not concern.strip()
+effective_limit = 4 if type(limit) is int and limit == 2 else limit
 groups = {}
 for tenet in tenets:
-    groups.setdefault(tenet["concern"], []).append(tenet)
-if (type(limit) is not int or not 1 <= limit <= 4 or len(tenets) > 4
-        or not concern or any(name != concern for name in groups)):
+    name = tenet.get("concern")
+    if not isinstance(name, str) or not name.strip():
+        name = None
+        missing_concern = True
+    groups.setdefault(name, []).append(tenet)
+if (missing_concern or type(limit) is not int or not 1 <= limit <= 4
+        or len(tenets) > effective_limit or any(name != concern for name in groups)):
     print(json.dumps({
         "outcome": "blocked",
-        "blocking_question": "How should the requester divide these obligations by concern? Target one or two statements; three or four must all serve the one named concern. There is no override above four. The owner supplies new record IDs.",
+        "blocking_question": (
+            "What one concern does the requester name, and what concern does each obligation serve?"
+            if missing_concern else
+            "How should the requester divide these obligations by concern within the caller's limit? The default of two admits three or four only on one named concern. There is no override above four. The owner supplies new record IDs."
+        ),
         "proposed_division": [{"concern": name, "tenets": members} for name, members in groups.items()]
     }))
     raise SystemExit(2)
@@ -105,7 +115,7 @@ print(json.dumps({"outcome": "ready", "tenets": len(tenets), "statement_limit": 
 PY_GUARD
 ```
 
-Exit 2 stops this record before candidate writing or judging. The proposal groups the tenets by the writer's concern classification; it allocates no IDs. If a group still has more than four statements, the requester and req-author must re-check each statement and refine the division before writing. The guard checks supplied classifications; the requester and req-author remain responsible for their meaning.
+A missing, empty or invalid requester/tenet concern returns the same typed `blocked` reply (exit 2), asking for the missing scope judgement. Exit 2 stops this record before candidate writing or judging. The proposal groups the tenets by the writer's concern classification; it allocates no IDs. If a group still has more than four statements, the requester and req-author must re-check each statement and refine the division before writing. The guard checks supplied classifications; the requester and req-author remain responsible for their meaning.
 
 ## 1b. Definitions
 
@@ -127,12 +137,13 @@ Send `$X/write-prompt.md` to every record writer in one message. Save each reply
 Reject before measuring a candidate that leaves a tenet uncovered or, for a REQ or NFR, covers two tenets with one statement:
 
 ```bash
-jq -r --arg kind "$KIND" --slurpfile t "$X/tenets.json" '(.cannot // [] | map(.tenet)) as $cannot | .candidates[] | . as $c
+jq -r --arg kind "$KIND" --slurpfile t "$X/tenets.json" --slurpfile r "$X/record.json" '(.cannot // [] | map(.tenet)) as $cannot | .candidates[] | . as $c
   | [$t[0].tenets[].id | select(. as $id | $cannot | index($id) | not) | select(($c.covers[.] // []) | length == 0)] as $missing
   | [$c.covers[]?[]] as $all
   | "c\($c.n): " + (if ($missing | length) > 0 then "REJECT uncovered \($missing | join(","))"
       elif $kind != "adr" and ($all | length) != ($all | unique | length) then "REJECT one statement covers two tenets"
-      elif $kind != "adr" and ($all | unique | length) > 4 then "REJECT more than four statements" else "ok" end)' "$X/<writer>.json"
+      elif $kind != "adr" and ($all | unique | length) > 4 then "REJECT more than four statements"
+      elif $kind != "adr" and ($r[0].statement_limit // 2) != 2 and ($all | unique | length) > $r[0].statement_limit then "REJECT caller statement limit" else "ok" end)' "$X/<writer>.json"
 ```
 
 A tenet under `cannot` is not a rejection; list it in the report. For each candidate that printed `ok`, as `<v>` = `<writer>-c<n>`:
