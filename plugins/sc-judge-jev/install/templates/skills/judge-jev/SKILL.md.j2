@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.12.7
+version: 0.12.8
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -19,7 +19,7 @@ judge-jev sends each REQ, NFR or ADR record to Jev with its kind's question tree
 
 Records live today as Markdown in `docs/`; Raptor imports them into a SQLite DB, and the JSON index `--index` takes comes from that import. Later the records leave the repository: they live in Dolt and are checked out to a local SQLite DB with the same schema. judge-jev reads records only through Raptor's output, never `docs/` directly, so that move changes nothing for it. The index and DB are derived data: after records change, delete and regenerate them (today `scripts/extract.py`, then `scripts/load_sqlite.py`) before judging; never edit them or judge a stale one. Sitr code pointers are Raptor data keyed by record ID (`.raptor/` now, the DB later); judge-jev only consumes them.
 
-This file is the table of contents. Do Step 1 first. For writing or revising, then follow "Write or revise a record" below; req-author imports the draft before judging. For other modes, do Step 2 and read only the reference for your mode.
+This file is the table of contents. Do Step 1 first. To write or revise a record, follow "Write or revise a record" below; req-author imports it before judging. For other modes, continue with Step 2 and read only the reference for your mode.
 
 ## Step 1 - Verify dependencies
 
@@ -71,12 +71,16 @@ Exit 0 with `"issues": 0` means every record imported. Otherwise fix each diagno
 
 ## Write or revise a record
 
-Every new or revised REQ, NFR or ADR record takes two steps, in order:
+Before rendering or delegating, the requester divides the source: one concern per record, at most two independent tenets and two MUST/MUST NOT statements in total. Keep implementation detail, implied requirements, one-time cleanups and rationale out of the obligations; rationale belongs in its own section. Define the terms the record uses. If a source needs more than two tenets, return a proposed division for the requester to settle, with record IDs supplied by the owner. Never omit tenets, combine them into one statement, or raise `statement_limit` above 2 to fit a source.
+
+For each bounded source, take two steps, in order:
 
 1. Render a working draft from Raptor's record template, `assets/templates/raptor-<kind>-record.md.j2`, with `sc-compose`, using the template's required variables. Never hand-write a record's structure. For revisions, keep the original intact and preserve its metadata and sections; the rendered draft is a structure reference, not permission to overwrite them.
-2. Delegate the writing or repair to [req-author](../../agents/req-author.md), one record per agent, with the rendered draft and its documented input object (source, target file, header variables and tool paths). It judges with Jev and edits only the part Jev names. For a new record, leave the target file absent so req-author can render the completed record there. Do not hand-edit records in ad-hoc quality or diagnostic loops.
+2. Delegate the writing or repair to [req-author](../../agents/req-author.md), one record per agent, with the rendered draft’s path as `template_draft` and its documented input object (source, target file, header variables and tool paths). It judges with Jev and edits only the part Jev names. For a new record, leave the target file absent; req-author copies the rendered scaffold there and fills its sections without rendering again. Do not hand-edit records in ad-hoc quality or diagnostic loops.
 
-Only when req-author returns `blocked`, read `references/fix-strategy.md` for a targeted fix or `references/write-records.md` for replacement text. Use those manual loops, including jev-fix-proposer, only on the blocking question; unresolved source or scope decisions go to the owner. A missing agent is a dependency problem, not permission to bypass this route.
+Only when req-author returns `blocked`, read `references/fix-strategy.md` for a targeted fix or `references/write-records.md` for replacement text. Use those manual loops, including jev-fix-proposer, only on the blocking question; unresolved source or scope decisions go to the owner. A missing agent is a dependency problem, not permission to bypass this route. The two-tenet limit also holds in every fallback.
+
+Before acceptance, complete the [cross-record review](references/crosscheck.md#review-before-acceptance): compare every REQ, NFR and ADR sharing a term, command, file or behaviour. Record conflict, overlap and gap findings and their resolutions in a table in the PR description. Accept only when the review is complete and findings are empty or resolved; a quality pass alone is insufficient.
 
 ## Select the mode
 
@@ -127,6 +131,7 @@ Use req-author for record writing and fixes. In the blocked fallback only, you a
 - Never answer for Jev. A failed call is rerun once, then reported with its code and verbatim message; it is never a verdict.
 - Never report a judged failure without Jev's reasons: quote each failing or weak answer's per-run choice, confidence, criterion, runner-up, probability and criterion (including `Fix:`), and the `d_*` answers. Mark missing fields unavailable; never guess the word.
 - A record passes only when three identical runs give at least two `yes` verdicts and every gate-answer median is at least `T` - 0.05 (default `T` 0.6; a median from `T` - 0.05 up to `T` + 0.05 passes flagged `borderline` for a human look; `scripts/jev_gate.py`).
+- Accept a written or revised record only after the cross-record review is complete and all conflict, overlap and gap findings are resolved.
 - An accepted record is frozen: do not judge it again unless its text changes.
 - Keep the run files and `.sc/judge-jev/accepted.jsonl`. The log is `~/.sc-agent/logs/judge-jev.log.jsonl` and contains whole requests and record text. Pruning follows the sc-observability retention policy.
 

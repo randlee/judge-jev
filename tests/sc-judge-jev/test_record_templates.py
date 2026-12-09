@@ -283,10 +283,64 @@ class ReferenceCommands(unittest.TestCase):
                 if before is not None:
                     self.assertEqual(text, before)
 
+    def tenet_guard(self, source):
+        script = re.search(
+            r"<<'PY_GUARD'\n(.*?)\nPY_GUARD\n",
+            fenced("proposed_division"),
+            re.S,
+        ).group(1)
+        path = self.dir / "tenets.json"
+        path.write_text(json.dumps(source), encoding="utf-8")
+        record = self.dir / "record.json"
+        record.write_text(
+            json.dumps({"statement_limit": source.get("statement_limit", 2)}),
+            encoding="utf-8",
+        )
+        done = run_child(
+            [sys.executable, "-c", script, str(path), str(record)], text=True
+        )
+        self.assertFalse(done.stderr, done.stderr)
+        return done.returncode, json.loads(done.stdout)
+
+    def test_three_tenet_source_returns_lossless_division_before_writing(self):
+        source = json.loads(
+            (
+                ROOT / "tests/sc-judge-jev/fixtures/record-review/three-tenets.json"
+            ).read_text(encoding="utf-8")
+        )
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+        self.assertTrue(result["blocking_question"])
+        groups = result["proposed_division"]
+        self.assertTrue(all(1 <= len(g["tenets"]) <= 2 for g in groups))
+        self.assertEqual([t for g in groups for t in g["tenets"]], source["tenets"])
+        self.assertTrue(all("record_id" not in g for g in groups))
+        self.assertEqual(
+            {p.name for p in self.dir.iterdir()}, {"tenets.json", "record.json"}
+        )
+
+    def test_two_tenets_are_ready_without_overriding_the_cap(self):
+        code, result = self.tenet_guard(TENET_REPLY)
+        self.assertEqual(
+            (code, result["outcome"], result["statement_limit"]), (0, "ready", 2)
+        )
+
+    def test_raised_invalid_and_lower_exceeded_limits_block(self):
+        for limit in (3, 17, 0, True, "2", 1):
+            with self.subTest(limit=limit):
+                code, result = self.tenet_guard(
+                    {**TENET_REPLY, "statement_limit": limit}
+                )
+                self.assertEqual((code, result["outcome"]), (2, "blocked"))
+                self.assertEqual(
+                    [t for g in result["proposed_division"] for t in g["tenets"]],
+                    TENET_REPLY["tenets"],
+                )
+
     @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
     def test_coverage_check(self):
         program = re.search(
-            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" '(.*?)' \"\$X/<writer>.json\"",
+            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" --slurpfile r \"\$X/record.json\" '(.*?)' \"\$X/<writer>.json\"",
             fenced("REJECT uncovered"),
             re.S,
         ).group(1)
@@ -297,9 +351,13 @@ class ReferenceCommands(unittest.TestCase):
                 {"n": 2, "covers": {"T1": [1]}},
                 {"n": 3, "covers": {"T1": [1], "T2": [1]}},
                 {"n": 4, "covers": {"T1": [1, 2], "T2": []}},
+                {"n": 5, "covers": {"T1": [1, 2], "T2": [3]}},
             ]
         }
         (self.dir / "w.json").write_text(json.dumps(reply), encoding="utf-8")
+        (self.dir / "record.json").write_text(
+            json.dumps({"statement_limit": 2}), encoding="utf-8"
+        )
 
         def check(kind):
             done = run_child(
@@ -312,6 +370,9 @@ class ReferenceCommands(unittest.TestCase):
                     "--slurpfile",
                     "t",
                     str(self.dir / "tenets.json"),
+                    "--slurpfile",
+                    "r",
+                    str(self.dir / "record.json"),
                     program,
                     str(self.dir / "w.json"),
                 ],
@@ -327,6 +388,7 @@ class ReferenceCommands(unittest.TestCase):
                 "c2: REJECT uncovered T2",
                 "c3: REJECT one statement covers two tenets",
                 "c4: REJECT uncovered T2",
+                "c5: REJECT statement limit",
             ],
         )
         self.assertEqual(check("adr")[2], "c3: ok")

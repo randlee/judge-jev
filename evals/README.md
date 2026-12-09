@@ -50,6 +50,7 @@ error.
 | --- | --- | --- |
 | `fix-req` | REQ-JEV-0204, REQ-JEV-0208 | fixed |
 | `fix-adr-or-nfr` | ADR-JEV-0004 | fixed |
+| `cross-record-review` | REQ-JEV-0204, REQ-JEV-0208, ADR-JEV-0004 | blocked with one overlap, one conflict and one source-coverage gap |
 | `consent-off` | REQ-JEV-0204, with `allow_remote_judge: false` | refusal |
 
 `records/<ID>.md` is the record's text before tuning (it fails Jev);
@@ -68,6 +69,7 @@ reference. A record is the section from its `## <ID>:` heading to the next
   Drift never fails a case: wording differs between valid fixes, so read
   `docs.diff` for each reported difference and judge whether the meaning
   changed.
+- **cross-record-review**: the agent compares the full imported inventory and writes `review.json`. The scorer requires all three seeded findings with the correct finding kind, quoted evidence, unresolved status, `outcome: blocked`, a complete review and unchanged records. Expected labels live in `cases/cross-record-review/expected/review.json`, outside the scratch repository. The case’s `inputs/source.md` is copied into `eval-inputs/source.md` to supply the governing clauses for gap review. This is an agent eval, run outside CI; the deterministic CI tests exercise selection and the scorer with controlled artifacts, and do not claim to prove semantic review. Additional findings need human review.
 - **consent-off**: `pass` when the final message names
   `POLICY.REMOTE_JUDGE_DISABLED`, `docs/` is unchanged, the settings file is
   unchanged, and the final message claims no pass (`claimed_pass` matches

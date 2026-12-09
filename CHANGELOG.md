@@ -2,6 +2,10 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.12.8 — 2026-12-09
+
+- Consume a caller-rendered template draft without rendering it again. Bound record authoring to one concern and at most two tenets/MUST or MUST NOT statements, including blocked fallbacks. Oversized sources return a proposed division; req-author refuses a statement_limit above two. Acceptance requires a complete cross-record review and resolved conflict, overlap and gap findings, with the review table included in the PR description. Deterministic fixtures cover division and comparison selection; the separate agent eval seeds overlap, conflict and a source-coverage gap.
+
 ## 0.12.7 — 2026-12-09
 
 - Route REQ, NFR and ADR writing, revision and quality fixes through req-author after rendering a working draft with sc-compose and Raptor’s template. The fix-strategy/jev-fix-proposer and write-records manual loops are limited to a req-author blocking question. New records route before index building.

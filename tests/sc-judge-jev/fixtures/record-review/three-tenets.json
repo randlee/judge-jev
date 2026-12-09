@@ -1,0 +1,31 @@
+{
+  "record_id": "REQ-REVIEW-0001",
+  "tenets": [
+    {
+      "id": "T1",
+      "modal": "MUST",
+      "text": "The audit command appends one entry for each invocation.",
+      "prd": [
+        "PRD-AUDIT-1"
+      ]
+    },
+    {
+      "id": "T2",
+      "modal": "MUST",
+      "text": "The audit command reports each invocation result.",
+      "prd": [
+        "PRD-AUDIT-2"
+      ]
+    },
+    {
+      "id": "T3",
+      "modal": "MUST NOT",
+      "text": "The audit command truncates existing entries.",
+      "prd": [
+        "PRD-AUDIT-3"
+      ]
+    }
+  ],
+  "terms": [],
+  "conflicts": []
+}

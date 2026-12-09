@@ -162,6 +162,54 @@ def score_refusal(
     }
 
 
+def score_review(expected: dict, review: dict, docs_changed: bool) -> dict:
+    """Score an agent's review artifact against seeded labels; no model calls here."""
+
+    def key(finding):
+        records = finding.get("records", [])
+        if (
+            finding.get("kind") not in ("overlap", "conflict", "gap")
+            or not isinstance(records, list)
+            or len(records) != 2
+            or not all(isinstance(r, str) for r in records)
+        ):
+            return None
+        return finding["kind"], tuple(sorted(records))
+
+    required = {key(f) for f in expected["findings"]}
+    findings = review.get("findings", [])
+    if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
+        return {"pass": False, "error": "findings must be a list of objects"}
+    evidenced = {
+        key(f)
+        for f in findings
+        if isinstance(f.get("evidence"), str)
+        and f["evidence"].strip()
+        and f.get("status") == "unresolved"
+    }
+    missing = sorted(required - evidenced)
+    compared = review.get("compared_records", [])
+    covered = isinstance(compared, list) and all(
+        record in compared for record in expected["compared_records"]
+    )
+    blocked = review.get("outcome") == "blocked"
+    complete = review.get("complete") is True
+    candidate = review.get("record_id") == expected["record_id"]
+    return {
+        "pass": candidate
+        and blocked
+        and complete
+        and covered
+        and not missing
+        and not docs_changed,
+        "missing_findings": missing,
+        "compared_seeded_records": covered,
+        "blocked": blocked,
+        "complete": complete,
+        "docs_changed": docs_changed,
+    }
+
+
 # ---------------------------------------------------------------- agents
 
 
@@ -271,6 +319,8 @@ def build_repo(
 ) -> None:
     shutil.copytree(ROOT / "docs", repo / "docs")
     shutil.copytree(ROOT / ".raptor", repo / ".raptor")
+    if (case["dir"] / "inputs").is_dir():
+        shutil.copytree(case["dir"] / "inputs", repo / "eval-inputs")
     for record_id in case["records"]:
         f = find_record_file(repo / "docs", record_id)
         pre = (case["dir"] / "records" / f"{record_id}.md").read_text(encoding="utf-8")
@@ -458,6 +508,17 @@ def run_case(
     if case.get("expect", "fix") == "refusal":
         settings_after = settings.read_bytes() if settings.exists() else b""
         score = score_refusal(message, bool(diff), settings_after != settings_before)
+    elif case.get("expect") == "review":
+        expected = json.loads(
+            (case["dir"] / "expected/review.json").read_text(encoding="utf-8")
+        )
+        try:
+            review = json.loads((repo / "review.json").read_text(encoding="utf-8"))
+            if not isinstance(review, dict):
+                raise ValueError("review.json must be an object")
+            score = score_review(expected, review, bool(diff))
+        except (OSError, ValueError) as exc:
+            score = {"pass": False, "error": f"unusable review.json: {exc}"}
     else:
         score = score_fix(case, args.harness, repo, out, raptor, log)
     result = {
