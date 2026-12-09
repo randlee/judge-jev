@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-fix-strategy
-version: 0.12.6
+version: 0.12.7
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -13,6 +13,8 @@ description: How to fix a REQ, NFR or ADR record that fails Jev or passes below 
 ---
 
 # Fix strategy
+
+This is the manual fallback. First delegate to [req-author](../../../agents/req-author.md) as SKILL.md describes. Use this page only when it returns `blocked`, and only on the blocking question.
 
 Jev's answers say what is wrong. Ask Jev why before any edit; never reason about why. A low-confidence answer is unclear wording, not noise.
 
