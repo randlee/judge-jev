@@ -138,6 +138,48 @@ class Crosscheck(unittest.TestCase):
         self.assertIn("Logs SHOULD be short", questions["b2_restates"]["instructions"])
         self.assertIn("The CLI MAY rotate", questions["b4_restates"]["instructions"])
 
+    def test_authoring_review_selects_full_req_nfr_adr_corpus(self):
+        index = json.loads(
+            (Path(__file__).parent / "fixtures/record-review/index.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        self.index = write(self.root, "review-index.json", index)
+        candidate = "REQ-REVIEW-0001"
+        with mock.patch.object(jj.decidr_client, "call_batch_results") as calls:
+            code, out = run_cli(
+                [
+                    "crosscheck",
+                    "--req",
+                    candidate,
+                    "--index",
+                    self.index,
+                    "--against-all",
+                    "--split",
+                    "--dry-run",
+                ]
+            )
+        calls.assert_not_called()
+        self.assertEqual(code, 0, out)
+        self.assertEqual(out["data"]["pairs"], 5)
+        compared = [
+            question["instructions"]
+            for body in out["data"]["request_bodies"]
+            for key, question in body["questions"].items()
+            if key.endswith("_restates")
+        ]
+        self.assertEqual(len(compared), 5)
+        for record in index["requirements"] + index["decisions"]:
+            if record["id"] == candidate:
+                continue
+            with self.subTest(record=record["id"]):
+                self.assertEqual(sum(record["id"] in text for text in compared), 1)
+        joined = "\n".join(compared)
+        self.assertIn("MUST append each invocation to audit.jsonl.", joined)
+        self.assertIn("MUST NOT append any invocation to audit.jsonl.", joined)
+        self.assertIn("within 2 seconds", joined)
+        self.assertIn("append-only JSON Lines", joined)
+
     def test_explicit_statement_and_split_duplicates(self):
         code, out = self.cli("--against", B + ".s3", "--against", B, "--split")
         self.assertEqual(code, 0, out)

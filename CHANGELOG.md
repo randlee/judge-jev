@@ -2,6 +2,65 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.12.9 — 2026-12-09
+
+- Replace the absolute two-statement authoring cap with the tiered rule: target one or two (`statement_limit` defaults to 2); admit three or four only after checking each against the requester’s one named concern; block mixed concerns or more than four with a proposed division by concern, without an override. An explicit caller limit of one remains a hard limit of one; the three-or-four-statement exception applies to the default target of two, and other explicit limits remain ceilings up to four. Missing concern data returns a typed blocked reply, and both runtime templates require the requester’s concern. Keep the single-obligation statement rules, req-author routing and cross-record review. Deterministic fixtures cover a written three-statement single-concern source, a divided three-statement mixed source, and a blocked five-statement source.
+
+## 0.12.8 — 2026-12-09
+
+- Consume a caller-rendered template draft without rendering it again. Bound record authoring to one concern and at most two tenets/MUST or MUST NOT statements, including blocked fallbacks. Oversized sources return a proposed division; req-author refuses a statement_limit above two. Acceptance requires a complete cross-record review and resolved conflict, overlap and gap findings, with the review table included in the PR description. Deterministic fixtures cover division and comparison selection; the separate agent eval seeds overlap, conflict and a source-coverage gap.
+
+## 0.12.7 — 2026-12-09
+
+- Route REQ, NFR and ADR writing, revision and quality fixes through req-author after rendering a working draft with sc-compose and Raptor’s template. The fix-strategy/jev-fix-proposer and write-records manual loops are limited to a req-author blocking question. New records route before index building.
+
+## 0.12.6 — 2026-12-03
+
+- Borderline gate (REQ-JEV-0226). `jev_gate` passes a gating median m with t - 0.05 <= m < t + 0.05 (0.55 inclusive to 0.65 exclusive at 0.6), even below t, and flags it for a human look. Below t - 0.05 fails, so `--threshold t` now passes from t - 0.05 (flagged up to t + 0.05); no flag is added and the band width is fixed. A run file with a NaN or out-of-range confidence is refused with `INPUT.RUN_MALFORMED`. The band is decided on exact decimals of the unrounded median and threshold. The report adds `data.band`, a `borderline` flag on every answer (borderline ones also carry `human_review`, `threshold` and `band`), and record-level `borderline` and `borderline_answers`. The flag never fails a record, and never repairs a failing verdict or an incomparable record. Routing and `d_*` answers are never flagged. `implements` uses the same gate (REQ-JEV-0230), so its items pass in the band too and carry `borderline`.
+- Tests: `test_borderline_gate.py` uses fixed medians 0.549, 0.55, 0.60, 0.649 and 0.65 at 0.6, the same band at 0.8, and covers a failing verdict, a below-band answer alongside a borderline one, routing and diagnostic answers, and an incomparable record. Old boundary fixtures inside the new band were moved below it.
+
+## 0.12.5 — 2026-12-03
+
+- Routing questions no longer gate (REQ-JEV-0226). A question marked routing-only (Turtle `jj:routing true`, compiled to the wave's `routing: [ids]` in JSON; the SHACL shape allows at most one boolean) is still asked, and its choice still selects the next group, but `jev_gate` leaves it out of the gate. The shipped REQ and NFR trees (and their `diag-*` copies) mark `obligations`, so only `checkable`, and `joined_by` when asked, count toward the 0.6 gate. Each routing answer's result reason entry carries `routing: true`; the gate still lists it under `answers` (with `gating: false` and `routing: true`) as evidence, but leaves it out of `lowest` and `low`. A `routing` id that is not a question of its wave is refused. Question wording is unchanged.
+- Tests: `test_routing_not_gated.py` uses fixed fixture answers to run both trees three times through `quality` and the gate. It covers a routing answer at 0.0 and at 0.4 still selecting its group (1 → verdict, 2/3/4+ → `joined_by`) and passing, and a low `checkable` or `joined_by` still failing. It also checks the JSON/Turtle marker parity and the model check.
+
+## 0.12.4 — 2026-12-03
+
+- `implements --db`: record values are JSON-decoded only for the columns Raptor's schema types as object or array (`requirements`: dependencies, implementation_notes, product_applicability, related_documents, requirement_statement, success_criteria, test_strategy; `decisions`: alternatives, consequences, context, decision, impact_analysis, implementation, rationale, related_documents). Other text, such as a title of `[1]`, stays a string. A known column that does not hold a JSON object or array is `INPUT.MALFORMED`. The error names the snapshot, table, column, record and what was found, and its action says to upgrade judge-jev on Raptor schema skew rather than regenerate in a loop (PQA-F003, EXT-002). `docs/cli.md` documents this strict rule (AQA-F002, EXT-003).
+- `docs/cli.md`: the `implements` error table now covers raptor failing to run or returning an unusable freshness report (`DEPENDENCY.RAPTOR`), Raptor's input diagnostics passed through as `INPUT.MISSING`/`INPUT.MALFORMED`, and the `VALIDATION.INPUT` refusal for both or neither of `--index`/`--db`. It also gives the `--records-root` default (`--repository-root`) (RQA-F005, RQA-F006).
+
+## 0.12.3 — 2026-12-03
+
+- `implements` reads code pointers only from Raptor (REQ-JEV-0227, REQ-JEV-0230, REQ-JEV-0231): the `implementation_pointers` rows and records of one Raptor snapshot, the `--index` JSON or (new) the SQLite `--db` (pass exactly one); never `.raptor/` or `docs/`. Each row (`path_glob`, `language`, `query`, `capture`, `expect`, `kind`) is resolved in the code checkout given by a repeated `--checkout <repo_id>=<path>` (a missing mapping or path is `INPUT.MISSING`), expanded as Raptor expands `path_glob`, and run through sitr; only the named `capture` is judged. Many rows per record, from several repositories, are allowed; the selected code keeps repo_id, pointer id, kind, path and span. Zero captures is `IMPLEMENTS.NO_MATCH`, more than one for `exactly_one` is `INPUT.MALFORMED`, and a record with no row is reported as not judged (`data.not_judged`), makes no request and never passes; with no judged record `data.pass` is false.
+- Before any request (dry runs too) `implements` runs Raptor's read-only `raptor implements freshness --records-root <path> --index|--db <file>`: stale (exit 1) is `INDEX.STALE` naming the differing paths and commits and the regenerate remedy; exit 2 is forwarded as `INPUT.MISSING`/`INPUT.MALFORMED`. The executable comes from `--raptor`, `$RAPTOR_BIN` or PATH; absent, it is `DEPENDENCY.RAPTOR`. New `--records-root` (default `--repository-root`).
+- Removed the interim `--pointers` flag, its JSON loader, docs and tests (bead agt-gw3wj).
+- Tests: the close-hook replay now takes its pointers from fixture rows in `fixtures/implements/index.json` (code fixtures moved to `fixtures/implements/checkouts/`), with a helper capture in the query; an equivalent SQLite snapshot, two checkouts, missing/malformed rows, unsafe paths, invalid UTF-8 and the freshness fresh/stale/error cases are driven by a controlled stub script, with a sentinel that fails any judge-jev read under the records repository's `docs/` or `.raptor/`.
+
+## 0.12.2 — 2026-12-02
+
+- Run JSON no longer records machine paths. The `tree.path` and `record.source.raptor_index` of every run result are written relative to the working root (the nearest judge-jev install from `--repository-root`, else that directory) with POSIX separators; a file outside that root is written as `<outside-root>/<file name>`, never a user-home path (`judge_jev_paths.portable_path`). The committed author runs under `.sc/judge-jev/author/` (`REQ-JEV-0225`, `REQ-JEV-0227`, `REQ-JEV-0232`, `no-size-limits`) were rewritten the same way (tree paths to the install-relative `.codex/...`, Raptor indexes to repo-relative `.sc/...`) (no model was re-run). `drift` logs `old_index` and `new_index` the same way. `test_portable_run_paths.py` scans every committed file under `.sc/` and `site/examples/` for `/Users/`, `/home/`, `/private/`, `/var/folders`, `/root/`, `/Volumes/`, `/mnt/` and Windows drive paths, and runs `quality` and `drift` end to end with absolute index and tree paths to check that the logged events hold only relative paths.
+
+## 0.12.1 — 2026-12-02
+
+- `SKILL.md` and `jev-api.md`: records are read only through Raptor's output (the SQLite DB and the JSON `--index` from its import), never from `docs/`, so the planned move of records to Dolt (checked out to a same-schema SQLite DB) changes nothing for judge-jev. The index and DB are derived data, regenerated after records change and never edited or judged stale; Sitr code pointers are Raptor data keyed by record ID that judge-jev only consumes (Rand Lee, 2026-12-02).
+
+## 0.12.0 — 2026-12-02
+
+- New `implements` command (REQ-JEV-0228..0231): a review-time check for QA, phase-end review and final PR review.
+  - Each selected record's code pointer is run through sitr's existing `query()`, and the nonempty captures, with their paths and spans, are the selected code.
+  - Jev answers a typed yes/no `meets` question for each REQ/NFR MUST or MUST NOT statement and each ADR Decision paragraph or list item.
+  - Jev answers an `implements` question for each edge of an ADR Mermaid flowchart.
+  - The `quality` three-run median gate (`jev_gate`, threshold 0.6) decides each item, and a record passes only when every item passes.
+  - The Mermaid parser accepts a bounded flowchart subset and refuses every other form with `INPUT.MALFORMED`, naming the record, block and line.
+  - Preflight checks pointers, sources, extraction, diagram parsing and the new `IMPLEMENTS.NO_MATCH` (zero captures) for every record before any request.
+  - The question set ships as `assets/questions/implements.json`, and `doctor` validates it.
+- Code pointers come from an interim `--pointers` JSON file. The REQ-JEV-0227 pointer loader follows separately and plugs into the same `jev_implements.check` seam.
+- `tests/sc-judge-jev/test_implements.py` replays the pinned ADR-ABD-0003 close-hook fixture set (atm-bd PR #39, commit e67952b) through sitr with keyed three-run answer maps and a live-call sentinel. The missing-inbox variant fails on closed->inbox alone.
+
+## 0.11.8 — 2026-12-02
+
+- `fix-strategy.md`: own diagnostic questions offer plausible alternatives, including `none` or `other`; a question whose choices supply the suspected answer confirms a hypothesis but is not independent evidence (kept from the dropped `docs/quality-diagnostics-repeats` branch).
+
 ## 0.11.7 — 2026-12-02
 
 - #170: remove `term` from the REQ and NFR quality gate (Rand Lee's ruling, 2026-12-02; REQ-JEV-0226). Jev answered it near 0.63 P(yes) for a statement with project terms whatever the author supplied, so a well-defined record could not pass it reliably. `quality-req` and `quality-nfr` (JSON and Turtle) now gate on `obligations` and `checkable`, then `joined_by`; `diag-req` and `diag-nfr` follow. `d_term_kind` and the `d_term_*` diagnostics, including `d_term_why`, stay and gate nothing. Runs recorded before this change carry `term` answers, and consumer `--questions` overrides that still ask `term` keep gating on it.

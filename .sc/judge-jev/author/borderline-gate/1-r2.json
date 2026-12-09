@@ -1,0 +1,518 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "results": [
+      {
+        "record": {
+          "id": "REQ-JEV-0226",
+          "kind": "req",
+          "source": {
+            "raptor_index": ".sc/judge-jev/author/borderline-gate/index.json"
+          }
+        },
+        "tree": {
+          "id": "quality-req",
+          "sha256": "df4c17559767ae3b03b2dc74cc34ba83d9d540d8d18679d808dc8eedac15e694",
+          "source": "shipped",
+          "path": "../../records-quality-report/.sc/judge-jev/author/REQ-JEV-0232/runtime/.codex/skills/judge-jev/assets/questions/quality-req.json"
+        },
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:borderline-median",
+            "term": "borderline gating median",
+            "digest": "9842459cde4c2eeacd929f66063a1e31c941f06b6adc10d8037bbcffc3e104d5"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-checkable",
+            "term": "checkable",
+            "digest": "bd57e36f0a01fff5c294def5b954bb6218f40b0703105f4f07f2c6a9efdb9c85"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-gate",
+            "term": "gate",
+            "digest": "de065bdd62f910fe7b2d356ab7ab146a03c66daa5f6f5744986b692922b79612"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-report",
+            "term": "gate report",
+            "digest": "ddbbf9cd9a77d29817b9c20279ba36bcefeee1fa223212eecb7636e6a8debcbc"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-joined-by",
+            "term": "joined_by",
+            "digest": "e29f55a742d358f78a917627aac1e1b99794d287cf8a0a3cdb8e7d4f5ca73d45"
+          },
+          {
+            "iri": "urn:judge-jev:definition:non-routing",
+            "term": "non-routing questions",
+            "digest": "a03ae9cf20cad0ecb9e811cf49f274732cf5871f61b29f00ab711bff3200295a"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-obligations",
+            "term": "obligations",
+            "digest": "79708d1d53cd027ba1f895e662379816bdc5e294ea0eb1f7e84370f60b6ca5bf"
+          },
+          {
+            "iri": "urn:judge-jev:definition:quality-median-gate",
+            "term": "quality median gate",
+            "digest": "e48dd094a417214f2bbd7c57147e42053eb08ca76bbfbe3293e160055aa1feed"
+          },
+          {
+            "iri": "urn:judge-jev:definition:routing-only",
+            "term": "question used only for routing",
+            "digest": "ba27928b2ada41b0feb3bd8c5e8e860e518b47647418d860fc737f60de68b117"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-gate-trees",
+            "term": "shipped REQ and NFR gate trees",
+            "digest": "12fc0bd2141b95fb26f8a44ac40816562b8bbc2c251fceb6a0f840c1a9d9d80c"
+          },
+          {
+            "iri": "urn:judge-jev:definition:gate-drop-term-term",
+            "term": "term",
+            "digest": "a200362a25fd643d2f54c7bdfb503f179101557264cdc08420f7fb484d98c4d2"
+          }
+        ],
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "waves": [
+          {
+            "node": "wave-1",
+            "per": "statement",
+            "request_ids": [
+              "quality/REQ-JEV-0226.s1/wave-1/r1",
+              "quality/REQ-JEV-0226.s2/wave-1/r1",
+              "quality/REQ-JEV-0226.s3/wave-1/r1",
+              "quality/REQ-JEV-0226.s4/wave-1/r1",
+              "quality/REQ-JEV-0226.s5/wave-1/r1"
+            ],
+            "reason": [
+              {
+                "statement": {
+                  "index": 1,
+                  "modal": "Must",
+                  "text": "The shipped REQ and NFR gate trees MUST gate a statement only on non-routing questions (`checkable`, and `joined_by` when it is asked)."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.93,
+                    "probabilities": {
+                      "1": 0.95,
+                      "2": 0.03,
+                      "3": 0.01,
+                      "4+": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.03,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "needs a measure": 0.01,
+                      "no": 0.0,
+                      "yes": 0.99
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.01,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.76,
+                    "probabilities": {
+                      "none": 0.81,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.06,
+                      "undefined acronym": 0.09,
+                      "vague qualifier": 0.03
+                    },
+                    "runner_up": {
+                      "choice": "undefined acronym",
+                      "probability": 0.09,
+                      "criterion": "An acronym that is never expanded or defined. Fix: define the acronym."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "inspection or grep",
+                    "criterion": "Reading or searching files or output.",
+                    "confidence": 0.75,
+                    "probabilities": {
+                      "CLI run": 0.02,
+                      "inspection or grep": 0.8,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.18
+                    },
+                    "runner_up": {
+                      "choice": "unit test",
+                      "probability": 0.18,
+                      "criterion": "A unit or integration test."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 2,
+                  "modal": "Must",
+                  "text": "The quality median gate MUST accept a borderline gating median as passing confidence."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "1": 0.94,
+                      "2": 0.05,
+                      "3": 0.01,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.05,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.82,
+                    "probabilities": {
+                      "needs a measure": 0.12,
+                      "no": 0.0,
+                      "yes": 0.88
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.12,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.81,
+                    "probabilities": {
+                      "none": 0.85,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.07,
+                      "undefined acronym": 0.02,
+                      "vague qualifier": 0.05
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.07,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.82,
+                    "probabilities": {
+                      "CLI run": 0.04,
+                      "inspection or grep": 0.03,
+                      "needs a measure": 0.07,
+                      "none": 0.0,
+                      "unit test": 0.86
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.07,
+                      "criterion": "A check exists only once a number is given. Fix: add a threshold."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 3,
+                  "modal": "Must",
+                  "text": "The gate report MUST flag each borderline gating median for human review."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.96,
+                    "probabilities": {
+                      "1": 0.97,
+                      "2": 0.03,
+                      "3": 0.0,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.03,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.94,
+                    "probabilities": {
+                      "needs a measure": 0.04,
+                      "no": 0.0,
+                      "yes": 0.96
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.04,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.79,
+                    "probabilities": {
+                      "none": 0.83,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.08,
+                      "undefined acronym": 0.03,
+                      "vague qualifier": 0.05
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.08,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "unit test",
+                    "criterion": "A unit or integration test.",
+                    "confidence": 0.45,
+                    "probabilities": {
+                      "CLI run": 0.11,
+                      "inspection or grep": 0.32,
+                      "needs a measure": 0.01,
+                      "none": 0.0,
+                      "unit test": 0.56
+                    },
+                    "runner_up": {
+                      "choice": "inspection or grep",
+                      "probability": 0.32,
+                      "criterion": "Reading or searching files or output."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 4,
+                  "modal": "MustNot",
+                  "text": "A question used only for routing MUST NOT gate."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 1.0,
+                    "probabilities": {
+                      "1": 1.0,
+                      "2": 0.0,
+                      "3": 0.0,
+                      "4+": 0.0
+                    },
+                    "runner_up": null
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 0.97,
+                    "probabilities": {
+                      "needs a measure": 0.02,
+                      "no": 0.0,
+                      "yes": 0.98
+                    },
+                    "runner_up": {
+                      "choice": "needs a measure",
+                      "probability": 0.02,
+                      "criterion": "A check exists only once a measure is stated."
+                    }
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.81,
+                    "probabilities": {
+                      "none": 0.85,
+                      "project term defined in a linked record": 0.01,
+                      "project term defined nowhere": 0.07,
+                      "undefined acronym": 0.05,
+                      "vague qualifier": 0.02
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.07,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "inspection or grep",
+                    "criterion": "Reading or searching files or output.",
+                    "confidence": 0.41,
+                    "probabilities": {
+                      "CLI run": 0.03,
+                      "inspection or grep": 0.53,
+                      "needs a measure": 0.0,
+                      "none": 0.01,
+                      "unit test": 0.43
+                    },
+                    "runner_up": {
+                      "choice": "unit test",
+                      "probability": 0.43,
+                      "criterion": "A unit or integration test."
+                    }
+                  }
+                ]
+              },
+              {
+                "statement": {
+                  "index": 5,
+                  "modal": "MustNot",
+                  "text": "The shipped REQ and NFR gate trees MUST NOT ask `term`."
+                },
+                "answers": [
+                  {
+                    "id": "obligations",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+                    "choice": "1",
+                    "criterion": "One obligation.",
+                    "confidence": 0.92,
+                    "probabilities": {
+                      "1": 0.94,
+                      "2": 0.05,
+                      "3": 0.01,
+                      "4+": 0.0
+                    },
+                    "runner_up": {
+                      "choice": "2",
+                      "probability": 0.05,
+                      "criterion": "Two independent obligations."
+                    }
+                  },
+                  {
+                    "id": "checkable",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. Can a tester decide whether this statement holds?",
+                    "choice": "yes",
+                    "criterion": "Yes, by a test, a command run, or reading files.",
+                    "confidence": 1.0,
+                    "probabilities": {
+                      "needs a measure": 0.0,
+                      "no": 0.0,
+                      "yes": 1.0
+                    },
+                    "runner_up": null
+                  },
+                  {
+                    "id": "d_term_kind",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What kind of term in this statement is unclear?",
+                    "choice": "none",
+                    "criterion": "Every term is common usage or defined in the record.",
+                    "confidence": 0.65,
+                    "probabilities": {
+                      "none": 0.72,
+                      "project term defined in a linked record": 0.02,
+                      "project term defined nowhere": 0.18,
+                      "undefined acronym": 0.07,
+                      "vague qualifier": 0.01
+                    },
+                    "runner_up": {
+                      "choice": "project term defined nowhere",
+                      "probability": 0.18,
+                      "criterion": "A project term defined neither here nor in a linked record. Fix: define it or link the record."
+                    }
+                  },
+                  {
+                    "id": "d_check_method",
+                    "text": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. What would check this statement?",
+                    "choice": "inspection or grep",
+                    "criterion": "Reading or searching files or output.",
+                    "confidence": 0.98,
+                    "probabilities": {
+                      "CLI run": 0.0,
+                      "inspection or grep": 0.98,
+                      "needs a measure": 0.0,
+                      "none": 0.0,
+                      "unit test": 0.02
+                    },
+                    "runner_up": {
+                      "choice": "unit test",
+                      "probability": 0.02,
+                      "criterion": "A unit or integration test."
+                    }
+                  }
+                ]
+              }
+            ],
+            "matched_statements": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "next": "yes",
+            "verdict": null,
+            "models": [
+              "jev-1.14.0"
+            ]
+          }
+        ]
+      }
+    ],
+    "log": {
+      "run": "borderline-1-r2"
+    }
+  }
+}

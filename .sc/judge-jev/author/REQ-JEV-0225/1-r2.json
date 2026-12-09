@@ -16,7 +16,7 @@
           "id": "quality-req",
           "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
           "source": "shipped",
-          "path": "/Users/randlee/github/judge-jev-worktrees/records-quality-panels/.sc/judge-jev/author/REQ-JEV-0225/runtime/.codex/skills/judge-jev/assets/questions/quality-req.json"
+          "path": ".codex/skills/judge-jev/assets/questions/quality-req.json"
         },
         "definitions": [
           {

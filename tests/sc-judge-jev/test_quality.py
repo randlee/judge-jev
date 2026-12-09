@@ -120,11 +120,15 @@ def reason_entry(question_id, question, choice, confidence):
         if p < 0
         else None
     )
-    return {
+    entry = {
         **logged(question_id, question, choice, confidence),
         "probabilities": probabilities,
         "runner_up": runner_up,
     }
+    # the shipped trees mark their routing-only questions (REQ-JEV-0226); the result flags them
+    if question_id in tree_node("quality-req.json").get("routing", ()):
+        entry["routing"] = True
+    return entry
 
 
 def logged(question_id, question, choice, confidence):
@@ -138,9 +142,13 @@ def logged(question_id, question, choice, confidence):
 
 
 def plain(reason):
-    """A result reason as the log holds it: without the revealed probabilities and runner-up."""
+    """A result reason as the log holds it: without the revealed probabilities, runner-up and routing flag."""
     return [
-        {k: v for k, v in entry.items() if k not in ("probabilities", "runner_up")}
+        {
+            k: v
+            for k, v in entry.items()
+            if k not in ("probabilities", "runner_up", "routing")
+        }
         for entry in reason
     ]
 
@@ -226,12 +234,16 @@ class DryRun(QualityCase):
                 "id": "quality-adr",
                 "sha256": hashlib.sha256(shipped.read_bytes()).hexdigest(),
                 "source": "shipped",
-                "path": str(jj.QUESTIONS_DIR / "quality-adr.json"),
+                "path": "<outside-root>/quality-adr.json",
             },
         )
         self.assertEqual(
             data["record"],
-            {"id": "ADR-T-0001", "kind": "adr", "source": {"raptor_index": self.index}},
+            {
+                "id": "ADR-T-0001",
+                "kind": "adr",
+                "source": {"raptor_index": f"<outside-root>/{Path(self.index).name}"},
+            },
         )
         wave = data["wave"]
         self.assertEqual(wave["node"], "wave-1")
@@ -624,7 +636,7 @@ class TreeOverride(QualityCase):
                 "id": "variant-7",
                 "sha256": hashlib.sha256(Path(path).read_bytes()).hexdigest(),
                 "source": "override",
-                "path": path,
+                "path": "<outside-root>/variant.json",
             },
         )
         self.assertEqual(
@@ -797,7 +809,7 @@ class QaFindings(QualityCase):
                 (QUESTIONS / "quality-req.json").read_bytes()
             ).hexdigest(),
             "source": "shipped",
-            "path": str(jj.QUESTIONS_DIR / "quality-req.json"),
+            "path": "<outside-root>/quality-req.json",
         }
 
         def refs(rid):
@@ -805,7 +817,9 @@ class QaFindings(QualityCase):
                 "record": {
                     "id": rid,
                     "kind": "req",
-                    "source": {"raptor_index": self.index},
+                    "source": {
+                        "raptor_index": f"<outside-root>/{Path(self.index).name}"
+                    },
                 },
                 "tree": tree,
             }

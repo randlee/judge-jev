@@ -1,0 +1,35 @@
+{
+  "record_id": "REQ-JEV-0204",
+  "outcome": "blocked",
+  "compared_records": [
+    "REQ-JEV-0208",
+    "ADR-JEV-0004"
+  ],
+  "findings": [
+    {
+      "kind": "overlap",
+      "records": [
+        "REQ-JEV-0204",
+        "REQ-JEV-0208"
+      ],
+      "reason": "Identical obligation for the same command, file, invocation and JSON object; ownership needs resolution."
+    },
+    {
+      "kind": "conflict",
+      "records": [
+        "REQ-JEV-0204",
+        "ADR-JEV-0004"
+      ],
+      "reason": "For every audit invocation the candidate requires appending an object to audit.jsonl, while the ADR forbids that same append."
+    },
+    {
+      "kind": "gap",
+      "records": [
+        "REQ-JEV-0204",
+        "REQ-JEV-0208"
+      ],
+      "reason": "The governing source requires stdout to contain recorded plus a newline after every invocation; neither the candidate nor its related records imposes that output obligation.",
+      "source_clause": "PRD-AUDIT-2"
+    }
+  ]
+}

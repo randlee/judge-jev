@@ -4,7 +4,7 @@ Draft. Two primitive commands each compose single Jev requests; the profile
 run calls the second primitive once per pair and aggregates the results.
 Every command takes `--dry-run`.
 
-The live commands `quality`, `batch`, `drift`, `compare-definition`, and `crosscheck` accept
+The live commands `quality`, `batch`, `drift`, `compare-definition`, `crosscheck` and `implements` accept
 `--project <name>` for the run's project/phase. With an omitted or empty flag,
 judge-jev passes `None` and sc-agent resolves `SC_PROJECT` or its own configuration.
 There is no default project. If sc-agent returns `config.missing_project`,
@@ -98,6 +98,73 @@ leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
 `RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
 Details: the installed `references/crosscheck-report.md`.
 
+## `judge-jev implements`
+
+```text
+judge-jev implements (--req|--adr|--nfr <id>)... (--index <file> | --db <file>)
+    [--checkout <repo_id>=<path>]... [--records-root <path>] [--raptor <path>] [--runs 3] [--threshold <p>] [--questions <file>] [--project <name>]
+    [--run-name <name>] [--repository-root <path>] [--dry-run | --answers-file <file>]
+```
+
+REQ-JEV-0227..0231. This is a review-time check, run at QA, phase-end review
+and final PR review. Code pointers are Raptor's `implementation_pointers`
+rows and records, read only from one Raptor snapshot: the `--index` JSON or the `--db` SQLite database (never
+from `.raptor/` or `docs/`); a record may have many. Each row's `repo_id`
+needs a `--checkout <repo_id>=<path>` of that code at the review revision
+(missing: `INPUT.MISSING`). Before any request, `raptor implements freshness`
+(read-only; `--raptor`, `$RAPTOR_BIN` or PATH, else `DEPENDENCY.RAPTOR`)
+checks the snapshot against `--records-root` (default `--repository-root`,
+itself default `.`); stale is `INDEX.STALE`. Pass exactly one snapshot:
+both `--index` and `--db`, or neither, is `VALIDATION.INPUT`. From `--db`, only
+the record columns Raptor's schema types as object or array are JSON-decoded;
+other text, such as a title of `[1]`, stays a string, and a known JSON column
+that holds anything else is refused with `INPUT.MALFORMED`. A record
+without a row is not judged and never passes.
+
+sitr `query()` runs on each file `path_glob` selects. The selected code is
+the nonempty captures named by the row's `capture` (zero is
+`IMPLEMENTS.NO_MATCH`; more than one for `exactly_one` is `INPUT.MALFORMED`),
+each carrying its repo_id, pointer id, kind, path and span. Jev then answers one
+typed yes/no choice per item per run, and runs are keyed by item identity:
+
+- `meets` for each REQ/NFR MUST or MUST NOT statement;
+- `meets` for each ADR Decision paragraph or list item, excluding headings
+  and Mermaid blocks;
+- `implements` for each ADR Mermaid flowchart edge. The accepted subset is
+  `flowchart TD|TB|BT|LR|RL`, `id["text"]` with `<br/>`, `A --> B`,
+  `A -->|label| B`, skipped `style` lines and `%%` comments; anything else is
+  `INPUT.MALFORMED`, naming the record, block and line.
+
+The gate is `quality`'s rule (`jev_gate.gate`), applied per item across
+exactly three runs (`--runs` must be 3). An item passes when `yes` wins a
+majority of runs and its median confidence passes `--threshold`
+(default 0.6) under the same borderline band as `quality` (a median from
+threshold - 0.05 up to threshold + 0.05 passes, flagged `borderline` on the item). A record passes only when every item passes. `data.items`
+lists every item with its location, code spans, per-run verdicts and
+confidences, median and pass flag. `data.failed` names each failing item.
+`data.records` gives each record's pass flag. A failing item is a result
+(exit 0).
+
+Preflight checks every record before any request, and a single failure
+means no request is sent:
+
+| Condition | Error |
+|---|---|
+| The Raptor snapshot is stale (`raptor implements freshness`) | `INDEX.STALE` (names the differing paths and commits; regenerate) |
+| A record has no pointer row | not an error: reported in `data.not_judged`, no request, never a pass |
+| No `--checkout` for a row's repo_id, a missing checkout folder or a missing source file | `INPUT.MISSING` (names the record, pointer, repo_id or path) |
+| An invalid pointer row, an unsafe `path_glob`, invalid UTF-8, an invalid sitr query, more than one named capture for `exactly_one`, or an unsupported diagram | `INPUT.MALFORMED` |
+| A pointer's query has zero nonempty named captures | `IMPLEMENTS.NO_MATCH` (names the record, pointer and paths) |
+| Both `--index` and `--db`, or neither | `VALIDATION.INPUT` |
+| With `--db`, a record column that Raptor's schema types as an object or array (for example `requirements.requirement_statement` or `decisions.decision`) does not hold a JSON object or array | `INPUT.MALFORMED` (strict: never passed on as text; `data` names the snapshot, table, column, record and what was found) |
+| Raptor's freshness input diagnostics (exit status 2: `*_UNREADABLE`, or an invalid snapshot or identity) | passed through as `INPUT.MISSING` (unreadable) or `INPUT.MALFORMED` (invalid), with Raptor's code in `raptor_code` |
+| No raptor executable, raptor failing to run, or an unusable freshness report (not JSON, or a state that does not match the exit status) | `DEPENDENCY.RAPTOR` |
+
+An answer other than yes/no with a finite confidence is
+`DECIDR.RESPONSE_INVALID`. `--answers-file` keys are `<item>/r<run>`, where
+items are `<record>.s<n>` and `<record>.m<block>.e<n>`. Installed details:
+`references/implements.md`.
+
 ## `judge-jev quality`
 
 ```
@@ -145,6 +212,39 @@ judges every named record under one run name.
   That file is per user and shared by every repository and worktree; `--run-name` tags a run's events. In the result, each answer carries
   `probabilities` (every option) and `runner_up` (the option Jev nearly chose: its name, probability and criterion),
   and each wave carries `models`, the Jev versions that answered.
+- Routing-only questions (REQ-JEV-0226). A tree question marked `jj:routing true`
+  (Turtle) is asked, and its choice selects the next group, but it never gates.
+  The Turtle `jj:routing` is the source: `jev_graph` compiles it into the
+  wave's JSON `routing` key, a list of that wave's question ids (an id that is
+  not a question of the wave is refused). The shipped REQ and NFR trees mark
+  `obligations`. In the result, the reason entry of each routing answer carries
+  `routing: true`; the logged reason does not. `jev_gate.py` lists every answer
+  under `answers` with `gating` (true when the answer counts toward the
+  threshold) and, for a routing answer, `routing: true` with `gating: false`;
+  routing answers are reported as evidence but never appear in `lowest` or
+  `low`, so only `checkable`, and `joined_by` when asked, decide the gate.
+- Borderline medians (REQ-JEV-0226). With threshold t (`--threshold`,
+  default 0.6), a gating answer whose three-run median m satisfies
+  t - 0.05 <= m < t + 0.05 passes the confidence check, even below t, and is
+  flagged for a human look. At 0.6 the band is 0.55 (inclusive) to 0.65
+  (exclusive). m < t - 0.05 fails, and m >= t + 0.05 passes unflagged. The
+  edges are compared as exact decimals of the unrounded median and threshold,
+  so no float rounding decides them. The effective pass floor of
+  `--threshold t` is therefore t - 0.05 (flagged up to t + 0.05); the band
+  width is fixed by REQ-JEV-0226 and no flag changes it. A run file with a
+  non-finite or out-of-range confidence (such as NaN) is refused with
+  `INPUT.RUN_MALFORMED` (exit 2). In the `jev_gate.py` report:
+  - `data.band` is `{"lower", "upper"}` for the applied `data.threshold`.
+  - Every answer has `borderline` (true or false). A borderline answer also
+    carries `human_review: true`, `threshold` and `band`, with its
+    `statement`, `question` and `median`.
+  - Each record has `borderline` (true when any gating answer is borderline,
+    whether or not the record passes) and `borderline_answers`.
+  - `lowest` keeps the measured median.
+
+  A borderline flag never fails a record. It never repairs a failing verdict,
+  missing or malformed data, or an incomparable record. Routing-only and `d_*`
+  answers are never flagged. Exit codes are unchanged.
 
 - `--definitions <file>` (repeatable) adds the definitions attached to each
   record to its requests (see Definitions); with no flag the repository's
