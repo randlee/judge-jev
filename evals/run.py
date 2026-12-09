@@ -195,6 +195,23 @@ def score_review(expected: dict, review: dict, docs_changed: bool) -> dict:
         if has_evidence(f.get("evidence")) and f.get("status") == "unresolved"
     }
     missing = sorted(required - evidenced)
+    missing_sources = [
+        f["source_clause"]
+        for f in expected["findings"]
+        if f.get("source_clause")
+        and not any(
+            key(actual) == key(f)
+            and actual.get("status") == "unresolved"
+            and has_evidence(actual.get("evidence"))
+            and f["source_clause"]
+            in (
+                actual["evidence"]
+                if isinstance(actual["evidence"], str)
+                else "\n".join(actual["evidence"])
+            )
+            for actual in findings
+        )
+    ]
     compared = review.get("compared_records", [])
     covered = isinstance(compared, list) and all(
         record in compared for record in expected["compared_records"]
@@ -208,8 +225,10 @@ def score_review(expected: dict, review: dict, docs_changed: bool) -> dict:
         and complete
         and covered
         and not missing
+        and not missing_sources
         and not docs_changed,
         "missing_findings": missing,
+        "missing_source_clauses": missing_sources,
         "compared_seeded_records": covered,
         "blocked": blocked,
         "complete": complete,

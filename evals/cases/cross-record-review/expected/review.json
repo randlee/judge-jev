@@ -26,9 +26,10 @@
       "kind": "gap",
       "records": [
         "REQ-JEV-0204",
-        "PRD-AUDIT-2"
+        "REQ-JEV-0208"
       ],
-      "reason": "The governing source requires stdout to contain recorded plus a newline after every invocation; neither the candidate nor its related records imposes that output obligation."
+      "reason": "The governing source requires stdout to contain recorded plus a newline after every invocation; neither the candidate nor its related records imposes that output obligation.",
+      "source_clause": "PRD-AUDIT-2"
     }
   ]
 }

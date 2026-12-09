@@ -66,6 +66,8 @@ pairs). Probabilities are model outputs, not measured correctness.
 
 A written or revised record needs both its quality gate and a cross-record review before acceptance. Compare it with every REQ, NFR and ADR sharing a term, command, file or behaviour. Use a fresh Raptor import of the full records inventory, including the final candidate; never reuse the index from before an edit. If that inventory or the definitions needed to interpret it are unavailable, report the missing scope and return `blocked`.
 
+Read record text only from Raptor’s fresh imported index or DB; never read record Markdown directly. Keep every index, request, result and other scratch file inside the working repository (for example `.sc/judge-jev/review/`), never `/tmp` or another outside directory.
+
 Use all records as the conservative selection, rather than guessing which names or words are related. This includes the relevant records even when the same behaviour uses different wording:
 
 ```bash
@@ -85,7 +87,7 @@ For each relevant pair, compare the obligations and their conditions and report:
 
 Compatible refinement is not automatically duplication. A probability is a reading lead, never a finding or an acceptance threshold. Explain each finding with the record IDs, shared concern and exact imported clauses; check source coverage for gaps as well as pairwise contradictions. Resolve a finding with the record owner; never weaken or delete an obligation to clear the table. If resolving it changes the candidate, regenerate the import, judge it again and review that final text. Related accepted records stay frozen unless their owner authorizes a revision.
 
-Save the reviewed candidate, fresh index identity, compared record IDs and findings/resolutions with the authoring evidence. A table in the PR description must show this review, for example:
+Every finding, including a gap, pairs two record IDs; cite its governing source/PRD clause in evidence. Save the reviewed candidate, fresh index identity, every compared record ID and findings/resolutions with the authoring evidence. A table in the PR description must show this review, for example:
 
 | Candidate | Compared record | Shared term/command/file/behaviour | Finding (conflict/overlap/gap or none) | Evidence | Resolution/status |
 | --- | --- | --- | --- | --- | --- |

@@ -157,7 +157,7 @@ class ReviewTests(unittest.TestCase):
                 {
                     "kind": f["kind"],
                     "records": list(reversed(f["records"])),
-                    "evidence": f["reason"],
+                    "evidence": f.get("source_clause", "") + " " + f["reason"],
                     "status": "unresolved",
                     "resolution": None,
                 }
@@ -177,10 +177,19 @@ class ReviewTests(unittest.TestCase):
             finding["evidence"] = [finding["evidence"]]
         self.assertTrue(run.score_review(self.expected, review, False)["pass"])
         gap = next(f for f in review["findings"] if f["kind"] == "gap")
-        gap["records"] = [self.expected["record_id"], "REQ-JEV-0208"]
+        gap["records"] = [self.expected["record_id"], "PRD-AUDIT-2"]
         score = run.score_review(self.expected, review, False)
         self.assertFalse(score["pass"])
         self.assertEqual([f[0] for f in score["missing_findings"]], ["gap"])
+
+    def test_gap_pair_requires_its_source_clause_in_evidence(self):
+        review = copy.deepcopy(self.review)
+        gap = next(f for f in review["findings"] if f["kind"] == "gap")
+        gap["evidence"] = "Unspecified source requirement is missing."
+        score = run.score_review(self.expected, review, False)
+        self.assertFalse(score["pass"])
+        self.assertEqual(score["missing_findings"], [])
+        self.assertEqual(score["missing_source_clauses"], ["PRD-AUDIT-2"])
 
     def test_empty_non_string_and_mixed_evidence_arrays_fail(self):
         for evidence in ([], [""], ["   "], ["quote", None], {"quote": "clause"}):
