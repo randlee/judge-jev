@@ -27,28 +27,43 @@ PROVENANCE = "# Copied from randlee/raptor "
 
 def _upstream(kind: str) -> str | None:
     """Raptor's template at REF, or None when the checkout or ref is missing."""
-    got = subprocess.run(["git", "-C", str(RAPTOR), "show", f"{REF}:templates/{kind}-new.md.j2"],
-                         capture_output=True, text=True, check=False)
+    got = subprocess.run(
+        ["git", "-C", str(RAPTOR), "show", f"{REF}:templates/{kind}-new.md.j2"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
     return got.stdout if got.returncode == 0 else None
 
 
 def _ours(kind: str) -> str:
     """Our copy without its provenance line, the one line the copy adds."""
-    lines = (OURS / f"raptor-{kind}-record.md.j2").read_text(encoding="utf-8").splitlines(keepends=True)
+    lines = (
+        (OURS / f"raptor-{kind}-record.md.j2")
+        .read_text(encoding="utf-8")
+        .splitlines(keepends=True)
+    )
     return "".join(line for line in lines if not line.startswith(PROVENANCE))
 
 
 @unittest.skipIf(os.environ.get("CI"), "local only: needs a Raptor checkout")
-@unittest.skipUnless((RAPTOR / ".git").exists(), f"no Raptor checkout at {RAPTOR} (set RAPTOR_REPO)")
+@unittest.skipUnless(
+    (RAPTOR / ".git").exists(), f"no Raptor checkout at {RAPTOR} (set RAPTOR_REPO)"
+)
 class RaptorTemplateDrift(unittest.TestCase):
     def test_copies_match_raptor(self) -> None:
         for kind in KINDS:
             with self.subTest(kind=kind):
                 upstream = _upstream(kind)
-                self.assertIsNotNone(upstream, f"{REF}:templates/{kind}-new.md.j2 not found in {RAPTOR}")
-                self.assertEqual(_ours(kind), upstream,
-                                 f"raptor-{kind}-record.md.j2 drifted from Raptor {REF}; recopy it and update "
-                                 f"its provenance line")
+                self.assertIsNotNone(
+                    upstream, f"{REF}:templates/{kind}-new.md.j2 not found in {RAPTOR}"
+                )
+                self.assertEqual(
+                    _ours(kind),
+                    upstream,
+                    f"raptor-{kind}-record.md.j2 drifted from Raptor {REF}; recopy it and update "
+                    f"its provenance line",
+                )
 
 
 if __name__ == "__main__":
