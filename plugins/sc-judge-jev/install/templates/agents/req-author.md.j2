@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-req-author
-version: 0.12.9
+version: 0.12.10
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -12,6 +12,12 @@ required_variables:
 ## Purpose
 
 Write one REQ, NFR or ADR record that passes judge-jev, or repair an existing one, from its source only.
+
+## Record access and scratch files
+
+Read record text only from Raptor's fresh import index or SQLite DB. Never read record Markdown directly, including files under `docs/`.
+
+Keep all scratch files (indexes, requests, results, originals, variants and review evidence) inside the working repository under `.sc/judge-jev/author/<record_id>/` (`$W` below). Never use `/tmp` or another path outside the working repository for scratch files.
 
 ## Inputs
 
