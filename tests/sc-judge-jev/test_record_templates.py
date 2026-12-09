@@ -24,6 +24,7 @@ RECORD = {
     "record_id": "REQ-ABC-0001",
     "kind": "req",
     "title": "One listener",
+    "concern": "server lifecycle",
     "record_text": "### Requirement Statement\n\n- The server MUST do x and OLD-TEXT-MARKER.",
     "prd_clauses": [{"id": "PRD-CMD-1", "text": "Every command returns a Result."}],
 }
@@ -34,9 +35,16 @@ TENET_REPLY = {
             "id": "T1",
             "modal": "MUST",
             "text": "The server does x.",
+            "concern": "server lifecycle",
             "prd": ["PRD-CMD-1"],
         },
-        {"id": "T2", "modal": "MUST NOT", "text": "The server does y.", "prd": []},
+        {
+            "id": "T2",
+            "modal": "MUST NOT",
+            "text": "The server does y.",
+            "concern": "server lifecycle",
+            "prd": [],
+        },
     ],
     "rationale": ["x keeps callers simple"],
     "terms": [
@@ -292,55 +300,120 @@ class ReferenceCommands(unittest.TestCase):
         path = self.dir / "tenets.json"
         path.write_text(json.dumps(source), encoding="utf-8")
         record = self.dir / "record.json"
-        record.write_text(
-            json.dumps({"statement_limit": source.get("statement_limit", 2)}),
-            encoding="utf-8",
-        )
+        record_input = {"concern": source.get("concern", RECORD["concern"])}
+        if "statement_limit" in source:
+            record_input["statement_limit"] = source["statement_limit"]
+        record.write_text(json.dumps(record_input), encoding="utf-8")
         done = run_child(
             [sys.executable, "-c", script, str(path), str(record)], text=True
         )
         self.assertFalse(done.stderr, done.stderr)
         return done.returncode, json.loads(done.stdout)
 
-    def test_three_tenet_source_returns_lossless_division_before_writing(self):
-        source = json.loads(
-            (
-                ROOT / "tests/sc-judge-jev/fixtures/record-review/three-tenets.json"
-            ).read_text(encoding="utf-8")
-        )
-        code, result = self.tenet_guard(source)
-        self.assertEqual((code, result["outcome"]), (2, "blocked"))
-        self.assertTrue(result["blocking_question"])
-        groups = result["proposed_division"]
-        self.assertTrue(all(1 <= len(g["tenets"]) <= 2 for g in groups))
-        self.assertEqual([t for g in groups for t in g["tenets"]], source["tenets"])
-        self.assertTrue(all("record_id" not in g for g in groups))
-        self.assertEqual(
-            {p.name for p in self.dir.iterdir()}, {"tenets.json", "record.json"}
+    def source_fixture(self, name):
+        return json.loads(
+            (ROOT / "tests/sc-judge-jev/fixtures/record-review" / name).read_text(
+                encoding="utf-8"
+            )
         )
 
-    def test_two_tenets_are_ready_without_overriding_the_cap(self):
+    def test_three_single_concern_statements_are_admitted_and_written(self):
+        source = self.source_fixture("three-statements-one-concern.json")
+        code, result = self.tenet_guard(source)
+        self.assertEqual(
+            (code, result["outcome"], result["statement_limit"]), (0, "ready", 2)
+        )
+        variables = {
+            "id": source["record_id"],
+            "title": "Audit history",
+            "status": "Draft",
+            "version": "1.0",
+            "created": "2026-12-09",
+            "last_updated": "2026-12-09",
+            "owner": "fixture",
+            "must": [t["text"] for t in source["tenets"] if t["modal"] == "MUST"],
+            "must_not": [
+                t["text"] for t in source["tenets"] if t["modal"] == "MUST NOT"
+            ],
+        }
+        doc = render(TEMPLATES / "raptor-req-record.md.j2", variables)
+        target = self.dir / "record.md"
+        target.write_text(doc, encoding="utf-8")
+        for tenet in source["tenets"]:
+            self.assertIn("- " + tenet["text"], target.read_text(encoding="utf-8"))
+        self.assertEqual(
+            sum(line.startswith("- ") and "MUST" in line for line in doc.splitlines()),
+            3,
+        )
+
+    def test_three_mixed_concern_statements_return_a_lossless_division(self):
+        source = self.source_fixture("three-statements-mixed-concerns.json")
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+        groups = result["proposed_division"]
+        self.assertEqual(
+            [g["concern"] for g in groups], ["audit history", "profile images"]
+        )
+        self.assertEqual([t for g in groups for t in g["tenets"]], source["tenets"])
+        self.assertTrue(all("record_id" not in g for g in groups))
+        self.assertFalse((self.dir / "record.md").exists())
+
+    def test_default_target_is_two(self):
         code, result = self.tenet_guard(TENET_REPLY)
         self.assertEqual(
             (code, result["outcome"], result["statement_limit"]), (0, "ready", 2)
         )
 
-    def test_raised_invalid_and_lower_exceeded_limits_block(self):
-        for limit in (3, 17, 0, True, "2", 1):
+    def test_five_statement_source_returns_a_division_by_concern(self):
+        source = self.source_fixture("five-statements.json")
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+        groups = result["proposed_division"]
+        self.assertEqual(
+            [g["concern"] for g in groups], ["audit history", "profile images"]
+        )
+        self.assertEqual([len(g["tenets"]) for g in groups], [3, 2])
+        self.assertEqual([t for g in groups for t in g["tenets"]], source["tenets"])
+        self.assertFalse((self.dir / "record.md").exists())
+
+    def test_five_statements_block_even_if_all_claim_one_concern(self):
+        source = self.source_fixture("five-statements.json")
+        for tenet in source["tenets"]:
+            tenet["concern"] = source["concern"]
+        for limit in (2, 4, 5, 17):
+            with self.subTest(limit=limit):
+                code, result = self.tenet_guard({**source, "statement_limit": limit})
+                self.assertEqual((code, result["outcome"]), (2, "blocked"))
+                self.assertTrue(result["blocking_question"])
+                self.assertEqual(
+                    [t for g in result["proposed_division"] for t in g["tenets"]],
+                    source["tenets"],
+                )
+                self.assertFalse((self.dir / "record.md").exists())
+
+    def test_four_statements_require_the_requesters_named_concern(self):
+        source = self.source_fixture("five-statements.json")
+        source["tenets"] = source["tenets"][:4]
+        for tenet in source["tenets"]:
+            tenet["concern"] = source["concern"]
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (0, "ready"))
+        source["concern"] = "profile images"
+        code, result = self.tenet_guard(source)
+        self.assertEqual((code, result["outcome"]), (2, "blocked"))
+
+    def test_invalid_or_above_four_targets_do_not_override_the_rule(self):
+        for limit in (5, 17, 0, True, "2"):
             with self.subTest(limit=limit):
                 code, result = self.tenet_guard(
                     {**TENET_REPLY, "statement_limit": limit}
                 )
                 self.assertEqual((code, result["outcome"]), (2, "blocked"))
-                self.assertEqual(
-                    [t for g in result["proposed_division"] for t in g["tenets"]],
-                    TENET_REPLY["tenets"],
-                )
 
     @unittest.skipUnless(shutil.which("jq"), "jq is not installed")
     def test_coverage_check(self):
         program = re.search(
-            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" --slurpfile r \"\$X/record.json\" '(.*?)' \"\$X/<writer>.json\"",
+            r"jq -r --arg kind \"\$KIND\" --slurpfile t \"\$X/tenets.json\" '(.*?)' \"\$X/<writer>.json\"",
             fenced("REJECT uncovered"),
             re.S,
         ).group(1)
@@ -352,12 +425,10 @@ class ReferenceCommands(unittest.TestCase):
                 {"n": 3, "covers": {"T1": [1], "T2": [1]}},
                 {"n": 4, "covers": {"T1": [1, 2], "T2": []}},
                 {"n": 5, "covers": {"T1": [1, 2], "T2": [3]}},
+                {"n": 6, "covers": {"T1": [1, 2, 3], "T2": [4, 5]}},
             ]
         }
         (self.dir / "w.json").write_text(json.dumps(reply), encoding="utf-8")
-        (self.dir / "record.json").write_text(
-            json.dumps({"statement_limit": 2}), encoding="utf-8"
-        )
 
         def check(kind):
             done = run_child(
@@ -370,9 +441,6 @@ class ReferenceCommands(unittest.TestCase):
                     "--slurpfile",
                     "t",
                     str(self.dir / "tenets.json"),
-                    "--slurpfile",
-                    "r",
-                    str(self.dir / "record.json"),
                     program,
                     str(self.dir / "w.json"),
                 ],
@@ -388,7 +456,8 @@ class ReferenceCommands(unittest.TestCase):
                 "c2: REJECT uncovered T2",
                 "c3: REJECT one statement covers two tenets",
                 "c4: REJECT uncovered T2",
-                "c5: REJECT statement limit",
+                "c5: ok",
+                "c6: REJECT more than four statements",
             ],
         )
         self.assertEqual(check("adr")[2], "c3: ok")

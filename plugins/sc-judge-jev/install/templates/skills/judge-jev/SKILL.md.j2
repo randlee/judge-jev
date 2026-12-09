@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.12.8
+version: 0.12.9
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -71,14 +71,14 @@ Exit 0 with `"issues": 0` means every record imported. Otherwise fix each diagno
 
 ## Write or revise a record
 
-Before rendering or delegating, the requester divides the source: one concern per record, at most two independent tenets and two MUST/MUST NOT statements in total. Keep implementation detail, implied requirements, one-time cleanups and rationale out of the obligations; rationale belongs in its own section. Define the terms the record uses. If a source needs more than two tenets, return a proposed division for the requester to settle, with record IDs supplied by the owner. Never omit tenets, combine them into one statement, or raise `statement_limit` above 2 to fit a source.
+Before rendering or delegating, the requester names the record's one concern. Target one or two statements (`statement_limit` defaults to 2). Three or four statements are allowed only when req-author checks that every statement serves that named concern. Move statements that serve another concern into their own records, with IDs supplied by the owner. More than four statements is blocked with a proposed division by concern; there is no override. Never omit obligations or join independent duties to fit the target. Keep implementation detail, implied requirements, one-time cleanups and rationale out of the obligations; rationale belongs in its own section. Define the terms the record uses.
 
-For each bounded source, take two steps, in order:
+For each source that meets this rule, take two steps, in order:
 
 1. Render a working draft from Raptor's record template, `assets/templates/raptor-<kind>-record.md.j2`, with `sc-compose`, using the template's required variables. Never hand-write a record's structure. For revisions, keep the original intact and preserve its metadata and sections; the rendered draft is a structure reference, not permission to overwrite them.
-2. Delegate the writing or repair to [req-author](../../agents/req-author.md), one record per agent, with the rendered draft’s path as `template_draft` and its documented input object (source, target file, header variables and tool paths). It judges with Jev and edits only the part Jev names. For a new record, leave the target file absent; req-author copies the rendered scaffold there and fills its sections without rendering again. Do not hand-edit records in ad-hoc quality or diagnostic loops.
+2. Delegate the writing or repair to [req-author](../../agents/req-author.md), one record per agent, with the rendered draft’s path as `template_draft` and its documented input object (named concern, source, target file, header variables and tool paths). It judges with Jev and edits only the part Jev names. For a new record, leave the target file absent; req-author copies the rendered scaffold there and fills its sections without rendering again. Do not hand-edit records in ad-hoc quality or diagnostic loops.
 
-Only when req-author returns `blocked`, read `references/fix-strategy.md` for a targeted fix or `references/write-records.md` for replacement text. Use those manual loops, including jev-fix-proposer, only on the blocking question; unresolved source or scope decisions go to the owner. A missing agent is a dependency problem, not permission to bypass this route. The two-tenet limit also holds in every fallback.
+Only when req-author returns `blocked`, read `references/fix-strategy.md` for a targeted fix or `references/write-records.md` for replacement text. Use those manual loops, including jev-fix-proposer, only on the blocking question; unresolved source or scope decisions go to the owner. A missing agent is a dependency problem, not permission to bypass this route. The same tiered statement rule holds in every fallback.
 
 Before acceptance, complete the [cross-record review](references/crosscheck.md#review-before-acceptance): compare every REQ, NFR and ADR sharing a term, command, file or behaviour. Record conflict, overlap and gap findings and their resolutions in a table in the PR description. Accept only when the review is complete and findings are empty or resolved; a quality pass alone is insufficient.
 
