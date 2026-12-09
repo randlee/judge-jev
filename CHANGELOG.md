@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.11 — 2026-12-09
+
+- Accept the live Decidr client’s typed `ChoiceAnswer` values in implements checks, with deterministic regression coverage.
+
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
 ## 0.12.10 — 2026-12-09
