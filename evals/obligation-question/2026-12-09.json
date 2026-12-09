@@ -1,0 +1,4450 @@
+{
+  "date": "2026-12-09",
+  "task": "agt-yvfja",
+  "baseline_commit": "11facd9562973edc0d82232708c7196399ed61d6",
+  "source_repository": "atm-bd",
+  "source_commit": "532ae9f79082f3319c5cd7fdbe8fb4482801b06e",
+  "source_worktree": "req-quality-mgr",
+  "raptor_commit": "8ce2be8363318be2f7c2e2b79d1f646399cab2fd",
+  "project": "judge-jev",
+  "requested_model": "jev-latest",
+  "runs_per_side": 3,
+  "live_outside_ci": true,
+  "revision_cap": 2,
+  "files": {
+    "index.json": {
+      "sha256": "faf9926a9ff3e6da8e99e2625fad9282ddbb5903992f57601c4755ff3f52919d",
+      "source": "fresh Raptor import of atm-bd req-quality-mgr at source_commit"
+    },
+    "historical-index.json": {
+      "sha256": "f6f8740415467127bb46741acc45b6e0b8b42dd12bada02d7553cae57547b715",
+      "source": ".sc/judge-jev/author/REQ-ABD-0043/v0.5.0/r1/index.json in source worktree"
+    },
+    "controls-index.json": {
+      "sha256": "405e1c6a029e97d6fd8f8a71b1cc66e0b2b55d81ffac1477c156b0aa4075ca35"
+    },
+    "before-tree.json": {
+      "sha256": "14f0004651c05135911a4e854a825e169664ba333b9fa23bec615eb4d3455072"
+    },
+    "after-tree.json": {
+      "sha256": "ed68c7b90b7605e35544b6a1ba7b9a63a73bd4aa4c7b5167cafbdd7ecf3ec5f4"
+    },
+    "candidate-1/after-tree.json": {
+      "sha256": "13661317f13898b04323e7a356c15da0f555706d97ba92f63d17a343caec240e"
+    },
+    "definitions/REQ-ABD-0043.definitions.ttl": {
+      "sha256": "583ab94496b94a95ba7e0c39b8a892b816e25dab8fb5e7fe03223a72004ba278"
+    },
+    "definitions/REQ-ABD-0045.definitions.ttl": {
+      "sha256": "15a7a2e0b5c490d7fc8b131ce19aa65f80a80cf17f20b0bc68f2941aa009aac7"
+    }
+  },
+  "runs": [
+    {
+      "revision": "baseline",
+      "case": "current",
+      "run": 1,
+      "raw_sha256": "0eda19b023b9e4bea4cc231cd4552b006960162c49e5023a3ff446a0db1c3f16",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.93,
+                      "probabilities": {
+                        "1": 0.95,
+                        "2": 0.01,
+                        "3": 0.03,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.9,
+                      "probabilities": {
+                        "none": 0.92,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "1": 0.9,
+                        "2": 0.08,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.68,
+                      "probabilities": {
+                        "none": 0.74,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.12,
+                        "undefined acronym": 0.05,
+                        "vague qualifier": 0.09
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.55,
+                      "probabilities": {
+                        "1": 0.66,
+                        "2": 0.11,
+                        "3": 0.13,
+                        "4+": 0.1
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.41,
+                      "probabilities": {
+                        "none": 0.53,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.35,
+                        "undefined acronym": 0.1,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.0,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "current",
+      "run": 2,
+      "raw_sha256": "23db58451317f59f3ecab61eda6782c28619eb0580532762735ac80a20985148",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "1": 0.93,
+                        "2": 0.01,
+                        "3": 0.05,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "none": 0.93,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.77,
+                      "probabilities": {
+                        "1": 0.83,
+                        "2": 0.13,
+                        "3": 0.04,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.61,
+                      "probabilities": {
+                        "none": 0.69,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.17,
+                        "undefined acronym": 0.07,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.67,
+                      "probabilities": {
+                        "1": 0.75,
+                        "2": 0.09,
+                        "3": 0.1,
+                        "4+": 0.06
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.39,
+                      "probabilities": {
+                        "none": 0.51,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.38,
+                        "undefined acronym": 0.09,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "current",
+      "run": 3,
+      "raw_sha256": "77f4c391c73652fc7ad5265639eaff0d453f31e27c452a3b914f68aab3ca6816",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "1": 0.94,
+                        "2": 0.01,
+                        "3": 0.04,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "none": 0.94,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.03,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.85,
+                      "probabilities": {
+                        "1": 0.89,
+                        "2": 0.09,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "needs a measure": 0.04,
+                        "no": 0.0,
+                        "yes": 0.96
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.65,
+                      "probabilities": {
+                        "none": 0.72,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.16,
+                        "undefined acronym": 0.06,
+                        "vague qualifier": 0.05
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.59,
+                      "probabilities": {
+                        "1": 0.69,
+                        "2": 0.09,
+                        "3": 0.14,
+                        "4+": 0.08
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.35,
+                      "probabilities": {
+                        "none": 0.48,
+                        "project term defined in a linked record": 0.04,
+                        "project term defined nowhere": 0.36,
+                        "undefined acronym": 0.12,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "CLI run": 0.94,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "historical",
+      "run": 1,
+      "raw_sha256": "fbc0f260a131c888ed851e9cba25ed6c1573e82f48816cb22c7a769f3f89c79c",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "1": 0.05,
+                        "2": 0.01,
+                        "3": 0.93,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "none": 0.9,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.06,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.01
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "CLI run": 0.98,
+                        "inspection or grep": 0.0,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.8,
+                      "probabilities": {
+                        "1": 0.02,
+                        "2": 0.85,
+                        "3": 0.13,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "needs a measure": 0.04,
+                        "no": 0.0,
+                        "yes": 0.96
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.71,
+                      "probabilities": {
+                        "none": 0.77,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.15,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "CLI run": 0.94,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.8,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.84,
+                        "condition+obligation": 0.02,
+                        "none": 0.14,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.66,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.27,
+                        "condition+obligation": 0.73,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "historical",
+      "run": 2,
+      "raw_sha256": "5b1ae12883988ff1ec3a972b9718d48841d8388a7318553e6a5d41a0c58d58e7",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "1": 0.05,
+                        "2": 0.01,
+                        "3": 0.93,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "none": 0.91,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.83,
+                      "probabilities": {
+                        "1": 0.02,
+                        "2": 0.87,
+                        "3": 0.11,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.74,
+                      "probabilities": {
+                        "none": 0.79,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.12,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.07
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "CLI run": 0.93,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.02,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.76,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.81,
+                        "condition+obligation": 0.02,
+                        "none": 0.17,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.57,
+                      "probabilities": {
+                        "alternatives": 0.01,
+                        "and-list": 0.33,
+                        "condition+obligation": 0.66,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "historical",
+      "run": 3,
+      "raw_sha256": "5777e9bcef9449222895f305f444f9923492e9f7c4d19af12de6c6270baf7087",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "1": 0.06,
+                        "2": 0.01,
+                        "3": 0.92,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "none": 0.9,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.05,
+                        "vague qualifier": 0.01
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.71,
+                      "probabilities": {
+                        "1": 0.02,
+                        "2": 0.78,
+                        "3": 0.19,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.76,
+                      "probabilities": {
+                        "none": 0.81,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.12,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "CLI run": 0.94,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.84,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.87,
+                        "condition+obligation": 0.02,
+                        "none": 0.11,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.65,
+                      "probabilities": {
+                        "alternatives": 0.01,
+                        "and-list": 0.27,
+                        "condition+obligation": 0.72,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "controls",
+      "run": 1,
+      "raw_sha256": "81132cc705e5be90f75a3db56b56e04dbc6501c7f47d13cd175a0410632e2550",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.41,
+                      "probabilities": {
+                        "none": 0.45,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.53,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.68,
+                      "probabilities": {
+                        "CLI run": 0.74,
+                        "inspection or grep": 0.23,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.99,
+                        "condition+obligation": 0.0,
+                        "none": 0.01,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.42,
+                      "probabilities": {
+                        "none": 0.43,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.54,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "inspection or grep",
+                      "confidence": 0.34,
+                      "probabilities": {
+                        "CLI run": 0.47,
+                        "inspection or grep": 0.47,
+                        "needs a measure": 0.0,
+                        "none": 0.01,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "controls",
+      "run": 2,
+      "raw_sha256": "23573512f789823461c4c94903cee6992495e91ed14608e63d80d2ec8ce37aa7",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.39,
+                      "probabilities": {
+                        "none": 0.47,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.51,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.66,
+                      "probabilities": {
+                        "CLI run": 0.73,
+                        "inspection or grep": 0.25,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.99,
+                        "condition+obligation": 0.0,
+                        "none": 0.01,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.46,
+                      "probabilities": {
+                        "none": 0.4,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.57,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "inspection or grep",
+                      "confidence": 0.4,
+                      "probabilities": {
+                        "CLI run": 0.43,
+                        "inspection or grep": 0.52,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "baseline",
+      "case": "controls",
+      "run": 3,
+      "raw_sha256": "5d0539b01821b6fb56b01ed99d57cc361ef1a67781d18e408c0daea7f10bb5c2",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.45,
+                      "probabilities": {
+                        "none": 0.43,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.56,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.01
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.65,
+                      "probabilities": {
+                        "CLI run": 0.72,
+                        "inspection or grep": 0.25,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.99,
+                        "condition+obligation": 0.0,
+                        "none": 0.01,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.39,
+                      "probabilities": {
+                        "none": 0.46,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.51,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.35,
+                      "probabilities": {
+                        "CLI run": 0.48,
+                        "inspection or grep": 0.47,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "current",
+      "run": 1,
+      "raw_sha256": "6003a777099539591a2b915698cbbb497f8468e2a67a77ea57f3c9f72e904c0e",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 1.0,
+                        "2": 0.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "none": 0.93,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.03,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "1": 0.97,
+                        "2": 0.03,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "needs a measure": 0.06,
+                        "no": 0.0,
+                        "yes": 0.94
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.61,
+                      "probabilities": {
+                        "none": 0.69,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.17,
+                        "undefined acronym": 0.06,
+                        "vague qualifier": 0.07
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "1": 0.98,
+                        "2": 0.02,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.36,
+                      "probabilities": {
+                        "none": 0.49,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.39,
+                        "undefined acronym": 0.1,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "current",
+      "run": 2,
+      "raw_sha256": "04c632e6919b4ac13168e9aef2250c242d9f98bf77071b428632803f9663e43c",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 1.0,
+                        "2": 0.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.9,
+                      "probabilities": {
+                        "none": 0.92,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "1": 0.97,
+                        "2": 0.03,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.66,
+                      "probabilities": {
+                        "none": 0.73,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.16,
+                        "undefined acronym": 0.05,
+                        "vague qualifier": 0.05
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "CLI run": 0.9,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.93,
+                      "probabilities": {
+                        "1": 0.95,
+                        "2": 0.04,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.41,
+                      "probabilities": {
+                        "none": 0.53,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.34,
+                        "undefined acronym": 0.11,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "current",
+      "run": 3,
+      "raw_sha256": "e8df067653d9add5c930bfa5a0228b0ef9d26edc5c840fed89d28ad614652221",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 1.0,
+                        "2": 0.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "none": 0.94,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.03,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "1": 0.97,
+                        "2": 0.03,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "needs a measure": 0.06,
+                        "no": 0.0,
+                        "yes": 0.94
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.66,
+                      "probabilities": {
+                        "none": 0.73,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.16,
+                        "undefined acronym": 0.06,
+                        "vague qualifier": 0.04
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "1": 0.96,
+                        "2": 0.03,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.39,
+                      "probabilities": {
+                        "none": 0.51,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.38,
+                        "undefined acronym": 0.09,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "historical",
+      "run": 1,
+      "raw_sha256": "ecccf60c8e69324fed702978e26d51657ae131c12975828fedaebe077b94d2e0",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.6,
+                      "probabilities": {
+                        "1": 0.29,
+                        "2": 0.01,
+                        "3": 0.7,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "none": 0.9,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "1": 0.05,
+                        "2": 0.94,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "needs a measure": 0.04,
+                        "no": 0.0,
+                        "yes": 0.96
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.77,
+                      "probabilities": {
+                        "none": 0.82,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.1,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.07
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.9,
+                      "probabilities": {
+                        "CLI run": 0.92,
+                        "inspection or grep": 0.03,
+                        "needs a measure": 0.02,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.77,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.82,
+                        "condition+obligation": 0.02,
+                        "none": 0.16,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.57,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.33,
+                        "condition+obligation": 0.66,
+                        "none": 0.01,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "historical",
+      "run": 2,
+      "raw_sha256": "a095f6863861b4e1aff925f8860cd4bb01219cab3073ce6b58608c866776fd7d",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.44,
+                      "probabilities": {
+                        "1": 0.41,
+                        "2": 0.01,
+                        "3": 0.58,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.82,
+                      "probabilities": {
+                        "none": 0.86,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.06,
+                        "undefined acronym": 0.06,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "1": 0.03,
+                        "2": 0.96,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.75,
+                      "probabilities": {
+                        "none": 0.8,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.12,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "CLI run": 0.93,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.02,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.79,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.83,
+                        "condition+obligation": 0.02,
+                        "none": 0.15,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.6,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.32,
+                        "condition+obligation": 0.68,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-1",
+      "case": "historical",
+      "run": 3,
+      "raw_sha256": "00e527024c7d1e4289036260ec1ea987c53eb351f673504355d518db5a515ec2",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 0.59,
+                      "probabilities": {
+                        "1": 0.3,
+                        "2": 0.01,
+                        "3": 0.69,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "none": 0.91,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "CLI run": 0.98,
+                        "inspection or grep": 0.0,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "1": 0.03,
+                        "2": 0.96,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.76,
+                      "probabilities": {
+                        "none": 0.81,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.11,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "CLI run": 0.93,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 0.75,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.8,
+                        "condition+obligation": 0.02,
+                        "none": 0.18,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.71,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.23,
+                        "condition+obligation": 0.77,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "current",
+      "run": 1,
+      "raw_sha256": "957ff147b5ab756a3bff8ff44978335f2e1c0f7ab482eee0f58665d7d5d87f3a",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "1": 0.99,
+                        "2": 0.0,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "none": 0.93,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.04,
+                        "undefined acronym": 0.03,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "1": 0.93,
+                        "2": 0.06,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "needs a measure": 0.06,
+                        "no": 0.0,
+                        "yes": 0.94
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.69,
+                      "probabilities": {
+                        "none": 0.75,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.13,
+                        "undefined acronym": 0.06,
+                        "vague qualifier": 0.05
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.87,
+                      "probabilities": {
+                        "CLI run": 0.9,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.05,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.93,
+                      "probabilities": {
+                        "1": 0.95,
+                        "2": 0.02,
+                        "3": 0.01,
+                        "4+": 0.02
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.32,
+                      "probabilities": {
+                        "none": 0.46,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.41,
+                        "undefined acronym": 0.11,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "current",
+      "run": 2,
+      "raw_sha256": "951e1d2dbea08d07effef8c88691fcde007d450e1e92a88cb16ef90a6fcb5099",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "1": 0.99,
+                        "2": 0.0,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "none": 0.93,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.03,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.88,
+                      "probabilities": {
+                        "1": 0.91,
+                        "2": 0.08,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "needs a measure": 0.06,
+                        "no": 0.0,
+                        "yes": 0.94
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.6,
+                      "probabilities": {
+                        "none": 0.68,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.16,
+                        "undefined acronym": 0.08,
+                        "vague qualifier": 0.07
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "CLI run": 0.93,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.04,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "1": 0.96,
+                        "2": 0.02,
+                        "3": 0.01,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.31,
+                      "probabilities": {
+                        "none": 0.45,
+                        "project term defined in a linked record": 0.03,
+                        "project term defined nowhere": 0.4,
+                        "undefined acronym": 0.11,
+                        "vague qualifier": 0.01
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "current",
+      "run": 3,
+      "raw_sha256": "0bb33920605b5ffb735cbfc1f568a99c0b8a29205a122eb50d8ba40977b774d3",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.99,
+                      "probabilities": {
+                        "1": 0.99,
+                        "2": 0.0,
+                        "3": 0.01,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.9,
+                      "probabilities": {
+                        "none": 0.92,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.03,
+                        "undefined acronym": 0.05,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.84,
+                      "probabilities": {
+                        "1": 0.88,
+                        "2": 0.1,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.68,
+                      "probabilities": {
+                        "none": 0.74,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.13,
+                        "undefined acronym": 0.05,
+                        "vague qualifier": 0.07
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.89,
+                      "probabilities": {
+                        "CLI run": 0.91,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.06,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-ABD-0045",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "yes"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.93,
+                      "probabilities": {
+                        "1": 0.95,
+                        "2": 0.03,
+                        "3": 0.01,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.32,
+                      "probabilities": {
+                        "none": 0.44,
+                        "project term defined in a linked record": 0.02,
+                        "project term defined nowhere": 0.46,
+                        "undefined acronym": 0.08,
+                        "vague qualifier": 0.0
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "historical",
+      "run": 1,
+      "raw_sha256": "704a02456a1ee27c8eacb49b886a164d087bfbfd2b3a43a2711dcdcf5a8382d7",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "1": 0.98,
+                        "2": 0.0,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.86,
+                      "probabilities": {
+                        "none": 0.89,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.05,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.95,
+                      "probabilities": {
+                        "CLI run": 0.96,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.63,
+                      "probabilities": {
+                        "1": 0.03,
+                        "2": 0.72,
+                        "3": 0.24,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.77,
+                      "probabilities": {
+                        "none": 0.82,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.11,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.06
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "CLI run": 0.94,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.64,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.29,
+                        "condition+obligation": 0.71,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "historical",
+      "run": 2,
+      "raw_sha256": "4d59df542e89f951a8067563c7e5ddf25d962defbba8d48209a231b70eeb4712",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "1": 0.98,
+                        "2": 0.0,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.86,
+                      "probabilities": {
+                        "none": 0.89,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.05,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.96,
+                      "probabilities": {
+                        "CLI run": 0.97,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.45,
+                      "probabilities": {
+                        "1": 0.04,
+                        "2": 0.59,
+                        "3": 0.36,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.91,
+                      "probabilities": {
+                        "needs a measure": 0.06,
+                        "no": 0.0,
+                        "yes": 0.94
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.77,
+                      "probabilities": {
+                        "none": 0.82,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.12,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.05
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "CLI run": 0.94,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.03
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.61,
+                      "probabilities": {
+                        "alternatives": 0.01,
+                        "and-list": 0.3,
+                        "condition+obligation": 0.69,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "historical",
+      "run": 3,
+      "raw_sha256": "f9ab0a6ffc474ad6e8d41a2b6c172f1c39df21571f8f1a11b852df14252cc4b2",
+      "records": [
+        {
+          "id": "REQ-ABD-0043",
+          "verdict": "yes",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "1",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "1": 0.98,
+                        "2": 0.0,
+                        "3": 0.02,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.97,
+                      "probabilities": {
+                        "needs a measure": 0.02,
+                        "no": 0.0,
+                        "yes": 0.98
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.86,
+                      "probabilities": {
+                        "none": 0.89,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.05,
+                        "undefined acronym": 0.04,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "CLI run": 0.98,
+                        "inspection or grep": 0.01,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.01
+                      }
+                    }
+                  ]
+                },
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 0.8,
+                      "probabilities": {
+                        "1": 0.04,
+                        "2": 0.85,
+                        "3": 0.1,
+                        "4+": 0.01
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.92,
+                      "probabilities": {
+                        "needs a measure": 0.05,
+                        "no": 0.0,
+                        "yes": 0.95
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.75,
+                      "probabilities": {
+                        "none": 0.8,
+                        "project term defined in a linked record": 0.01,
+                        "project term defined nowhere": 0.13,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.05
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.94,
+                      "probabilities": {
+                        "CLI run": 0.95,
+                        "inspection or grep": 0.02,
+                        "needs a measure": 0.01,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 2,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "condition+obligation",
+                      "confidence": 0.52,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 0.37,
+                        "condition+obligation": 0.62,
+                        "none": 0.01,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "controls",
+      "run": 1,
+      "raw_sha256": "3b15a210e4eba16374f00d5add7a58cf9aad5df7777a29d53531ca4f3b224239",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "none",
+                      "confidence": 0.36,
+                      "probabilities": {
+                        "none": 0.49,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.49,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.64,
+                      "probabilities": {
+                        "CLI run": 0.71,
+                        "inspection or grep": 0.27,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.45,
+                      "probabilities": {
+                        "none": 0.41,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.56,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "inspection or grep",
+                      "confidence": 0.4,
+                      "probabilities": {
+                        "CLI run": 0.43,
+                        "inspection or grep": 0.52,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "controls",
+      "run": 2,
+      "raw_sha256": "8134a2562cc067071c09d10558122f8f2c1e3ed056332a19374c92fd3c463ff7",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.39,
+                      "probabilities": {
+                        "none": 0.47,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.51,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.69,
+                      "probabilities": {
+                        "CLI run": 0.75,
+                        "inspection or grep": 0.23,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.45,
+                      "probabilities": {
+                        "none": 0.41,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.56,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "inspection or grep",
+                      "confidence": 0.37,
+                      "probabilities": {
+                        "CLI run": 0.45,
+                        "inspection or grep": 0.5,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.05
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "revision": "candidate-2",
+      "case": "controls",
+      "run": 3,
+      "raw_sha256": "7deb78e3ef8fa8e4175a2074032988c3dc440694227a13232771da861a39c6cc",
+      "records": [
+        {
+          "id": "REQ-CTRL-0002",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "2",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 1.0,
+                        "3": 0.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.37,
+                      "probabilities": {
+                        "none": 0.49,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.5,
+                        "undefined acronym": 0.0,
+                        "vague qualifier": 0.01
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "CLI run",
+                      "confidence": 0.64,
+                      "probabilities": {
+                        "CLI run": 0.71,
+                        "inspection or grep": 0.27,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.02
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "REQ-CTRL-0003",
+          "verdict": "no",
+          "path": [
+            "wave-1",
+            "wave-2"
+          ],
+          "waves": [
+            {
+              "node": "wave-1",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "obligations",
+                      "choice": "3",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "1": 0.0,
+                        "2": 0.0,
+                        "3": 1.0,
+                        "4+": 0.0
+                      }
+                    },
+                    {
+                      "id": "checkable",
+                      "choice": "yes",
+                      "confidence": 0.98,
+                      "probabilities": {
+                        "needs a measure": 0.01,
+                        "no": 0.0,
+                        "yes": 0.99
+                      }
+                    },
+                    {
+                      "id": "d_term_kind",
+                      "choice": "project term defined nowhere",
+                      "confidence": 0.45,
+                      "probabilities": {
+                        "none": 0.41,
+                        "project term defined in a linked record": 0.0,
+                        "project term defined nowhere": 0.56,
+                        "undefined acronym": 0.01,
+                        "vague qualifier": 0.02
+                      }
+                    },
+                    {
+                      "id": "d_check_method",
+                      "choice": "inspection or grep",
+                      "confidence": 0.42,
+                      "probabilities": {
+                        "CLI run": 0.42,
+                        "inspection or grep": 0.54,
+                        "needs a measure": 0.0,
+                        "none": 0.0,
+                        "unit test": 0.04
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "node": "wave-2",
+              "models": [
+                "jev-1.14.0"
+              ],
+              "statements": [
+                {
+                  "index": 1,
+                  "answers": [
+                    {
+                      "id": "joined_by",
+                      "choice": "and-list",
+                      "confidence": 1.0,
+                      "probabilities": {
+                        "alternatives": 0.0,
+                        "and-list": 1.0,
+                        "condition+obligation": 0.0,
+                        "none": 0.0,
+                        "obligation+rationale": 0.0
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "observed_models": [
+    "jev-1.14.0"
+  ],
+  "questions": {
+    "baseline": {
+      "type": "choice",
+      "instructions": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose?",
+      "criteria": {
+        "1": "One obligation.",
+        "2": "Two independent obligations.",
+        "3": "Three independent obligations.",
+        "4+": "Four or more independent obligations."
+      }
+    },
+    "candidate-1": {
+      "type": "choice",
+      "instructions": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose? Count required actions or outcomes, not the parts specifying one duty. Required fields or values of one output, a clause identifying their source, and conditions on that duty do not add obligations. For example, printing one line containing a name and status is one obligation; printing a value from a named file is one obligation. Printing a line and deleting a file are two obligations, even under one MUST or one concern. A shared source or purpose does not merge separate duties.",
+      "criteria": {
+        "1": "One required action or outcome, including its parts, source and conditions.",
+        "2": "Two independently required actions or outcomes.",
+        "3": "Three independently required actions or outcomes.",
+        "4+": "Four or more independently required actions or outcomes."
+      }
+    },
+    "candidate-2": {
+      "type": "choice",
+      "instructions": "`item.text` is JSON: `statement` is one MUST or MUST NOT statement of the requirement record in `record`. Judge only `statement`; use `record` as context. How many independent obligations does this statement impose? Count distinct duties, not the parts specifying one duty. A duty to emit an output containing several named values is ONE obligation, whether or not a literal output format is given. Its content fields, their source clauses, and conditions specify that duty rather than add duties. For example, printing a name read from stdin, a timestamp and a status is one output duty; printing a value from a named file is one duty. Printing a line and deleting a file are TWO duties, even under one MUST or one concern. Count each separately required action or outcome; a shared source or purpose does not merge separate duties.",
+      "criteria": {
+        "1": "One duty, including the required parts, content, sources and conditions of a single output or action.",
+        "2": "Two distinct duties, rather than two parts or properties of one output or action.",
+        "3": "Three distinct duties, rather than three parts or properties of one output or action.",
+        "4+": "Four or more distinct duties, rather than parts or properties of one output or action."
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-<section class="jj-panel jj-tree" id="tree-nfr" data-tree="quality-nfr" data-sha256="6aefdc0f1a39a9c6d47f2db157806933052d8bbd312ed5cc1b7c061b601254b1">
+<section class="jj-panel jj-tree" id="tree-nfr" data-tree="quality-nfr" data-sha256="eeb6e80d680e6db8b0a48d011ba8059daf2e010b5447ececcaf97a2ca161405e">
   <header class="jj-head">
     <p class="jj-eyebrow jj-mono">quality-nfr · tree for NFR records · version 1</p>
     <h2>Every NFR MUST statement faces these checks, in this order.</h2>
@@ -28,11 +28,11 @@
     </div>
     <div class="jj-asked">
       <p class="jj-eyebrow">Jev is asked</p>
-      <p class="jj-question">How many independent obligations does this statement impose?</p>
-      <p><b>1</b> · One obligation.</p>
-      <p><b>2</b> · Two independent obligations.</p>
-      <p><b>3</b> · Three independent obligations.</p>
-      <p><b>4+</b> · Four or more independent obligations.</p>
+      <p class="jj-question">How many independent obligations does this statement impose? Count distinct duties, not the parts specifying one duty. A duty to emit an output containing several named values is ONE obligation, whether or not a literal output format is given. Its content fields, their source clauses, and conditions specify that duty rather than add duties. For example, printing a name read from stdin, a timestamp and a status is one output duty; printing a value from a named file is one duty. Printing a line and deleting a file are TWO duties, even under one MUST or one concern. Count each separately required action or outcome; a shared source or purpose does not merge separate duties.</p>
+      <p><b>1</b> · One duty, including the required parts, content, sources and conditions of a single output or action.</p>
+      <p><b>2</b> · Two distinct duties, rather than two parts or properties of one output or action.</p>
+      <p><b>3</b> · Three distinct duties, rather than three parts or properties of one output or action.</p>
+      <p><b>4+</b> · Four or more distinct duties, rather than parts or properties of one output or action.</p>
     </div>
   </div>
   <div class="jj-check jj-dashed">
@@ -83,5 +83,5 @@
     <p><b>A record</b> gets verdict no when any one of its statements ends in no.</p>
     <p><b>A verdict of yes is not yet a pass.</b> The gate also needs every deciding answer to score 0.60 or more.</p>
   </div>
-  <p class="jj-foot jj-mono">source: assets/questions/quality-nfr.json · sha256 6aefdc0f1a39a9c6d47f2db157806933052d8bbd312ed5cc1b7c061b601254b1</p>
+  <p class="jj-foot jj-mono">source: assets/questions/quality-nfr.json · sha256 eeb6e80d680e6db8b0a48d011ba8059daf2e010b5447ececcaf97a2ca161405e</p>
 </section>

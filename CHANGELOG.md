@@ -6,6 +6,11 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.12.11 — 2026-12-09
+
+- Clarify REQ/NFR obligation counting: the required content, source clauses and conditions of one output duty are its parts; independently required actions remain separate duties. Keep the existing choices, routing, verdict rules and confidence gates. Align the JSON, Turtle, diagnostic trees, req-author's quoted question and record-write guidance.
+- Record a bounded live before/after calibration on frozen Raptor snapshots of REQ-ABD-0043/0045, including the earlier miscount and two-/three-duty controls. The real two-duty control still counts two, but its median confidence falls from 0.80 to 0.63; this tradeoff remains for review. See `evals/obligation-question/2026-12-09.md` for the full results and limits. Live results are evidence outside CI; CI remains deterministic.
+
 ## 0.12.10 — 2026-12-09
 
 - Put the record-access and scratch-file rules directly in req-author: take record text for context, judging and review only from Raptor’s fresh import index or SQLite DB; open only the repair target and a supplied template draft directly, solely to copy or edit them; keep every scratch artifact inside the working repository under the author’s workspace, never `/tmp` or another outside path. Deterministic tests render the installed agent for Claude, Codex and Cursor and verify both rules are present.
