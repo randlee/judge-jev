@@ -4,7 +4,7 @@
 
 ## 0.12.10 — 2026-12-09
 
-- Put the record-access and scratch-file rules directly in req-author: read record text only from Raptor’s fresh import index or SQLite DB, never record Markdown; keep every scratch artifact inside the working repository under the author’s workspace, never `/tmp` or another outside path. Deterministic tests render the installed agent for Claude, Codex and Cursor and verify both rules are present.
+- Put the record-access and scratch-file rules directly in req-author: take record text for context, judging and review only from Raptor’s fresh import index or SQLite DB; open only the repair target and a supplied template draft directly, solely to copy or edit them; keep every scratch artifact inside the working repository under the author’s workspace, never `/tmp` or another outside path. Deterministic tests render the installed agent for Claude, Codex and Cursor and verify both rules are present.
 
 ## 0.12.9 — 2026-12-09
 

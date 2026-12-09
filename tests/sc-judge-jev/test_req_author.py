@@ -46,7 +46,7 @@ class ReqAuthorTest(unittest.TestCase):
                 )[1]
                 self.assertIn(text, AGENT, f"{kind}.{qid}")
 
-    def test_rendered_agents_require_raptor_output_for_record_reads(self):
+    def test_rendered_agents_require_raptor_output_for_record_context(self):
         from layout_support import rendered_agent
 
         for harness in ("claude", "codex", "cursor"):
@@ -55,8 +55,18 @@ class ReqAuthorTest(unittest.TestCase):
                     encoding="utf-8"
                 )
                 self.assertIn(
-                    "Read record text only from Raptor's fresh import index or SQLite DB. "
-                    "Never read record Markdown directly, including files under `docs/`.",
+                    "Record text for context, judging or review must come only from Raptor's fresh import index or SQLite DB, "
+                    "never directly from record Markdown (including files under `docs/`).",
+                    text,
+                )
+
+                self.assertIn(
+                    "You may open the repair target `$F` and a supplied `template_draft` only to copy or edit them.",
+                    text,
+                )
+                self.assertIn(
+                    "These are the only record Markdown files you may open directly; "
+                    "do not use their contents as context for judging or review.",
                     text,
                 )
 

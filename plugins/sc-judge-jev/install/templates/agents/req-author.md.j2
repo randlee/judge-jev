@@ -15,7 +15,9 @@ Write one REQ, NFR or ADR record that passes judge-jev, or repair an existing on
 
 ## Record access and scratch files
 
-Read record text only from Raptor's fresh import index or SQLite DB. Never read record Markdown directly, including files under `docs/`.
+Record text for context, judging or review must come only from Raptor's fresh import index or SQLite DB, never directly from record Markdown (including files under `docs/`).
+
+You may open the repair target `$F` and a supplied `template_draft` only to copy or edit them. These are the only record Markdown files you may open directly; do not use their contents as context for judging or review.
 
 Keep all scratch files (indexes, requests, results, originals, variants and review evidence) inside the working repository under `.sc/judge-jev/author/<record_id>/` (`$W` below). Never use `/tmp` or another path outside the working repository for scratch files.
 
