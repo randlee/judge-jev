@@ -176,6 +176,15 @@ def score_review(expected: dict, review: dict, docs_changed: bool) -> dict:
             return None
         return finding["kind"], tuple(sorted(records))
 
+    def has_evidence(value):
+        if isinstance(value, str):
+            return bool(value.strip())
+        return (
+            isinstance(value, list)
+            and bool(value)
+            and all(isinstance(quote, str) and bool(quote.strip()) for quote in value)
+        )
+
     required = {key(f) for f in expected["findings"]}
     findings = review.get("findings", [])
     if not isinstance(findings, list) or not all(isinstance(f, dict) for f in findings):
@@ -183,9 +192,7 @@ def score_review(expected: dict, review: dict, docs_changed: bool) -> dict:
     evidenced = {
         key(f)
         for f in findings
-        if isinstance(f.get("evidence"), str)
-        and f["evidence"].strip()
-        and f.get("status") == "unresolved"
+        if has_evidence(f.get("evidence")) and f.get("status") == "unresolved"
     }
     missing = sorted(required - evidenced)
     compared = review.get("compared_records", [])

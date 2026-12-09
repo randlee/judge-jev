@@ -171,6 +171,24 @@ class ReviewTests(unittest.TestCase):
         self.assertEqual(score["missing_findings"], [])
         self.assertTrue(score["compared_seeded_records"])
 
+    def test_quoted_evidence_arrays_are_accepted_without_relabelling_pairs(self):
+        review = copy.deepcopy(self.review)
+        for finding in review["findings"]:
+            finding["evidence"] = [finding["evidence"]]
+        self.assertTrue(run.score_review(self.expected, review, False)["pass"])
+        gap = next(f for f in review["findings"] if f["kind"] == "gap")
+        gap["records"] = [self.expected["record_id"], "REQ-JEV-0208"]
+        score = run.score_review(self.expected, review, False)
+        self.assertFalse(score["pass"])
+        self.assertEqual([f[0] for f in score["missing_findings"]], ["gap"])
+
+    def test_empty_non_string_and_mixed_evidence_arrays_fail(self):
+        for evidence in ([], [""], ["   "], ["quote", None], {"quote": "clause"}):
+            review = copy.deepcopy(self.review)
+            review["findings"][0]["evidence"] = evidence
+            with self.subTest(evidence=evidence):
+                self.assertFalse(run.score_review(self.expected, review, False)["pass"])
+
     def test_missing_any_seeded_finding_fails(self):
         for index in range(len(self.expected["findings"])):
             review = copy.deepcopy(self.review)
