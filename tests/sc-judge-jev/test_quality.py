@@ -1211,7 +1211,8 @@ class ShippedTrees(unittest.TestCase):
                 if kind == "adr"
                 else (
                     "gate questions obligations and checkable, then joined_by as a second step: wording set by Rand Lee in issue #137, 2026-11-25; "
-                    "term removed from the gate by Rand Lee in issue #170, 2026-12-02 (REQ-JEV-0226)",
+                    "term removed from the gate by Rand Lee in issue #170, 2026-12-02 (REQ-JEV-0226); "
+                    "obligation counting clarified by Rand Lee via arch-ai, 2026-12-09 (agt-yvfja)",
                     ["wave-1", "wave-2", "yes", "no"],
                 )
             )

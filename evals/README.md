@@ -91,3 +91,7 @@ Codex has not been run live yet; `--dry-run` checks its commands.
 
 The scorer's helpers are unit-tested without the network in
 `tests/sc-judge-jev/test_evals_scorer.py`.
+
+## Question calibration evidence
+
+[Obligation-question calibration, 2026-12-09](obligation-question/2026-12-09.md) records the bounded live comparison of frozen REQ-ABD-0043/0045 cases and independent-duty controls. It is evidence outside CI, separate from the agent-case runner above.
