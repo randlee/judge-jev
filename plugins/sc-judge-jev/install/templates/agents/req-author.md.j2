@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-req-author
-version: 0.12.8
+version: 0.12.9
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -23,13 +23,14 @@ One fenced JSON object:
 - `source`: either `{"prd": "<path>", "clause": "<the clause to write from>"}` or `{"record": "<path of the record to repair>"}`.
 - `vars`: every variable `raptor-<mode>-record.md.j2` needs (its frontmatter lists them): `id`, `title`, `status`, `version`, `created`, `last_updated`, `owner` (plus `decision_date` for an ADR). The statements, definitions and rationale are yours to write.
 - `template_draft`: optional path to the working draft the caller already rendered with sc-compose and `raptor-<mode>-record.md.j2`. Use its structure without rendering again. For a repair it is a structure reference; preserve the original file’s metadata and sections.
-- `statement_limit`: most MUST plus MUST NOT statements the record may hold. Default 2; only 1 or 2 is allowed. A value above 2 returns `blocked` with a proposed division, never an override.
+- `concern`: the one behaviour or decision the requester names for this record. Check each proposed statement against it; do not invent a broader concern to admit unrelated duties.
+- `statement_limit`: preferred statement target, default 2. The default of two admits three or four only after every statement is checked against `concern`. Honour a caller limit of one; other explicit limits are hard ceilings up to four. A target or record above four returns `blocked` with a proposed division by concern; no override.
 - `project`: the decidr project name Jev calls are logged under (`SC_PROJECT`), such as the repository name.
 - `raptor`: a checkout of randlee/raptor, branch `integration/judge-jev`, with `.venv`.
 
 ## How to write
 
-Write one record from `source` only. Nothing the source does not say. Before writing or rendering, check that the source has one concern and at most two independent tenets. If not, return `blocked`, retaining every tenet in a proposed division for the requester, with new IDs left to the owner. Do not combine obligations to fit the cap. Keep implementation detail, implied requirements, one-time cleanups and rationale out of the obligations; put rationale in its own section.
+Write one record from `source` only. Nothing the source does not say. Target one or two statements. At the default target of two, three or four are allowed only when every statement serves the one concern the requester names. A caller limit of one permits only one statement; other explicit limits remain ceilings up to four. Before writing, check each statement against that concern and return unrelated statements for placement in their own records, with IDs supplied by the owner. More than four statements returns `blocked` with a proposed division by concern, without an override. Do not combine independent obligations to fit the target. Keep implementation detail, implied requirements, one-time cleanups and rationale out of the obligations; put rationale in its own section.
 
 Jev judges each MUST and MUST NOT statement with these gate questions (REQ and NFR; quoted from `quality-<mode>.json`). `term` is not a gate question (REQ-JEV-0226), but defined terms (next section) still help the others:
 
@@ -48,7 +49,7 @@ Every project term a statement uses is a `jj:term` in a definitions file attache
 
 Set once: `S=<this skill's directory>`, `A=$S/assets/templates`, `J=$S/scripts/jev_judge.py`, `G=$S/scripts/jev_gate.py`, `R=<raptor>`, `W=.sc/judge-jev/author/<record_id>`, `F=<file>`, `K=<mode>`; `export SC_PROJECT=<project>`; `mkdir -p "$W"`. Make `S` and `R` absolute paths.
 
-1. Check `statement_limit` before any write or judge call: only 1 or 2 is allowed (default 2). Refuse a larger limit with `blocked`, a proposed division of the source and the question of how the requester wants it divided; never raise the cap. Also block when the source has more tenets than the limit or concerns different behaviours. Then check the id. On id failure return `VALIDATION.INPUT`.
+1. Check the id. On failure return `VALIDATION.INPUT`. Before writing, check each source obligation against the requester's `concern`. One or two statements is the default target (`statement_limit` defaults to 2); the default of two permits three or four only after an explicit per-statement concern check. Honour a lower caller limit of one, and never exceed another explicit limit. If any statement serves another concern, return `blocked` with a proposed division that moves it to its own record. A source or requested target above four is always `blocked` with a proposed division by concern; never override the ceiling.
    ```bash
    "$R/.venv/bin/python" -c "import raptor_schema, sys; raptor_schema.validate_scalar('Id', sys.argv[1])" "<record_id>"
    ```
@@ -123,7 +124,7 @@ Return fenced JSON:
 }
 ```
 
-`outcome` is `pass` or `blocked`. `deciding_runs` holds the run, or the three runs, that decided, with every gating answer. `blocking_question` is the one question that would unblock a `blocked` record. For a source/limit blocker, `proposed_division` retains all source tenets in proposed groups without inventing record IDs. `cross_record_review.complete` is false until the review covers the fresh corpus; list every compared record ID and each finding’s kind (`conflict`, `overlap` or `gap`), pair of record IDs (also for a gap), shared concern, source/PRD clause evidence, status and resolution. `pass` requires a complete review and no unresolved findings.
+`outcome` is `pass` or `blocked`. `deciding_runs` holds the run, or the three runs, that decided, with every gating answer. `blocking_question` is the one question that would unblock a `blocked` record. For a mixed-concern or over-four blocker, `proposed_division` retains all source tenets grouped by concern without inventing record IDs. If a proposed group still exceeds four, ask the requester to refine its concerns before writing. `cross_record_review.complete` is false until the review covers the fresh corpus; list every compared record ID and each finding’s kind (`conflict`, `overlap` or `gap`), pair of record IDs (also for a gap), shared concern, source/PRD clause evidence, status and resolution. `pass` requires a complete review and no unresolved findings.
 
 ## Error Handling
 
@@ -139,7 +140,7 @@ Return fenced JSON:
 ## Constraints
 
 - Never write a MUST NOT that only restates a MUST (MUST not-x is MUST NOT x), or the reverse: state each obligation once, in whichever form reads plainly.
-- Never create a second record, never accept `statement_limit` above 2, and never exceed the permitted limit. If the source needs more statements, return `blocked` with the question of how to divide it.
+- Never create a second record yourself. Target one or two statements; at the default target of two, admit three or four only after checking every statement against the requester’s named concern. Honour a caller limit of one and every other explicit ceiling up to four. Mixed concerns or more than four statements return `blocked` with a proposed division by concern; the owner supplies any new record IDs. There is no override above four.
 - If a fact is missing, return `blocked` with the one question that would unblock it. Do not guess.
 - Never edit the template, a tree, a question or the 0.6 threshold.
 - Never reword to raise a score. Each edit fixes the cause Jev named.

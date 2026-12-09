@@ -1,0 +1,36 @@
+{
+  "record_id": "REQ-REVIEW-0001",
+  "tenets": [
+    {
+      "id": "T1",
+      "modal": "MUST",
+      "text": "The audit command MUST append an entry for each invocation.",
+      "prd": [
+        "PRD-AUDIT-1"
+      ],
+      "concern": "audit history"
+    },
+    {
+      "id": "T2",
+      "modal": "MUST",
+      "text": "The audit command MUST include the invocation result in each entry.",
+      "prd": [
+        "PRD-AUDIT-2"
+      ],
+      "concern": "audit history"
+    },
+    {
+      "id": "T3",
+      "modal": "MUST NOT",
+      "text": "The audit command MUST NOT truncate existing entries.",
+      "prd": [
+        "PRD-AUDIT-3"
+      ],
+      "concern": "audit history"
+    }
+  ],
+  "terms": [],
+  "conflicts": [],
+  "concern": "audit history",
+  "statement_limit": 2
+}
