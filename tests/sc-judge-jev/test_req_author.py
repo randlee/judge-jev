@@ -1,4 +1,4 @@
-"""req-author quotes the shipped gate questions and their choices."""
+"""req-author question parity and record-access rules in every rendered harness."""
 
 import json
 import pathlib
@@ -45,6 +45,48 @@ class ReqAuthorTest(unittest.TestCase):
                     "use `record` as context. "
                 )[1]
                 self.assertIn(text, AGENT, f"{kind}.{qid}")
+
+    def test_rendered_agents_require_raptor_output_for_record_context(self):
+        from layout_support import rendered_agent
+
+        for harness in ("claude", "codex", "cursor"):
+            with self.subTest(harness=harness):
+                text = rendered_agent(harness, "req-author.md").read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn(
+                    "Record text for context, judging or review must come only from Raptor's fresh import index or SQLite DB, "
+                    "never directly from record Markdown (including files under `docs/`).",
+                    text,
+                )
+
+                self.assertIn(
+                    "You may open the repair target `$F` and a supplied `template_draft` only to copy or edit them.",
+                    text,
+                )
+                self.assertIn(
+                    "These are the only record Markdown files you may open directly; "
+                    "do not use their contents as context for judging or review.",
+                    text,
+                )
+
+    def test_rendered_agents_keep_scratch_inside_the_working_repository(self):
+        from layout_support import rendered_agent
+
+        for harness in ("claude", "codex", "cursor"):
+            with self.subTest(harness=harness):
+                text = rendered_agent(harness, "req-author.md").read_text(
+                    encoding="utf-8"
+                )
+                self.assertIn(
+                    "Keep all scratch files (indexes, requests, results, originals, variants and review evidence) "
+                    "inside the working repository under `.sc/judge-jev/author/<record_id>/` (`$W` below).",
+                    text,
+                )
+                self.assertIn(
+                    "Never use `/tmp` or another path outside the working repository for scratch files.",
+                    text,
+                )
 
     def test_version_sync_skips_only_vendored_raptor_templates(self):
         import importlib.util, shutil, tempfile
