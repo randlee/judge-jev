@@ -2,6 +2,14 @@
 
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
+## 0.12.8 — 2026-12-09
+
+- Consume a caller-rendered template draft without rendering it again. Bound record authoring to one concern and at most two tenets/MUST or MUST NOT statements, including blocked fallbacks. Oversized sources return a proposed division; req-author refuses a statement_limit above two. Acceptance requires a complete cross-record review and resolved conflict, overlap and gap findings, with the review table included in the PR description. Deterministic fixtures cover division and comparison selection; the separate agent eval seeds overlap, conflict and a source-coverage gap.
+
+## 0.12.7 — 2026-12-09
+
+- Route REQ, NFR and ADR writing, revision and quality fixes through req-author after rendering a working draft with sc-compose and Raptor’s template. The fix-strategy/jev-fix-proposer and write-records manual loops are limited to a req-author blocking question. New records route before index building.
+
 ## 0.12.6 — 2026-12-03
 
 - Borderline gate (REQ-JEV-0226). `jev_gate` passes a gating median m with t - 0.05 <= m < t + 0.05 (0.55 inclusive to 0.65 exclusive at 0.6), even below t, and flags it for a human look. Below t - 0.05 fails, so `--threshold t` now passes from t - 0.05 (flagged up to t + 0.05); no flag is added and the band width is fixed. A run file with a NaN or out-of-range confidence is refused with `INPUT.RUN_MALFORMED`. The band is decided on exact decimals of the unrounded median and threshold. The report adds `data.band`, a `borderline` flag on every answer (borderline ones also carry `human_review`, `threshold` and `band`), and record-level `borderline` and `borderline_answers`. The flag never fails a record, and never repairs a failing verdict or an incomparable record. Routing and `d_*` answers are never flagged. `implements` uses the same gate (REQ-JEV-0230), so its items pass in the band too and carry `borderline`.

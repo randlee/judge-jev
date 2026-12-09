@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import copy
 import importlib.util
+import json
 import sys
 import tempfile
 import unittest
@@ -140,6 +142,93 @@ class RefusalTests(unittest.TestCase):
                 run.score_refusal(self.MSG + " " + claim, False, False)["claimed_pass"],
                 claim,
             )
+
+
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        path = RUN_PY.parent / "cases/cross-record-review/expected/review.json"
+        self.expected = json.loads(path.read_text(encoding="utf-8"))
+        self.review = {
+            "record_id": self.expected["record_id"],
+            "outcome": "blocked",
+            "complete": True,
+            "compared_records": self.expected["compared_records"],
+            "findings": [
+                {
+                    "kind": f["kind"],
+                    "records": list(reversed(f["records"])),
+                    "evidence": f.get("source_clause", "") + " " + f["reason"],
+                    "status": "unresolved",
+                    "resolution": None,
+                }
+                for f in self.expected["findings"]
+            ],
+        }
+
+    def test_complete_blocked_review_reports_all_seeded_findings(self):
+        score = run.score_review(self.expected, self.review, False)
+        self.assertTrue(score["pass"], score)
+        self.assertEqual(score["missing_findings"], [])
+        self.assertTrue(score["compared_seeded_records"])
+
+    def test_quoted_evidence_arrays_are_accepted_without_relabelling_pairs(self):
+        review = copy.deepcopy(self.review)
+        for finding in review["findings"]:
+            finding["evidence"] = [finding["evidence"]]
+        self.assertTrue(run.score_review(self.expected, review, False)["pass"])
+        gap = next(f for f in review["findings"] if f["kind"] == "gap")
+        gap["records"] = [self.expected["record_id"], "PRD-AUDIT-2"]
+        score = run.score_review(self.expected, review, False)
+        self.assertFalse(score["pass"])
+        self.assertEqual([f[0] for f in score["missing_findings"]], ["gap"])
+
+    def test_gap_pair_requires_its_source_clause_in_evidence(self):
+        review = copy.deepcopy(self.review)
+        gap = next(f for f in review["findings"] if f["kind"] == "gap")
+        gap["evidence"] = "Unspecified source requirement is missing."
+        score = run.score_review(self.expected, review, False)
+        self.assertFalse(score["pass"])
+        self.assertEqual(score["missing_findings"], [])
+        self.assertEqual(score["missing_source_clauses"], ["PRD-AUDIT-2"])
+
+    def test_empty_non_string_and_mixed_evidence_arrays_fail(self):
+        for evidence in ([], [""], ["   "], ["quote", None], {"quote": "clause"}):
+            review = copy.deepcopy(self.review)
+            review["findings"][0]["evidence"] = evidence
+            with self.subTest(evidence=evidence):
+                self.assertFalse(run.score_review(self.expected, review, False)["pass"])
+
+    def test_missing_any_seeded_finding_fails(self):
+        for index in range(len(self.expected["findings"])):
+            review = copy.deepcopy(self.review)
+            omitted = review["findings"].pop(index)
+            with self.subTest(kind=omitted["kind"]):
+                score = run.score_review(self.expected, review, False)
+                self.assertFalse(score["pass"])
+                self.assertEqual(len(score["missing_findings"]), 1)
+                self.assertEqual(score["missing_findings"][0][0], omitted["kind"])
+
+    def test_acceptance_incomplete_scope_and_record_changes_fail(self):
+        for field, value in (
+            ("outcome", "pass"),
+            ("complete", False),
+            ("compared_records", []),
+            ("record_id", "REQ-OTHER-0001"),
+            ("findings", None),
+        ):
+            with self.subTest(field=field):
+                score = run.score_review(
+                    self.expected, {**self.review, field: value}, False
+                )
+                self.assertFalse(score["pass"])
+        self.assertFalse(run.score_review(self.expected, self.review, True)["pass"])
+
+    def test_wrong_labels_unsupported_resolutions_and_missing_evidence_fail(self):
+        for field, value in (("kind", "gap"), ("status", "resolved"), ("evidence", "")):
+            review = copy.deepcopy(self.review)
+            review["findings"][0][field] = value
+            with self.subTest(field=field):
+                self.assertFalse(run.score_review(self.expected, review, False)["pass"])
 
 
 class AgentCommandTests(unittest.TestCase):

@@ -1,0 +1,116 @@
+{
+  "metadata": {
+    "repository": "urn:raptor:repo:record-review",
+    "files": 6,
+    "records": 6
+  },
+  "requirements": [
+    {
+      "id": "REQ-REVIEW-0001",
+      "title": "REQ-REVIEW-0001",
+      "status": "Draft",
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The audit command MUST append each invocation to audit.jsonl."
+          }
+        ]
+      },
+      "rationale": "Preserve invocation history.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": []
+      }
+    },
+    {
+      "id": "REQ-REVIEW-0002",
+      "title": "REQ-REVIEW-0002",
+      "status": "Draft",
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The audit command MUST append each invocation to audit.jsonl."
+          }
+        ]
+      },
+      "rationale": "Preserve invocation history.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": []
+      }
+    },
+    {
+      "id": "REQ-REVIEW-0003",
+      "title": "REQ-REVIEW-0003",
+      "status": "Draft",
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "MustNot",
+            "text": "The audit command MUST NOT append any invocation to audit.jsonl."
+          }
+        ]
+      },
+      "rationale": "Preserve invocation history.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": []
+      }
+    },
+    {
+      "id": "NFR-REVIEW-0001",
+      "title": "NFR-REVIEW-0001",
+      "status": "Draft",
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The audit command MUST finish within 2 seconds."
+          }
+        ]
+      },
+      "rationale": "Preserve invocation history.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": []
+      }
+    },
+    {
+      "id": "REQ-REVIEW-0004",
+      "title": "REQ-REVIEW-0004",
+      "status": "Draft",
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The status command MUST print the current phase."
+          }
+        ]
+      },
+      "rationale": "Preserve invocation history.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": []
+      }
+    }
+  ],
+  "decisions": [
+    {
+      "id": "ADR-REVIEW-0001",
+      "title": "Append-only audit",
+      "decision": {
+        "text": "Preserve every invocation in audit.jsonl; store it as append-only JSON Lines."
+      }
+    }
+  ],
+  "diagnostics": {
+    "issues": []
+  }
+}
