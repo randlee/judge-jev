@@ -58,8 +58,9 @@ runs each:
   meet this record statement?"
 - ADR: each paragraph and list item of Decision is asked `meets`. Headings and
   Mermaid blocks are excluded.
-- ADR: each edge of a Mermaid flowchart is asked `implements`: "Does this
-  code implement this diagram edge?" The request carries the whole record,
+- ADR: each edge of a Mermaid flowchart is asked `implements`: does this
+  code implement this edge exactly, with nothing added? Code that does more
+  than the edge, or any path no edge shows, is a no. The request carries the whole record,
   the flowchart, the edge, both endpoints' text, the label and the code.
 
 Item ids are `<record>.s<n>` for statements and `<record>.m<block>.e<n>` for
