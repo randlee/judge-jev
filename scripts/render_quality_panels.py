@@ -68,6 +68,25 @@ FIX = (
 )
 
 
+class ComposeRenderError(Exception):
+    """One rendering failure normalized across sc-compose 1.9 and 1.10."""
+
+
+def _compose_call(sc_compose, call, *args, **kwargs):
+    """Call one sc-compose operation and normalize 1.9 exceptions and 1.10 ScError values."""
+    legacy_error = getattr(sc_compose, "ScComposeError", None)
+    try:
+        result = call(*args, **kwargs)
+    except Exception as exc:
+        if isinstance(legacy_error, type) and isinstance(exc, legacy_error):
+            raise ComposeRenderError(*exc.args) from exc
+        raise
+    error_type = getattr(sc_compose, "ScError", None)
+    if isinstance(error_type, type) and isinstance(result, error_type):
+        raise ComposeRenderError(result.message, result.code)
+    return result
+
+
 def _malformed(source: Path, where: str, why: str) -> InputError:
     return InputError("INPUT.MALFORMED", f"{source}: {where}: {why}", FIX)
 
@@ -201,13 +220,20 @@ def render(template: str, variables: dict, output: Path) -> str:
     else:
         import sc_compose
 
-        composed = sc_compose.compose_file(
-            sc_compose.ComposeRequest(
+        try:
+            mode = _compose_call(sc_compose, sc_compose.ComposeMode.file, str(source))
+            request_type = sc_compose.ComposeRequest
+            request = _compose_call(
+                sc_compose,
+                getattr(request_type, "create", request_type),
                 str(TEMPLATES),
-                sc_compose.ComposeMode.file(str(source)),
+                mode,
                 vars_input=variables,
             )
-        )
+            composed = _compose_call(sc_compose, sc_compose.compose_file, request)
+        except ComposeRenderError as exc:
+            detail = str(exc.args[0]) if exc.args else str(exc)
+            raise ValueError("sc-compose render failed: " + detail) from exc
         output.write_text(composed.rendered_text, encoding="utf-8")
     ET.parse(output)  # every panel and the page must be well-formed XHTML
     return output.read_text(encoding="utf-8")

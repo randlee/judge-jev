@@ -11,6 +11,7 @@ import unittest
 from pathlib import Path
 
 from layout_support import sc_compose
+from test_install import inst
 
 ROOT = Path(__file__).resolve().parents[2]
 SKILL = (
@@ -58,13 +59,7 @@ TENET_REPLY = {
 
 def render(template, variables):
     lib = sc_compose()
-    request = lib.ComposeRequest(
-        str(template.parent),
-        lib.ComposeMode.file(str(template)),
-        vars_input=variables,
-        policy=lib.ComposePolicy(strict_undeclared_variables=True),
-    )
-    return lib.compose_file(request).rendered_text
+    return inst._render_sc_compose(lib, template.resolve(), variables)
 
 
 def write_vars(**extra):
@@ -98,7 +93,7 @@ class TemplateShape(unittest.TestCase):
         for template, variables in ((TENETS, RECORD), (WRITE, write_vars())):
             with (
                 self.subTest(template=template.name),
-                self.assertRaises(lib.ScComposeError),
+                self.assertRaises(inst.ComposeRenderError),
             ):
                 render(template, {k: v for k, v in variables.items() if k != "concern"})
 
@@ -128,7 +123,7 @@ class TenetsPrompt(unittest.TestCase):
 
     def test_a_missing_variable_is_an_error(self):
         lib = sc_compose()
-        with self.assertRaises(lib.ScComposeError):
+        with self.assertRaises(inst.ComposeRenderError):
             render(TENETS, {k: v for k, v in RECORD.items() if k != "prd_clauses"})
 
 
