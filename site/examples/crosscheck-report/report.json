@@ -9552,7 +9552,7 @@
         "file": "xc-001.json",
         "row": 40
       },
-      "restriction_sum": 0.10999999999999999,
+      "restriction_sum": 0.11,
       "ordinal": 40
     },
     {
@@ -9618,7 +9618,7 @@
         "file": "xc-001.json",
         "row": 43
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 43
     },
     {
@@ -10080,7 +10080,7 @@
         "file": "xc-001.json",
         "row": 64
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 64
     },
     {
@@ -10938,7 +10938,7 @@
         "file": "xc-001.json",
         "row": 103
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 103
     },
     {
@@ -11884,7 +11884,7 @@
         "file": "xc-001.json",
         "row": 146
       },
-      "restriction_sum": 0.09999999999999999,
+      "restriction_sum": 0.1,
       "ordinal": 146
     },
     {
@@ -11950,7 +11950,7 @@
         "file": "xc-001.json",
         "row": 149
       },
-      "restriction_sum": 0.16999999999999998,
+      "restriction_sum": 0.17,
       "ordinal": 149
     },
     {
@@ -12126,7 +12126,7 @@
         "file": "xc-002.json",
         "row": 1
       },
-      "restriction_sum": 0.31000000000000005,
+      "restriction_sum": 0.31,
       "ordinal": 157
     },
     {
@@ -12302,7 +12302,7 @@
         "file": "xc-002.json",
         "row": 9
       },
-      "restriction_sum": 0.42000000000000004,
+      "restriction_sum": 0.42,
       "ordinal": 165
     },
     {
@@ -12390,7 +12390,7 @@
         "file": "xc-002.json",
         "row": 13
       },
-      "restriction_sum": 0.06999999999999999,
+      "restriction_sum": 0.07,
       "ordinal": 169
     },
     {
@@ -12412,7 +12412,7 @@
         "file": "xc-002.json",
         "row": 14
       },
-      "restriction_sum": 0.18000000000000002,
+      "restriction_sum": 0.18,
       "ordinal": 170
     },
     {
@@ -12434,7 +12434,7 @@
         "file": "xc-002.json",
         "row": 15
       },
-      "restriction_sum": 0.24000000000000002,
+      "restriction_sum": 0.24,
       "ordinal": 171
     },
     {
@@ -12566,7 +12566,7 @@
         "file": "xc-002.json",
         "row": 21
       },
-      "restriction_sum": 0.09999999999999999,
+      "restriction_sum": 0.1,
       "ordinal": 177
     },
     {
@@ -12588,7 +12588,7 @@
         "file": "xc-002.json",
         "row": 22
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 178
     },
     {
@@ -12676,7 +12676,7 @@
         "file": "xc-002.json",
         "row": 26
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 182
     },
     {
@@ -12742,7 +12742,7 @@
         "file": "xc-002.json",
         "row": 29
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 185
     },
     {
@@ -13006,7 +13006,7 @@
         "file": "xc-002.json",
         "row": 41
       },
-      "restriction_sum": 0.16000000000000003,
+      "restriction_sum": 0.16,
       "ordinal": 197
     },
     {
@@ -13138,7 +13138,7 @@
         "file": "xc-002.json",
         "row": 47
       },
-      "restriction_sum": 0.12000000000000001,
+      "restriction_sum": 0.12,
       "ordinal": 203
     },
     {
@@ -13160,7 +13160,7 @@
         "file": "xc-002.json",
         "row": 48
       },
-      "restriction_sum": 0.16000000000000003,
+      "restriction_sum": 0.16,
       "ordinal": 204
     },
     {
@@ -13204,7 +13204,7 @@
         "file": "xc-002.json",
         "row": 50
       },
-      "restriction_sum": 0.24000000000000002,
+      "restriction_sum": 0.24,
       "ordinal": 206
     },
     {
@@ -13292,7 +13292,7 @@
         "file": "xc-002.json",
         "row": 54
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 210
     },
     {
@@ -13380,7 +13380,7 @@
         "file": "xc-002.json",
         "row": 58
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 214
     },
     {
@@ -13424,7 +13424,7 @@
         "file": "xc-002.json",
         "row": 60
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 216
     },
     {
@@ -13820,7 +13820,7 @@
         "file": "xc-002.json",
         "row": 78
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 234
     },
     {
@@ -13842,7 +13842,7 @@
         "file": "xc-002.json",
         "row": 79
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 235
     },
     {
@@ -14062,7 +14062,7 @@
         "file": "xc-002.json",
         "row": 89
       },
-      "restriction_sum": 0.06999999999999999,
+      "restriction_sum": 0.07,
       "ordinal": 245
     },
     {
@@ -14106,7 +14106,7 @@
         "file": "xc-002.json",
         "row": 91
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 247
     },
     {
@@ -14150,7 +14150,7 @@
         "file": "xc-002.json",
         "row": 93
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 249
     },
     {
@@ -14172,7 +14172,7 @@
         "file": "xc-002.json",
         "row": 94
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 250
     },
     {
@@ -14194,7 +14194,7 @@
         "file": "xc-002.json",
         "row": 95
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 251
     },
     {
@@ -14238,7 +14238,7 @@
         "file": "xc-002.json",
         "row": 97
       },
-      "restriction_sum": 0.12000000000000001,
+      "restriction_sum": 0.12,
       "ordinal": 253
     },
     {
@@ -14370,7 +14370,7 @@
         "file": "xc-002.json",
         "row": 103
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 259
     },
     {
@@ -14392,7 +14392,7 @@
         "file": "xc-002.json",
         "row": 104
       },
-      "restriction_sum": 0.22999999999999998,
+      "restriction_sum": 0.23,
       "ordinal": 260
     },
     {
@@ -14458,7 +14458,7 @@
         "file": "xc-002.json",
         "row": 107
       },
-      "restriction_sum": 0.33999999999999997,
+      "restriction_sum": 0.34,
       "ordinal": 263
     },
     {
@@ -14524,7 +14524,7 @@
         "file": "xc-002.json",
         "row": 110
       },
-      "restriction_sum": 0.15000000000000002,
+      "restriction_sum": 0.15,
       "ordinal": 266
     },
     {
@@ -14590,7 +14590,7 @@
         "file": "xc-002.json",
         "row": 113
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 269
     },
     {
@@ -14612,7 +14612,7 @@
         "file": "xc-002.json",
         "row": 114
       },
-      "restriction_sum": 0.7000000000000001,
+      "restriction_sum": 0.7,
       "ordinal": 270
     },
     {
@@ -14634,7 +14634,7 @@
         "file": "xc-002.json",
         "row": 115
       },
-      "restriction_sum": 0.19999999999999998,
+      "restriction_sum": 0.2,
       "ordinal": 271
     },
     {
@@ -14744,7 +14744,7 @@
         "file": "xc-002.json",
         "row": 120
       },
-      "restriction_sum": 0.06999999999999999,
+      "restriction_sum": 0.07,
       "ordinal": 276
     },
     {
@@ -14854,7 +14854,7 @@
         "file": "xc-002.json",
         "row": 125
       },
-      "restriction_sum": 0.33999999999999997,
+      "restriction_sum": 0.34,
       "ordinal": 281
     },
     {
@@ -14942,7 +14942,7 @@
         "file": "xc-002.json",
         "row": 129
       },
-      "restriction_sum": 0.09000000000000001,
+      "restriction_sum": 0.09,
       "ordinal": 285
     },
     {
@@ -15228,7 +15228,7 @@
         "file": "xc-002.json",
         "row": 142
       },
-      "restriction_sum": 0.09999999999999999,
+      "restriction_sum": 0.1,
       "ordinal": 298
     },
     {
@@ -15360,7 +15360,7 @@
         "file": "xc-002.json",
         "row": 148
       },
-      "restriction_sum": 0.13999999999999999,
+      "restriction_sum": 0.14,
       "ordinal": 304
     },
     {
@@ -15382,7 +15382,7 @@
         "file": "xc-002.json",
         "row": 149
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 305
     },
     {
@@ -15448,7 +15448,7 @@
         "file": "xc-002.json",
         "row": 152
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 308
     },
     {
@@ -15536,7 +15536,7 @@
         "file": "xc-002.json",
         "row": 156
       },
-      "restriction_sum": 0.09000000000000001,
+      "restriction_sum": 0.09,
       "ordinal": 312
     },
     {
@@ -15712,7 +15712,7 @@
         "file": "xc-003.json",
         "row": 8
       },
-      "restriction_sum": 0.18000000000000002,
+      "restriction_sum": 0.18,
       "ordinal": 320
     },
     {
@@ -15734,7 +15734,7 @@
         "file": "xc-003.json",
         "row": 9
       },
-      "restriction_sum": 0.13999999999999999,
+      "restriction_sum": 0.14,
       "ordinal": 321
     },
     {
@@ -15778,7 +15778,7 @@
         "file": "xc-003.json",
         "row": 11
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 323
     },
     {
@@ -15844,7 +15844,7 @@
         "file": "xc-003.json",
         "row": 14
       },
-      "restriction_sum": 0.07999999999999999,
+      "restriction_sum": 0.08,
       "ordinal": 326
     },
     {
@@ -16196,7 +16196,7 @@
         "file": "xc-003.json",
         "row": 30
       },
-      "restriction_sum": 0.06999999999999999,
+      "restriction_sum": 0.07,
       "ordinal": 342
     },
     {
@@ -16240,7 +16240,7 @@
         "file": "xc-003.json",
         "row": 32
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 344
     },
     {
@@ -16328,7 +16328,7 @@
         "file": "xc-003.json",
         "row": 36
       },
-      "restriction_sum": 0.06999999999999999,
+      "restriction_sum": 0.07,
       "ordinal": 348
     },
     {
@@ -16438,7 +16438,7 @@
         "file": "xc-003.json",
         "row": 41
       },
-      "restriction_sum": 0.09999999999999999,
+      "restriction_sum": 0.1,
       "ordinal": 353
     },
     {
@@ -17780,7 +17780,7 @@
         "file": "xc-003.json",
         "row": 102
       },
-      "restriction_sum": 0.09000000000000001,
+      "restriction_sum": 0.09,
       "ordinal": 414
     },
     {
@@ -17912,7 +17912,7 @@
         "file": "xc-003.json",
         "row": 108
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 420
     },
     {
@@ -18616,7 +18616,7 @@
         "file": "xc-003.json",
         "row": 140
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 452
     },
     {
@@ -18704,7 +18704,7 @@
         "file": "xc-003.json",
         "row": 144
       },
-      "restriction_sum": 0.22000000000000003,
+      "restriction_sum": 0.22,
       "ordinal": 456
     },
     {
@@ -20112,7 +20112,7 @@
         "file": "xc-004.json",
         "row": 60
       },
-      "restriction_sum": 0.07999999999999999,
+      "restriction_sum": 0.08,
       "ordinal": 520
     },
     {
@@ -20266,7 +20266,7 @@
         "file": "xc-004.json",
         "row": 67
       },
-      "restriction_sum": 0.07999999999999999,
+      "restriction_sum": 0.08,
       "ordinal": 527
     },
     {
@@ -22136,7 +22136,7 @@
         "file": "xc-004.json",
         "row": 152
       },
-      "restriction_sum": 0.060000000000000005,
+      "restriction_sum": 0.06,
       "ordinal": 612
     },
     {
