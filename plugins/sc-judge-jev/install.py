@@ -391,6 +391,47 @@ def check_sc_compose() -> Result[Any, ToolError]:
 # ---------------------------------------------------------------- rendering
 
 
+class ComposeRenderError(Exception):
+    """One rendering failure normalized across sc-compose 1.9 and 1.10."""
+
+
+def _compose_call(sc_compose: Any, call: Any, *args: Any, **kwargs: Any) -> Any:
+    """Call one sc-compose operation and normalize 1.9 exceptions and 1.10 ScError values."""
+    legacy_error = getattr(sc_compose, "ScComposeError", None)
+    try:
+        result = call(*args, **kwargs)
+    except Exception as exc:
+        if isinstance(legacy_error, type) and isinstance(exc, legacy_error):
+            raise ComposeRenderError(*exc.args) from exc
+        raise
+    error_type = getattr(sc_compose, "ScError", None)
+    if isinstance(error_type, type) and isinstance(result, error_type):
+        raise ComposeRenderError(result.message, result.code)
+    return result
+
+
+def _render_sc_compose(
+    sc_compose: Any, template: Path, variables: Dict[str, str]
+) -> str:
+    policy_type, request_type = sc_compose.ComposePolicy, sc_compose.ComposeRequest
+    policy = _compose_call(
+        sc_compose,
+        getattr(policy_type, "create", policy_type),
+        strict_undeclared_variables=True,
+    )
+    mode = _compose_call(sc_compose, sc_compose.ComposeMode.file, str(template))
+    request = _compose_call(
+        sc_compose,
+        getattr(request_type, "create", request_type),
+        str(template.parent),
+        mode,
+        vars_input=dict(variables),
+        policy=policy,
+    )
+    composed = _compose_call(sc_compose, sc_compose.compose_file, request)
+    return composed.rendered_text
+
+
 def render_template(
     sc_compose: Any,
     template: Path,
@@ -400,15 +441,9 @@ def render_template(
     """Strict sc-compose render with package metadata and declared runtime versions."""
     template = template.resolve()
     variables = {"version": version, **(extra_variables or {})}
-    request = sc_compose.ComposeRequest(
-        str(template.parent),
-        sc_compose.ComposeMode.file(str(template)),
-        vars_input=variables,
-        policy=sc_compose.ComposePolicy(strict_undeclared_variables=True),
-    )
     try:
-        text = sc_compose.compose_file(request).rendered_text
-    except sc_compose.ScComposeError as exc:
+        text = _render_sc_compose(sc_compose, template, variables)
+    except ComposeRenderError as exc:
         detail = str(exc.args[0]) if exc.args else str(exc)
         return err(
             "RENDER.FAILED",

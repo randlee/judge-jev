@@ -16,6 +16,9 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from unittest import mock
+
+from sc_compose_110_stub import sc_compose_110
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -328,6 +331,37 @@ class ChangesInput(unittest.TestCase):
             {k: loaded[k] for k in (*panels.EDIT_OPTIONAL, "segments", "added")},
             {**{k: "" for k in panels.EDIT_OPTIONAL}, "segments": [], "added": []},
         )
+
+
+class ScCompose110RenderingTests(unittest.TestCase):
+    def test_render_uses_create_and_accepts_rendered_text(self):
+        sc_compose = sc_compose_110(rendered_text="<html/>\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "panel.xhtml"
+            with (
+                mock.patch.object(panels.shutil, "which", return_value=None),
+                mock.patch.dict(sys.modules, {"sc_compose": sc_compose}),
+            ):
+                rendered = panels.render("quality-tree-panel.xhtml.j2", {}, output)
+
+            self.assertEqual(rendered, "<html/>\n")
+            self.assertEqual(sc_compose.calls, ["mode", "request", "compose"])
+
+    def test_render_normalizes_scerror_values(self):
+        for failed_at in ("mode", "request", "compose"):
+            with self.subTest(failed_at=failed_at):
+                sc_compose = sc_compose_110(fail_at=failed_at)
+                with tempfile.TemporaryDirectory() as tmp:
+                    output = Path(tmp) / "panel.xhtml"
+                    with (
+                        mock.patch.object(panels.shutil, "which", return_value=None),
+                        mock.patch.dict(sys.modules, {"sc_compose": sc_compose}),
+                        self.assertRaisesRegex(
+                            ValueError, f"synthetic {failed_at} failure"
+                        ),
+                    ):
+                        panels.render("quality-tree-panel.xhtml.j2", {}, output)
+                    self.assertFalse(output.exists())
 
 
 if __name__ == "__main__":
