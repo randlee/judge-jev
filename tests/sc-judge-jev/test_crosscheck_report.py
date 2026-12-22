@@ -171,6 +171,35 @@ class CrosscheckReports(unittest.TestCase):
         self.assertEqual(entries[0]["b_text"], "Use SQLite.")
         self.assertEqual(entries[1]["a_text"], "Use SQLite.")
 
+    def test_decimal_restriction_sums_preserve_values_and_cutoff_boundaries(self):
+        cases = (
+            ((0.69, 0.02, 0.06), 0.77, 0.77, True),
+            ((0.1, 0.2, 0), 0.3, 0.3, True),
+            ((0.1, 0.2, 0.3), 0.6, 0.6, True),
+            ((0.1, 0.2, 0.2999999999999), 0.5999999999999, 0.6, False),
+            ((0.1, 0.2, 0.3000000000001), 0.6000000000001, 0.6, True),
+        )
+        for values, expected, cutoff, shown in cases:
+            with self.subTest(values=values, cutoff=cutoff):
+                document = copy.deepcopy(self.document)
+                original = entry(A, B, 0.9, expected)
+                original["relation"].update(zip(report.RESTRICTIONS, values))
+                document["data"].update(pairs=1, entries=[original])
+                self.write(document=document)
+                model, _, restriction, _ = report.prepare(
+                    self.args("--restriction-cutoff", str(cutoff))
+                ).value
+                enriched = model["entries"][0]
+                self.assertEqual(enriched["restriction_sum"], expected)
+                self.assertEqual(
+                    json.loads(report.json_bytes(enriched))["restriction_sum"], expected
+                )
+                self.assertEqual({key: enriched[key] for key in original}, original)
+                self.assertEqual(model["inputs"][0]["result"], document)
+                self.assertEqual(
+                    [e["ordinal"] for e in restriction], [1] if shown else []
+                )
+
     def test_missing_statement_index_is_a_typed_input_error(self):
         document = copy.deepcopy(self.document)
         document["data"]["entries"][2].pop("statement_index")  # whole-record B
@@ -418,11 +447,12 @@ class CrosscheckReports(unittest.TestCase):
                 for value in ("site/reports", "site/custom reports", "reports"):
                     self.assertIsNone(paths.reports_dir_problem(value), value)
 
-    @unittest.skipUnless(
-        HAS_YAML and HAS_COMPOSE_WHEEL,
-        "the offline example installer needs both PyYAML and the sc-compose Python wheel",
-    )
     def test_public_example_rebuilds_from_exact_real_inputs(self):
+        if not (HAS_YAML and HAS_COMPOSE_WHEEL):
+            reason = "the offline example installer needs both PyYAML and the sc-compose Python wheel"
+            if os.environ.get("JUDGE_JEV_REQUIRE_SC_COMPOSE") == "1":
+                self.fail(reason)
+            self.skipTest(reason)
         root = Path(__file__).resolve().parents[2]
         example = root / "site/examples/crosscheck-report"
         provenance = json.loads(
@@ -490,6 +520,34 @@ class CrosscheckReports(unittest.TestCase):
                 (example / relative).read_bytes(),
                 str(relative),
             )
+
+    def test_public_example_cannot_skip_missing_dependencies_in_required_ci(self):
+        for yaml, compose in ((False, True), (True, False), (False, False)):
+            for required in ("0", "1"):
+                with self.subTest(yaml=yaml, compose=compose, required=required):
+                    with (
+                        mock.patch.dict(
+                            os.environ, JUDGE_JEV_REQUIRE_SC_COMPOSE=required
+                        ),
+                        mock.patch(__name__ + ".HAS_YAML", yaml),
+                        mock.patch(__name__ + ".HAS_COMPOSE_WHEEL", compose),
+                    ):
+                        case = type(self)(
+                            "test_public_example_rebuilds_from_exact_real_inputs"
+                        )
+                        result = unittest.TestResult()
+                        case.run(result)
+                    self.assertEqual(result.errors, [])
+                    self.assertEqual(len(result.failures), int(required == "1"))
+                    self.assertEqual(len(result.skipped), int(required == "0"))
+                    message = (
+                        result.failures[0][1]
+                        if result.failures
+                        else result.skipped[0][1]
+                    )
+                    self.assertIn(
+                        "needs both PyYAML and the sc-compose Python wheel", message
+                    )
 
     def test_cli_usage_cutoff_dependency_and_cancellation_envelopes(self):
         for extra in (

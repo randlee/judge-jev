@@ -103,4 +103,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: python scripts/install_sc_decidr_ci.py
       - run: python scripts/gen_install_data.py --check
+      - name: crosscheck public example with required rendering dependencies
+        run: python -m unittest discover -v -s tests/sc-judge-jev -p test_crosscheck_report.py
       - run: python -m unittest discover -v -s tests/sc-judge-jev
