@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.13 — 2026-12-21
+
+- Support both sc-compose 1.9 and 1.10 rendering APIs in the installer and quality-panel renderer, with deterministic 1.10-shaped tests and the real 1.9 wheel pinned in CI.
+
 `VERSION` is the single source of truth: every version in shipped metadata (plugin and marketplace manifests, `SKILL.md`, each reference, each agent, each registry) and every template's own header `version:` equals it exactly. Every PR raises it by at least a patch and adds its entry here. Integer versions (question sets, trees, `schema_version`) stay `1`. `scripts/check_version_sync.py` and `tests/sc-judge-jev/test_version_ssot.py` check that every declaration agrees (see CONTRIBUTING.md).
 
 ## 0.12.12 — 2026-12-09

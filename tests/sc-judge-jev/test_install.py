@@ -21,6 +21,8 @@ import tomllib
 import unittest
 from unittest import mock
 
+from sc_compose_110_stub import sc_compose_110
+
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins" / "sc-judge-jev"
@@ -354,6 +356,29 @@ class RenderingTests(unittest.TestCase):
             out = inst.render_template(self.sc, bad, VERSION)
             self.assertIsInstance(out, inst.Err)
             self.assertEqual(out.error.code, "RENDER.FAILED")
+
+
+class ScCompose110RenderingTests(unittest.TestCase):
+    def test_render_template_uses_create_and_accepts_rendered_text(self):
+        sc_compose = sc_compose_110(rendered_text="rendered by 1.10")
+        template = SKILL_SRC / "SKILL.md.j2"
+
+        rendered = inst.render_template(sc_compose, template, VERSION)
+
+        self.assertIsInstance(rendered, inst.Ok, getattr(rendered, "error", None))
+        self.assertEqual(rendered.value, "rendered by 1.10\n")
+        self.assertEqual(sc_compose.calls, ["policy", "mode", "request", "compose"])
+
+    def test_render_template_normalizes_scerror_from_every_operation(self):
+        for failed_at in ("policy", "mode", "request", "compose"):
+            with self.subTest(failed_at=failed_at):
+                sc_compose = sc_compose_110(fail_at=failed_at)
+                rendered = inst.render_template(
+                    sc_compose, SKILL_SRC / "SKILL.md.j2", VERSION
+                )
+                self.assertIsInstance(rendered, inst.Err)
+                self.assertEqual(rendered.error.code, "RENDER.FAILED")
+                self.assertIn(f"synthetic {failed_at} failure", rendered.error.message)
 
 
 # ---------------------------------------------------------------- generated data
