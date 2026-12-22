@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.12.14 — 2026-12-21
+
+- Sum crosscheck restriction probabilities with decimal arithmetic so Python's float summation differences cannot leak into embedded report JSON or cutoff decisions. Preserve the saved component probabilities and exact inputs; refresh only the example's derived sums and affected output panels.
+- Require the public-example rebuild's rendering dependencies in the CI installer jobs, with an explicit crosscheck report test step. Deterministic regressions cover decimal sums, exact/adjacent cutoff values and missing-dependency behavior.
+
 ## 0.12.13 — 2026-12-21
 
 - Support both sc-compose 1.9 and 1.10 rendering APIs in the installer and quality-panel renderer, with deterministic 1.10-shaped tests and the real 1.9 wheel pinned in CI.
