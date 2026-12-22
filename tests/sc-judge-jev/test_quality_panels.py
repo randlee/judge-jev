@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
+from types import SimpleNamespace
 from unittest import mock
 
 from sc_compose_110_stub import sc_compose_110
@@ -362,6 +363,41 @@ class ScCompose110RenderingTests(unittest.TestCase):
                     ):
                         panels.render("quality-tree-panel.xhtml.j2", {}, output)
                     self.assertFalse(output.exists())
+
+    def test_installer_and_panel_compat_helpers_stay_in_parity(self):
+        from test_install import inst
+
+        def outcome(adapter, module, call, *args):
+            try:
+                return ("ok", adapter(module, call, *args))
+            except Exception as exc:
+                return ("error", type(exc).__name__, exc.args)
+
+        module = sc_compose_110()
+        success = (module, module.ComposeMode.file, "same-template")
+        module = sc_compose_110(fail_at="compose")
+        sc_error = (module, module.compose_file, None)
+
+        class LegacyComposeError(Exception):
+            pass
+
+        legacy = SimpleNamespace(ScComposeError=LegacyComposeError)
+
+        def legacy_error():
+            raise LegacyComposeError("legacy compose failure")
+
+        legacy_error_case = (legacy, legacy_error)
+        for label, case in (
+            ("success", success),
+            ("ScError", sc_error),
+            ("legacy exception", legacy_error_case),
+        ):
+            with self.subTest(label=label):
+                module, call, *args = case
+                self.assertEqual(
+                    outcome(inst._compose_call, module, call, *args),
+                    outcome(panels._compose_call, module, call, *args),
+                )
 
 
 if __name__ == "__main__":
