@@ -93,6 +93,9 @@ class NetworkGuard(unittest.TestCase):
         code = """import socket,sys
 import network_guard as guard
 assert guard.active()
+def outside_operation(*args, **kwargs):
+    raise AssertionError('outside socket operation reached')
+guard._original_connect_ex = outside_operation
 try:
     socket.socket().connect_ex(('203.0.113.9',443))
 except guard.NetworkAccessBlocked:
@@ -121,6 +124,11 @@ else:
 
     def test_broad_provider_exception_handler_does_not_swallow_the_guard(self):
         code = """import socket
+import network_guard as guard
+assert guard.active()
+def outside_resolution(*args, **kwargs):
+    raise AssertionError('outside resolver reached')
+guard._original_getaddrinfo = outside_resolution
 try:
     socket.getaddrinfo('typesafe.invalid',443)
 except Exception:
