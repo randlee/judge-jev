@@ -36,6 +36,7 @@ class Interrupts(unittest.TestCase):
     def assert_canceled_run(self, argv, verdicts=0):
         """The command is canceled, and the tables say so: one canceled run holding ``verdicts`` rows."""
         with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
+            live.release_mock_calls(jj.walk_tree, jj.judge_batch, jj.compare_summary)
             self.assert_canceled(run_cli(argv))
             self.assertEqual(
                 live.rows("SELECT status, summary_json FROM judge_jev_runs"),
@@ -60,12 +61,13 @@ class Interrupts(unittest.TestCase):
         refused = jj.Err(jj.ClientError("DECIDR.STORAGE", "not recorded"))
         out, err = io.StringIO(), io.StringIO()
         with (
-            Loopback(reply),
+            Loopback(reply) as live,
             mock.patch.object(jj.decidr_client, "close_run", refuse_close),
             mock.patch.object(jev_store, "insert_run", return_value=refused),
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
+            live.release_mock_calls(jev_store.insert_run)
             code = jj.main(argv)
         return code, out.getvalue(), err.getvalue()
 

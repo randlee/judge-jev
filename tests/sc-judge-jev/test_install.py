@@ -387,10 +387,11 @@ class WheelRangeTests(unittest.TestCase):
             inst.SC_DECIDR_SPEC, f"sc-decidr>={floor},<{ceiling.removesuffix('.0')}"
         )
         for version, accepted in (
-            ("0.5.1", False),
-            (floor, True),
-            ("0.5.99", True),
-            (ceiling, False),
+            ("0.5.99", False),
+            ("0.6.1", False),
+            ("0.6.2", True),
+            ("0.6.99", True),
+            ("0.7.0", False),
             ("unknown", False),
         ):
             with (

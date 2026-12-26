@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import atexit
 import contextlib
+import gc
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -159,6 +160,9 @@ class Loopback(contextlib.ExitStack):
         import jev_judge
 
         root = Path(self.enter_context(tempfile.TemporaryDirectory()))
+        # After patches/server teardown, collect unreachable traceback/mock cycles
+        # before TemporaryDirectory removes SQLite files (notably on Windows).
+        self.callback(gc.collect)
         self.home = root / "sc-agent"
         self.home.mkdir()
         server = self._server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
@@ -202,6 +206,12 @@ class Loopback(contextlib.ExitStack):
         if self._typesafe:
             self.enter_context(mock.patch.object(client.decidr, "TYPESAFE", "loopback"))
         return self
+
+    def release_mock_calls(self, *recorders):
+        """Discard resource-bearing call records after assertions, before cleanup."""
+        for recorder in recorders:
+            if isinstance(recorder, mock.Mock):
+                self.callback(recorder.reset_mock)
 
     def rows(self, sql, *params):
         """The rows of a query on the session database of this home."""
