@@ -14,11 +14,11 @@
 
 ### Requirement Statement
 
-Definitions: Rebuild sources are the supplied `xc-*.json` result files and the Raptor index snapshot used for display text. An index identity is that snapshot's `metadata.repository`, `metadata.generated` and SHA-256 of its original bytes. A report name is `YYYYMMDD-HHMMSS-crosscheck-<subject>` using UTC generation time and a filename-safe subject supplied by the caller; a collision adds `-2`, `-3`, and so on. `--name` reuses an existing name only for a rebuild. A command response is the JSON envelope `{success,data,error}`: success names html, sidecar, panels, sources and index_entry in data; failure names a typed code and message in error. An index_entry is one template-rendered `<li>` link to the report page for the reports index. Content variables are the page body's top-level list-valued data fields and completed panel fragments; title and generation-time metadata are separate. Offline rebuilding reads saved files without sending model requests. README means `site/examples/crosscheck-report/README.md`.
+Definitions: Rebuild sources are the stored crosscheck results of the supplied run_ids and the Raptor index snapshot used for display text. An index identity is that snapshot's `metadata.repository`, `metadata.generated` and SHA-256 of its original bytes. A report name is `YYYYMMDD-HHMMSS-crosscheck-<subject>` using UTC generation time and a filename-safe subject supplied by the caller; a collision adds `-2`, `-3`, and so on. `--name` reuses an existing name only for a rebuild. A command response is the JSON envelope `{success,data,error}`: success names html, sidecar, panels, sources and index_entry in data; failure names a typed code and message in error. An index_entry is one template-rendered `<li>` link to the report page for the reports index. Content variables are the page body's top-level list-valued data fields and completed panel fragments; title and generation-time metadata are separate. Offline rebuilding reads saved results and a saved index without sending model requests. README means `site/examples/crosscheck-report/README.md`.
 
 **MUST statements:**
 
-- The report command MUST build each report bundle from supplied crosscheck result files and their Raptor index snapshot.
+- The report command MUST build each report bundle from the stored crosscheck results of the supplied run_ids and their Raptor index snapshot.
 - The report command MUST save the rebuild sources under the report bundle's sources folder.
 - The report command MUST save the index identity with the rebuild sources.
 - The report command MUST save the whole report data model in the report bundle's JSON sidecar.
@@ -40,13 +40,13 @@ Definitions: Rebuild sources are the supplied `xc-*.json` result files and the R
 
 ### Rationale
 
-A report is a view of existing probabilities. Crosscheck result files omit A's text and whole-record B text, so the saved Raptor index supplies that context. Exact source copies retain the evidence for later rebuilds. sc-compose templates own markup and escaping.
+A report is a view of existing probabilities. Crosscheck results omit A's text and whole-record B text, so the saved Raptor index supplies that context. Exact source copies retain the evidence for later rebuilds. sc-compose templates own markup and escaping.
 
 ### Success Criteria
 
 **Acceptance Criteria:**
 
-- [ ] With controlled generation time, the command produces the stamped page, whole-model sidecar, XHTML panels, original result files, original index bytes and matching index identity; a second new report gets the -2 suffix.
+- [ ] With controlled generation time, the command produces the stamped page, whole-model sidecar, XHTML panels, the stored results as JSON files, original index bytes and matching index identity; a second new report gets the -2 suffix.
 - [ ] A saved-source rebuild makes zero Jev calls and retains every probability. Renderer calls contain one strict checked render per panel and one for the page; scripts assemble no markup.
 - [ ] A successful envelope includes index_entry. Malformed inputs and failed renders return typed errors.
 - [ ] The example keeps real xc-*.json results and an index snapshot under inputs/; its README names their sc-agent source revision, selected records, subset rationale and one offline rebuild command. No answer is fabricated.
