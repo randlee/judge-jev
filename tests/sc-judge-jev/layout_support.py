@@ -80,6 +80,33 @@ def sc_compose():
     return found.value
 
 
+def sc_decidr():
+    """The installed sc-decidr wheel, whose client template every render needs."""
+    inst = installer()
+    found = inst.check_sc_decidr()
+    if isinstance(found, inst.Err):
+        raise RuntimeError(found.error.message)
+    return found.value
+
+
+def render_command(binary: str, template: Path, out: Path, version: str) -> list:
+    """The sc-compose CLI call equal to install.py's render of ``template``."""
+    pairs = installer().render_variables(version, sc_decidr()).items()
+    values = [f"{k}={json.dumps(v) if isinstance(v, bool) else v}" for k, v in pairs]
+    return [
+        binary,
+        "render",
+        "--root",
+        str(template.parent),
+        "--strict",
+        *(part for value in values for part in ("--var", value)),
+        "--file",
+        str(template),
+        "--output",
+        str(out),
+    ]
+
+
 def rendered() -> Path:
     """An install root holding every target as install.py renders it (made once per test process)."""
     if "all" not in _renders:
@@ -87,7 +114,7 @@ def rendered() -> Path:
         package = inst.load_package()
         if isinstance(package, inst.Err):
             raise AssertionError(package.error.message)
-        renderer = inst.Renderer(sc_compose(), package.value)
+        renderer = inst.Renderer(sc_compose(), sc_decidr(), package.value)
         files = inst.wanted_files(package.value, renderer, list(TARGETS))
         if isinstance(files, inst.Err):
             raise AssertionError(files.error.message)
@@ -136,23 +163,7 @@ def render_cli(template: Path, out: Path) -> None:
     package = package.value
     out.parent.mkdir(parents=True, exist_ok=True)
     proc = run_child(
-        [
-            binary,
-            "render",
-            "--root",
-            str(template.parent),
-            "--strict",
-            "--var",
-            f"version={package.version}",
-            "--var",
-            f"sc_decidr_version={package.sc_decidr_version}",
-            "--var",
-            f"sitr_version={package.sitr_version}",
-            "--file",
-            str(template),
-            "--output",
-            str(out),
-        ],
+        render_command(binary, template, out, package.version),
         text=True,
         encoding="utf-8",
         errors="replace",
@@ -177,7 +188,10 @@ def render_skill_cli(dest: Path) -> None:
         src = HARNESS / "claude" / rel if rel == "registry.yaml" else SKILL_SRC / rel
         out = dest / rel
         if rel in package.value.rendered:
-            src = SKILL_SRC / f"{rel}.j2"
+            client = rel == inst.CLIENT_SCRIPT
+            src = (
+                inst.client_template(sc_decidr()) if client else SKILL_SRC / f"{rel}.j2"
+            )
             render_cli(src, out)
         else:
             out.parent.mkdir(parents=True, exist_ok=True)

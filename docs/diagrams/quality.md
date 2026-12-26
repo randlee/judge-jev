@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart LR
-    ID["(--req | --adr | --nfr &lt;id&gt;)...<br/>one run name"] --> R[Raptor: fetch each record]
+    ID["(--req | --adr | --nfr &lt;id&gt;)...<br/>one run"] --> R[Raptor: fetch each record]
     R --> D{Imported without<br/>diagnostics?}
     D -- no --> X[Typed error: fix import first]
     D -- yes --> T[Record text]
@@ -14,9 +14,9 @@ flowchart LR
     P -- yes --> WS["One request per MUST / MUST NOT statement<br/>statement + record + this wave's questions"]
     WS --> DR
     W --> DR{"--dry-run?"}
-    DR -- yes --> AU["Audit: record id, Raptor source,<br/>tree (shipped id or override path),<br/>wave-1 request(s), size vs limit"]
+    DR -- yes --> AU["Audit: record id, Raptor source,<br/>tree (shipped id or override path),<br/>wave-1 request(s)"]
     DR -- no --> J[Jev] --> A["Wave reason: every question's<br/>id, text, choice, criterion, confidence<br/>(per statement: index + text)"]
-    A --> L["Log wave: request, answers, reason,<br/>branch or verdict (sc-observability)"]
+    A --> L["Live run: store each record's walk<br/>and its session ids (session database)"]
     L --> N{Next wave?}
     N -- "yes: answers select it; it refines them" --> P
     N -- "no: verdict_rules" --> V["Verdict, path and every wave's reason;<br/>statements that fired the rule;<br/>names override if used"]

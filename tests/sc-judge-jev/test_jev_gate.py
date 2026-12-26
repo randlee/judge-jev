@@ -1,17 +1,25 @@
-"""jev_gate.py: the median confidence gate over repeated quality runs, run as installed and offline."""
+"""jev_gate.py: the median confidence gate over repeated quality runs, offline. The gate's own cases give it the results
+``jev_store`` would read; ``test_routing_not_gated`` runs the installed script on stored runs."""
 
+import contextlib
+import io
 import json
-from pathlib import Path
-from child_support import run_child
 import sys
 import tempfile
 import unittest
 from unittest import mock
-import os
 
-from layout_support import SCRIPTS  # noqa: E402 - the scripts as installed
-
-GATE = SCRIPTS / "jev_gate.py"
+from jev_support import Loopback, answering, served
+import jev_gate  # noqa: E402
+from result import Ok, run_main  # noqa: E402
+from test_jev_judge import (  # noqa: E402
+    jsonl,
+    plan_answers,
+    request_line,
+    run_cli,
+    write,
+)
+from test_quality import INDEX, tree_answers  # noqa: E402
 
 
 def req(record_id, verdict, statements):
@@ -54,30 +62,25 @@ def adr(record_id, verdict, answers):
 
 class GateCase(unittest.TestCase):
     def setUp(self):
-        self.td = tempfile.TemporaryDirectory()
-        self.d = Path(self.td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
-        )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
-        self.addCleanup(self.td.cleanup)
+        self.stored = {}
 
-    def write(self, name, results, success=True, error=None):
-        path = self.d / name
-        envelope = {
-            "success": success,
-            "data": {"results": results} if success else None,
-            "error": error,
-        }
-        path.write_text(json.dumps(envelope), encoding="utf-8")
-        return str(path)
+    def write(self, run_id, results):
+        """Make ``results`` what the tables hold for ``run_id``."""
+        self.stored[run_id] = Ok(
+            ({r["record"]["id"]: r for r in results}, {f"session of {run_id}"})
+        )
+        return run_id
 
     def run_gate(self, *argv):
-        proc = run_child(
-            [sys.executable, str(GATE), *argv], text=True, encoding="utf-8"
-        )
-        return proc.returncode, json.loads(proc.stdout), proc.stderr
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            mock.patch.object(jev_gate.jev_store, "quality_results", self.stored.get),
+            mock.patch.object(sys, "argv", ["jev_gate.py", *argv]),
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+        ):
+            code = run_main(jev_gate.main)
+        return code, json.loads(stdout.getvalue()), stderr.getvalue()
 
     def gate(self, *argv):
         code, out, err = self.run_gate(*argv)
@@ -380,7 +383,11 @@ class ComparabilityTests(GateCase):
             "b.json",
             [req("REQ-A-0001", "yes", [(1, "X MUST do B.", {"term": ("none", 0.9)})])],
         )
-        record = self.gate(a, b, a)["records"][0]
+        c = self.write(
+            "c.json",
+            [req("REQ-A-0001", "yes", [(1, "X MUST do A.", {"term": ("none", 0.9)})])],
+        )
+        record = self.gate(a, b, c)["records"][0]
         self.assertEqual(
             (record["pass"], record["comparable"], record["low"]), (False, False, [])
         )
@@ -417,24 +424,56 @@ class ErrorTests(GateCase):
         )
         return out["error"]
 
-    def test_a_failed_run_is_an_error_not_a_verdict(self):
-        bad = self.write(
-            "bad.json",
-            None,
-            success=False,
-            error={"code": "DECIDR.NETWORK", "message": "x"},
-        )
-        error = self.failed(
-            "INPUT.RUN_FAILED", *self.three("REQ-A-0001", (0.9, 0.9, 0.9))[:2], bad
-        )
-        self.assertIn("DECIDR.NETWORK", error["message"])
+    def run_gate(self, *argv):
+        self.stored = mock.Mock(get=self.quality_results)
+        return super().run_gate(*argv)
 
-    def test_unreadable_not_json_and_empty_run_files(self):
-        self.failed("INPUT.RUN_UNREADABLE", str(self.d / "missing.json"))
-        junk = self.d / "junk.json"
-        junk.write_text("not json", encoding="utf-8")
-        self.failed("INPUT.RUN_NOT_JSON", str(junk))
-        self.failed("INPUT.RUN_EMPTY", self.write("empty.json", []))
+    quality_results = staticmethod(jev_gate.jev_store.quality_results)
+
+    def quality(self, *extra):
+        """The exit code and output of a live ``quality`` run on the open Loopback."""
+        with tempfile.TemporaryDirectory() as directory:
+            index = write(directory, "index.json", INDEX)
+            return run_cli(["quality", "--adr", "ADR-T-0001", "--index", index, *extra])
+
+    def test_runs_that_share_an_answer_are_refused(self):
+        """``quality`` may answer from the cache, and one answer read twice is no second measurement."""
+        with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
+            first, again = (self.quality()[1]["data"]["run_id"] for _ in range(2))
+            self.assertEqual(len(live.bodies), 1)
+            for runs in ((first, again), (first, first)):
+                with self.subTest(runs=runs):
+                    error = self.failed("INPUT.RUN_REPEATED", *runs)
+                    self.assertIn(runs[1], error["message"])
+                    self.assertIn("--no-cache", error["suggested_action"])
+
+    def test_runs_asked_without_the_cache_are_gated(self):
+        with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
+            runs = [self.quality("--no-cache")[1]["data"]["run_id"] for _ in range(2)]
+            self.assertEqual(len(live.bodies), 2)
+            data = self.gate(*runs)
+        self.assertEqual((data["runs"], data["passed"]), (2, 1))
+
+    def test_only_a_complete_quality_run_is_gated(self):
+        good = served({"*": tree_answers("quality-adr.json")})
+        reply = good
+        with Loopback(lambda body: reply(body)) as live:
+            self.assertEqual(self.quality()[0], 0)
+            reply = lambda _body: (401, {"error": "no"})  # noqa: E731
+            self.assertEqual(self.quality("--no-cache")[0], 2)
+            ids = dict(live.rows("SELECT status, run_id FROM judge_jev_runs"))
+            data = self.gate(ids["complete"])
+            self.assertEqual((data["runs"], data["passed"]), (1, 1))
+            error = self.failed("INPUT.RUN_FAILED", ids["complete"], ids["failed"])
+            self.assertIn("AUTH.CREDENTIALS", error["message"])
+            self.assertIn(ids["failed"], error["message"])
+            self.failed("INPUT.RUN_MISSING", "run-of-nobody")
+            with tempfile.TemporaryDirectory() as directory:
+                source = write(directory, "in.jsonl", jsonl([request_line()]))
+                reply = answering(plan_answers())
+                code, out = run_cli(["batch", "--input", source])
+            self.assertEqual(code, 0)
+            self.failed("INPUT.RUN_COMMAND", out["run_id"])
 
     def test_usage_errors_are_validation_input(self):
         for argv in ([], ["--threshold", "2", "x.json"], ["--no-such-flag"]):

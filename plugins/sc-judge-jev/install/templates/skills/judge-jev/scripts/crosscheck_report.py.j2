@@ -2,16 +2,24 @@
 name: sc-judge-jev-script-crosscheck-report
 version: 0.12.18
 format: python
-description: Assemble saved crosscheck results into strict sc-compose reports without model calls.
+description: Assemble crosscheck runs into strict sc-compose reports without model calls.
 required_variables:
   - version
+  - sc_decidr_version
 ---
+# /// script
+# requires-python = ">=3.11"
+# dependencies = [
+#   "pyyaml>=5.1",
+#   "sc-decidr=={{ sc_decidr_version }}",
+# ]
+# ///
 """Offline crosscheck reports. See references/crosscheck-report.md.
 
-  python3 crosscheck_report.py xc-*.json --index index.json --subject sc-agent
+  python3 crosscheck_report.py RUN_ID [RUN_ID ...] --index index.json --subject sc-agent
 
-Only saved result/index JSON is read. Markup belongs to runtime templates;
-this module imports no model client and assembles no HTML. Requires sc-compose
+Only judge-jev's tables and the saved index JSON are read. Markup belongs to runtime templates;
+this module calls no model and assembles no HTML. Requires sc-compose
 on PATH and PyYAML for judge-jev's existing settings boundary.
 """
 from __future__ import annotations
@@ -29,7 +37,14 @@ import subprocess
 import sys
 import tempfile
 
-from result import Err, Ok, Result, ToolError, err, run_main
+from result import Err, Ok, Result, ToolError, dependency_exit, err, run_main
+_no_client = None
+try:
+    import jev_store
+except ImportError as _exc:
+    if __name__ != "__main__":
+        raise
+    _no_client = _exc  # reported after the arguments are read, so --help works without the wheel
 import judge_jev_settings as settings
 
 TEMPLATES = Path(__file__).resolve().parent.parent / "assets" / "crosscheck-report"
@@ -83,7 +98,18 @@ def record_text(table, record):
     return "\n".join(([context] if context.strip() else []) + ["- " + x["text"] for x in statements])
 
 
-def prepare(args) -> Result[tuple, ToolError]:
+def stored(run_ids) -> Result[list, ToolError]:
+    """[(run id, crosscheck output, its bytes)] of the runs, from judge-jev's tables."""
+    documents = []
+    for run_id in run_ids:
+        read = jev_store.crosscheck_result(run_id)
+        if isinstance(read, Err):
+            return err(read.error.code, read.error.message, read.error.action)
+        documents.append((run_id, read.value, json_bytes(read.value)))
+    return Ok(documents)
+
+
+def prepare(args, documents) -> Result[tuple, ToolError]:
     """Validate all inputs before rendering; preserve directed entries and raw values."""
     try:
         index, index_raw = load(args.index)
@@ -101,8 +127,7 @@ def prepare(args) -> Result[tuple, ToolError]:
         entries, inputs, copies, models = [], [], [], set()
         requests = 0
         texts = {}
-        for number, path in enumerate(args.results, 1):
-            document, raw = load(path)
+        for number, (path, document, raw) in enumerate(documents, 1):
             require(isinstance(document, dict) and document.get("success") is True, f"{path}: expected a successful crosscheck result")
             data = document.get("data")
             if not isinstance(data, dict):
@@ -117,7 +142,7 @@ def prepare(args) -> Result[tuple, ToolError]:
             if isinstance(data.get("model"), str):
                 models.add(data["model"])
             saved = f"xc-{number:03d}.json"
-            inputs.append({"file": saved, "original_name": Path(path).name, "sha256": hashlib.sha256(raw).hexdigest(), "result": document})
+            inputs.append({"file": saved, "original_name": path, "sha256": hashlib.sha256(raw).hexdigest(), "result": document})
             copies.append((saved, raw))
             for row, entry in enumerate(data["entries"], 1):
                 require(isinstance(entry, dict), f"{path}: entry {row} must be an object")
@@ -162,7 +187,7 @@ def prepare(args) -> Result[tuple, ToolError]:
         copies += [("index.json", index_raw), ("index-identity.json", json_bytes(identity))]
         return Ok((model, copies, restriction, overlap))
     except InvalidInput as exc:
-        return err("REPORT.INPUT", str(exc), "Use completed crosscheck result files and the matching saved Raptor index.")
+        return err("REPORT.INPUT", str(exc), "Use completed crosscheck runs and the matching saved Raptor index.")
     except OSError as exc:
         return err("SCRIPT.IO", str(exc), "Check the input paths and read permissions.")
 
@@ -248,11 +273,11 @@ def publish(stage, out, name):
         raise
 
 
-def build(args, *, runner=subprocess.run, now=None) -> Result[dict, ToolError]:
+def build(args, documents, *, runner=subprocess.run, now=None) -> Result[dict, ToolError]:
     for flag in ("restriction_cutoff", "overlap_cutoff"):
         if not probability(getattr(args, flag)):
             return err("VALIDATION.INPUT", f"--{flag.replace('_', '-')} must be in [0,1]", "Supply a finite probability.")
-    prepared = prepare(args)
+    prepared = prepare(args, documents)
     if isinstance(prepared, Err):
         return prepared
     now = now or dt.datetime.now(dt.timezone.utc)
@@ -322,7 +347,7 @@ class Parser(argparse.ArgumentParser):
 
 def parser():
     p = Parser(description=__doc__)
-    p.add_argument("results", nargs="+", help="completed crosscheck JSON files; directed entries are retained")
+    p.add_argument("runs", nargs="+", metavar="RUN_ID", help="the run_id of each completed crosscheck; directed entries are retained")
     p.add_argument("--index", required=True, help="the matching saved Raptor index JSON")
     p.add_argument("--repository-root", default=".", help="settings lookup starts here")
     p.add_argument("--subject", default="", help="subject in the stamped report name")
@@ -336,7 +361,11 @@ def parser():
 
 def main(argv=None, *, now=None):
     try:
-        result = build(parser().parse_args(argv), now=now)
+        args = parser().parse_args(argv)
+        if _no_client is not None:
+            dependency_exit("DEPENDENCY.SC_DECIDR", _no_client, "sc-decidr=={{ sc_decidr_version }}")
+        documents = stored(args.runs)
+        result = documents if isinstance(documents, Err) else build(args, documents.value, now=now)
     except Usage as exc:
         result = err("VALIDATION.INPUT", str(exc), "Run crosscheck_report.py --help.")
     except Exception as exc:

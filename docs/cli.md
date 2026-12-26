@@ -8,9 +8,9 @@ The live commands `quality`, `batch`, `drift`, `compare-definition`, `crosscheck
 `--project <name>` for the run's project/phase. With an omitted or empty flag,
 judge-jev passes `None` and sc-agent resolves `SC_PROJECT` or its own configuration.
 There is no default project. If sc-agent returns `config.missing_project`,
-the command stops at that refusal, cancels pending requests, and exits 2 with
+the command stops before its first request, stores nothing, and exits 2 with
 `DECIDR.CONFIG`; its message and suggested action name `--project` and
-`SC_PROJECT`. sc-agent refuses before sending to Jev. `--dry-run` and
+`SC_PROJECT`. `--dry-run` and
 `--answers-file` work without a project.
 
 ## `judge-jev crosscheck`
@@ -18,7 +18,7 @@ the command stops at that refusal, cancels pending requests, and exits 2 with
 ```text
 judge-jev crosscheck (--req|--adr|--nfr <A>) (--against <ID|ID.s<i>>... | --against-all)
     --index <file> [--split] [--questions <file>] [--per-request <N>]
-    [--max-request-bytes <bytes>] [--project <name>] [--run-name <name>]
+    [--project <name>]
     [--repository-root <path>] [--dry-run | --answers-file <file>]
 ```
 
@@ -39,20 +39,17 @@ IDs in `data.skipped`; explicitly selecting an empty record returns
 `RECORD.STATEMENTS`. Selected records with import diagnostics are refused
 before sending.
 
-Pack at most `--per-request` Bs (default 8), and as many as fit within
-`--max-request-bytes` (default 24000). Size is the UTF-8 length of the JSON
-serialization sent to the client. A single B over the cap with A returns
-`JEV.CONTEXT_EXCEEDED`, exit 2; nothing is truncated or sent. Dry-run reports
-`data.pairs`, `data.requests` and `data.request_bodies` without model or log calls.
+Pack at most `--per-request` Bs (default 8); nothing is truncated. Dry-run reports
+`data.pairs`, `data.requests` and `data.request_bodies`, calls nothing and stores
+nothing.
 
 The result's `data.entries` contain `item` (A id), `partner` (B record id),
 `statement_index` and `statement` (null for whole Bs), `overlap_p` (P(yes) to
 restates), and `relation` (all five probabilities). There is no class or
 threshold. `data.model` names a single answering model; `data.models` lists
 all answering models. The result also carries pair/request counts and
-`data.skipped` (an empty list when no records were skipped). Crosscheck log lines
-follow `jev-batch-result/1`, including its threshold metadata; crosscheck does
-not apply that threshold to pair results.
+`data.skipped` (an empty list when no records were skipped). A live run is
+stored under `data.run_id`, which `crosscheck_report.py` takes.
 
 Per-statement mode is sensitive to restrictions that whole-record comparison
 can dilute. Consumers choose thresholds; the installed crosscheck reference
@@ -72,14 +69,14 @@ send stops later packs and exits 130 with `CANCELED`.
 ## Offline crosscheck HTML report
 
 ```text
-python3 <installed-skill>/scripts/crosscheck_report.py xc-*.json --index <saved-index.json>
+uv run --script <installed-skill>/scripts/crosscheck_report.py RUN_ID... --index <saved-index.json>
     [--subject <name>] [--title <text>] [--repository-root <path>]
     [--out <owner-named-folder>] [--name <existing-report-stem>]
     [--restriction-cutoff <p>] [--overlap-cutoff <p>]
 ```
 
-Requires Python 3.11+, PyYAML for settings lookup and sc-compose 1.10.1+ on PATH.
-This reads saved crosscheck results and their Raptor index without Jev calls.
+Requires Python 3.11+, sc-decidr, PyYAML for settings lookup and sc-compose 1.10.1+ on PATH.
+This reads stored crosscheck runs and their Raptor index without Jev calls.
 Two sorted reading lists show restriction sums (default display cutoff 0.6) and
 overlap (0.9), with raw probabilities and separate directed-entry panels.
 Cutoffs are reading aids; the report has no class or pass/fail status.
@@ -94,6 +91,7 @@ and exact result/index sources with index identity and digest. `--name` rebuilds
 an existing bundle. The `{success,data,error}` envelope names the paths, totals,
 cutoffs and template-rendered `index_entry`; add that link to a manual index,
 leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
+`INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`,
 `REPORT.INPUT`, `REPORT.OUTPUT_CONFLICT`, `SETTINGS.*`, `DEPENDENCY.*`,
 `RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
 Details: the installed `references/crosscheck-report.md`.
@@ -103,7 +101,7 @@ Details: the installed `references/crosscheck-report.md`.
 ```text
 judge-jev implements (--req|--adr|--nfr <id>)... (--index <file> | --db <file>)
     [--checkout <repo_id>=<path>]... [--records-root <path>] [--raptor <path>] [--runs 3] [--threshold <p>] [--questions <file>] [--project <name>]
-    [--run-name <name>] [--repository-root <path>] [--dry-run | --answers-file <file>]
+    [--repository-root <path>] [--dry-run | --answers-file <file>]
 ```
 
 REQ-JEV-0227..0231. This is a review-time check, run at QA, phase-end review
@@ -203,13 +201,11 @@ judges every named record under one run name.
 - `--dry-run` reports each record's tree and composed wave-1 request, one
   per statement for a per-statement wave; later waves depend on live
   answers.
-- A live run logs every wave as output: composed request, answers, reason,
-  selected branch or verdict. A per-statement wave logs each statement's
-  request and a `statement` event (statement, answers, reason), then a
-  `wave` event with the request ids, matched statements and verdict. Logging goes through the sc-observability
-  logger, the one sc-agent uses, to
-  `~/.sc-agent/logs/judge-jev.log.jsonl`.
-  That file is per user and shared by every repository and worktree; `--run-name` tags a run's events. In the result, each answer carries
+- A live run stores one row per record in judge-jev's tables of the session
+  database, `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`):
+  verdict, path, every wave's choices and the `session_id` of each request,
+  whose request and answers sc-agent holds. `data.run_id` names the run;
+  `--no-cache` asks Jev again for an identical request. In the result, each answer carries
   `probabilities` (every option) and `runner_up` (the option Jev nearly chose: its name, probability and criterion),
   and each wave carries `models`, the Jev versions that answered.
 - Routing-only questions (REQ-JEV-0226). A tree question marked `jj:routing true`
@@ -218,7 +214,7 @@ judges every named record under one run name.
   wave's JSON `routing` key, a list of that wave's question ids (an id that is
   not a question of the wave is refused). The shipped REQ and NFR trees mark
   `obligations`. In the result, the reason entry of each routing answer carries
-  `routing: true`; the logged reason does not. `jev_gate.py` lists every answer
+  `routing: true`; the stored choice does not. `jev_gate.py` lists every answer
   under `answers` with `gating` (true when the answer counts toward the
   threshold) and, for a routing answer, `routing: true` with `gating: false`;
   routing answers are reported as evidence but never appear in `lowest` or
@@ -231,9 +227,10 @@ judges every named record under one run name.
   edges are compared as exact decimals of the unrounded median and threshold,
   so no float rounding decides them. The effective pass floor of
   `--threshold t` is therefore t - 0.05 (flagged up to t + 0.05); the band
-  width is fixed by REQ-JEV-0226 and no flag changes it. A run file with a
-  non-finite or out-of-range confidence (such as NaN) is refused with
-  `INPUT.RUN_MALFORMED` (exit 2). In the `jev_gate.py` report:
+  width is fixed by REQ-JEV-0226 and no flag changes it. Runs that share an
+  answer (a run answered from the cache, or one run_id given twice) are
+  refused with `INPUT.RUN_REPEATED` (exit 2): measure with
+  `quality --no-cache`. In the `jev_gate.py` report:
   - `data.band` is `{"lower", "upper"}` for the applied `data.threshold`.
   - Every answer has `borderline` (true or false). A borderline answer also
     carries `human_review: true`, `threshold` and `band`, with its
@@ -306,10 +303,10 @@ before its first Jev request (REQ-JEV-0210, ADR-JEV-0005). `-` reads stdin.
 - Kinds: `--tree` (quality tree), `--questions` (question set), `--answers`
   (answers file), `--index` (Raptor import index), `--requests` (batch
   request stream). Exactly one.
-- `--requests` also takes `--gate` and `--max-request-bytes`, as `batch`
-  does, so a stream is checked against the same set and size limit.
+- `--requests` also takes `--gate`, as `batch` does, so a stream is checked
+  against the same set.
 - `--tree` checks the tree alone; the checks that need a record (its
-  statements, request size, log-event size) run in `quality`, before the
+  statements) run in `quality`, before the
   first call and in `--dry-run`.
 - `--answers` checks the envelope only, the same one `--answers-file` checks
   before the first request in `batch` and `quality`: an object of string keys,
@@ -367,11 +364,8 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
   in two files is `DEFINITIONS.INVALID` naming both. The same rule applies
   to an attachment IRI, even when both declarations have identical properties;
   blank-node attachment identities stay local to each file.
-- Definitions are never truncated. They count toward the 24000-byte request
-  limit and the log-event size check, before any call
-  (`JEV.CONTEXT_EXCEEDED`).
-- Every request, answer, result, wave and verdict event, and each record's
-  result, carries `definitions: [{iri, term, digest}]` (the digest is the
+- Definitions are never truncated.
+- Each record's result, printed and stored, carries `definitions: [{iri, term, digest}]` (the digest is the
   SHA-256 of term, text and source); the run's triples link the run to each
   definition IRI with `jj:carriedDefinition`.
 - A bad file is a typed error before the first request, never a traceback:
@@ -401,7 +395,7 @@ Diagram: [diagrams/definitions.md](diagrams/definitions.md)
 ```
 judge-jev compare-definition (--req|--adr|--nfr <id>) --index <file> --definition <iri>...
     [--project <name>] [--definitions <file>]... [--location <loc>] [--threshold <p>] [--questions <file>]
-    [--dry-run | --answers-file <file>] [--run-name <name>]
+    [--dry-run | --answers-file <file>]
 ```
 
 REQ-JEV-0213. Runs one record's walk twice, without and with the named
@@ -415,13 +409,12 @@ IRI `DEFINITIONS.NOT_FOUND`. The record's other definitions are in both arms.
   confidence crosses the decision threshold (`--threshold`, default 0.6: a
   confidence at or above it decides). A move on the same side (0.90 to
   0.95) is not material. The threshold applied is in `data.threshold` and in
-  the `compare` log event, so a ruling is reproducible.
+  the stored run, so a ruling is reproducible.
 - Output: `material`, `answers_compared`, `answers_material`, one `answers`
   entry per question (node, statement, question, both choices and
   confidences, `choice_changed`, `confidence_change`, `crosses_threshold`,
-  `material`), and each arm's verdict, path, run name and definitions.
-- Each arm is logged under its own run name, `<run>.without` and
-  `<run>.with`; a `compare` event under `<run>` holds the summary.
+  `material`), and each arm's verdict, path and definitions.
+- Both arms are rows of one run, and the run's summary holds the comparison.
 - `--dry-run` shows both arms' composed requests and calls nothing.
 - `--answers-file` keys tell the arms apart: `with/<record>/<node>` and
   `without/<record>/<node>` (and `with/*`, `without/*`) belong to one arm
@@ -437,7 +430,7 @@ Diagram: [diagrams/compare.md](diagrams/compare.md)
 ```
 judge-jev drift --old-index <file> --new-index <file> (--req|--adr|--nfr <id>... | --changed)
     [--project <name>] [--form diff|full] [--question-set orthogonal|brief|sixteen] [--controls <n>] [--threshold <p>]
-    [--dry-run | --answers-file <file>] [--run-name <name>]
+    [--dry-run | --answers-file <file>]
 ```
 
 Does a rewritten record still require exactly what the original required?
@@ -483,8 +476,8 @@ unified diff to the rewrite; `--form full` sends both texts whole.
   a failed request makes `valid` false: the verdicts are then not evidence.
 - Answers-file keys: `<record>/drift`, `<record>.ctl-same/drift`,
   `<record>.ctl-drop-<n>/drift`, or `*`. A live run needs the key and
-  `allow_remote_judge`, checked before the first call. Every request and
-  answer is logged like `batch`; a `drift` event holds the summary.
+  `allow_remote_judge`, checked before the first call. Every record
+  and control is a row of the run, which also holds the summary.
 
 Diagram: [diagrams/drift.md](diagrams/drift.md)
 
@@ -495,7 +488,7 @@ judge-jev doctor [<path>...] [--index <raptor index>] [--repository-root <dir>]
 ```
 
 REQ-JEV-0214, REQ-JEV-0215. Checks everything judge-jev loads in a
-repository and calls nothing: no Jev, no key, no log, no file written.
+repository and calls nothing: no Jev, no key, nothing stored, no file written.
 The scope is the shipped trees and question sets, every tree and definitions
 file at the top level of `<repository root>/.sc/judge-jev/` (its subfolders
 are not searched), and each argument: a file, or a directory searched through
@@ -528,7 +521,7 @@ Diagram: [diagrams/doctor.md](diagrams/doctor.md)
 ## `judge-jev batch`
 
 The low layer: JSONL request lines in (`--input` or stdin), one JSONL result
-line per (item, candidate, repeat) out, logged. Run `jev_judge.py batch --help`
+line per (item, candidate, repeat) out; a live line is stored before it is printed. Run `jev_judge.py batch --help`
 for the options.
 
 Diagram: [diagrams/batch.md](diagrams/batch.md)
@@ -589,9 +582,8 @@ variations, run against the released tool:
   same error: a malformed question, a rule choice that is not an option, a
   wave without a final unconditional rule, or a cycle is `QUALITY.TREE`
   naming the wave, question or rule. No tree crashes the tool.
-- Every result and log entry carries the set id and the file's content
-  digest, so variations of the same set are compared by digest in the
-  sc-observability log.
+- Every stored result carries the set id and the file's content digest, so
+  variations of the same set are compared by digest in the session database.
 - Sweeping many variations is a loop over files calling `check` or
   `quality`; judge-jev needs no sweep command.
 
@@ -606,14 +598,13 @@ request a live run would send:
 - question set: shipped id or override path;
 - `task` mode: vars file and rendered text (the sc-compose strict render is
   the variable validation);
-- the full composed request and its size against the request limit.
+- the full composed request.
 
-Typed errors on an unresolved record or location, a render failure or an
-oversize request.
+Typed errors on an unresolved record or location or a render failure.
 
 Every input yields one JSON object, its result or a typed error. An invalid
-tree, question set, index or request stream, and a log event that exceeds the
-logger's size limit, are refused before the first Jev request (REQ-JEV-0211).
+tree, question set, index or request stream is refused before the first Jev
+request (REQ-JEV-0211).
 
 ## Open
 

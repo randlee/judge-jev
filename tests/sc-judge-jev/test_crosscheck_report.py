@@ -17,8 +17,11 @@ import unittest
 from unittest import mock
 import xml.etree.ElementTree as ET
 
-from jev_support import SKILL
+from jev_support import SKILL, Loopback
 import crosscheck_report as report
+from result import Ok
+from test_crosscheck import answer_maps
+from test_jev_judge import run_cli
 import judge_jev_settings as settings
 import judge_jev_paths as paths
 
@@ -113,10 +116,37 @@ class CrosscheckReports(unittest.TestCase):
             encoding="utf-8",
         )
 
+    def documents(self):
+        """What ``stored`` gives for a run whose output is the written document."""
+        raw = self.input.read_bytes()
+        return [("run-1", json.loads(raw), raw)]
+
+    def main(self, *flags):
+        """The command on a stored run whose output is the written document."""
+        output = io.StringIO()
+        document = json.loads(self.input.read_text(encoding="utf-8"))
+        with (
+            mock.patch.object(
+                report.jev_store, "crosscheck_result", return_value=Ok(document)
+            ),
+            contextlib.redirect_stdout(output),
+        ):
+            code = report.main(
+                [
+                    "run-1",
+                    "--index",
+                    str(self.index),
+                    "--out",
+                    str(self.root / "out"),
+                    *flags,
+                ]
+            )
+        return code, json.loads(output.getvalue())
+
     def args(self, *flags):
         return report.parser().parse_args(
             [
-                str(self.input),
+                "run-1",
                 "--index",
                 str(self.index),
                 "--out",
@@ -130,7 +160,9 @@ class CrosscheckReports(unittest.TestCase):
         )
 
     def test_cutoff_boundaries_sorting_and_directed_duplicates_are_preserved(self):
-        model, _, restriction, overlap = report.prepare(self.args()).value
+        model, _, restriction, overlap = report.prepare(
+            self.args(), self.documents()
+        ).value
         self.assertEqual(
             model["totals"],
             {
@@ -148,7 +180,9 @@ class CrosscheckReports(unittest.TestCase):
         )
         self.assertEqual(model["entries"][2]["b_text"], "Use SQLite.")
         self.assertEqual(model["inputs"][0]["result"], self.document)
-        changed = report.prepare(self.args("--restriction-cutoff", ".8")).value[0]
+        changed = report.prepare(
+            self.args("--restriction-cutoff", ".8"), self.documents()
+        ).value[0]
         self.assertEqual(changed["lists"]["restriction"], [])
         self.assertEqual(changed["lists"]["overlap"], model["lists"]["overlap"])
 
@@ -165,7 +199,7 @@ class CrosscheckReports(unittest.TestCase):
             ],
         )
         self.write(index=index, document=document)
-        outcome = report.prepare(self.args())
+        outcome = report.prepare(self.args(), self.documents())
         self.assertTrue(outcome.ok, getattr(outcome, "error", None))
         entries = outcome.value[0]["entries"]
         self.assertEqual(entries[0]["b_text"], "Use SQLite.")
@@ -187,7 +221,7 @@ class CrosscheckReports(unittest.TestCase):
                 document["data"].update(pairs=1, entries=[original])
                 self.write(document=document)
                 model, _, restriction, _ = report.prepare(
-                    self.args("--restriction-cutoff", str(cutoff))
+                    self.args("--restriction-cutoff", str(cutoff)), self.documents()
                 ).value
                 enriched = model["entries"][0]
                 self.assertEqual(enriched["restriction_sum"], expected)
@@ -204,20 +238,8 @@ class CrosscheckReports(unittest.TestCase):
         document = copy.deepcopy(self.document)
         document["data"]["entries"][2].pop("statement_index")  # whole-record B
         self.write(document=document)
-        output = io.StringIO()
-        with contextlib.redirect_stdout(output):
-            code = report.main(
-                [
-                    str(self.input),
-                    "--index",
-                    str(self.index),
-                    "--out",
-                    str(self.root / "out"),
-                ]
-            )
-        self.assertEqual(
-            (code, json.loads(output.getvalue())["error"]["code"]), (2, "REPORT.INPUT")
-        )
+        code, out = self.main()
+        self.assertEqual((code, out["error"]["code"]), (2, "REPORT.INPUT"))
 
     def test_real_renders_escape_text_and_save_complete_rebuild_bundle(self):
         calls = []
@@ -226,7 +248,7 @@ class CrosscheckReports(unittest.TestCase):
             calls.append(command)
             return subprocess.run(command, **kwargs)
 
-        outcome = report.build(self.args(), runner=run, now=NOW)
+        outcome = report.build(self.args(), self.documents(), runner=run, now=NOW)
         self.assertTrue(outcome.ok, getattr(outcome, "error", None))
         data = outcome.value
         page = Path(data["html"])
@@ -274,14 +296,15 @@ class CrosscheckReports(unittest.TestCase):
         )
 
     def test_stamp_collisions_and_explicit_rebuild_replace_only_the_owned_bundle(self):
-        first = report.build(self.args(), now=NOW).value
-        second = report.build(self.args(), now=NOW).value
+        first = report.build(self.args(), self.documents(), now=NOW).value
+        second = report.build(self.args(), self.documents(), now=NOW).value
         self.assertTrue(second["html"].endswith("-2.html"))
         name = Path(first["html"]).stem
         rebuilt = report.build(
             self.args(
                 "--name", name, "--restriction-cutoff", "1", "--overlap-cutoff", "1"
             ),
+            self.documents(),
             now=NOW,
         )
         self.assertTrue(rebuilt.ok, getattr(rebuilt, "error", None))
@@ -292,16 +315,21 @@ class CrosscheckReports(unittest.TestCase):
         foreign = self.root / "out" / "foreign"
         foreign.mkdir()
         (foreign / "keep.txt").write_text("owner file")
-        refused = report.build(self.args("--name", "foreign"), now=NOW)
+        refused = report.build(
+            self.args("--name", "foreign"), self.documents(), now=NOW
+        )
         self.assertEqual(refused.error.code, "REPORT.OUTPUT_CONFLICT")
         self.assertEqual((foreign / "keep.txt").read_text(), "owner file")
 
     def test_renderer_failure_preserves_the_existing_report(self):
-        first = report.build(self.args("--name", "report"), now=NOW).value
+        first = report.build(
+            self.args("--name", "report"), self.documents(), now=NOW
+        ).value
         original = Path(first["html"]).read_bytes()
         with mock.patch.object(report.subprocess, "run") as forbidden:
             failed = report.build(
                 self.args("--name", "report"),
+                self.documents(),
                 now=NOW,
                 runner=lambda *a, **k: subprocess.CompletedProcess(
                     a[0], 2, "", "controlled renderer refusal"
@@ -386,7 +414,8 @@ class CrosscheckReports(unittest.TestCase):
                     side_effect=AssertionError("no renderer lookup on invalid input"),
                 ):
                     self.assertEqual(
-                        report.build(self.args(), now=NOW).error.code, "REPORT.INPUT"
+                        report.build(self.args(), self.documents(), now=NOW).error.code,
+                        "REPORT.INPUT",
                     )
 
     @unittest.skipUnless(
@@ -555,36 +584,45 @@ class CrosscheckReports(unittest.TestCase):
             ["--overlap-cutoff", "2"],
             ["--name", "../bad"],
         ):
-            out = io.StringIO()
-            with contextlib.redirect_stdout(out):
-                code = report.main(
-                    [
-                        str(self.input),
-                        "--index",
-                        str(self.index),
-                        "--out",
-                        str(self.root / "out"),
-                        *extra,
-                    ]
-                )
-            self.assertEqual(
-                (code, json.loads(out.getvalue())["error"]["code"]),
-                (2, "VALIDATION.INPUT"),
-            )
+            code, out = self.main(*extra)
+            self.assertEqual((code, out["error"]["code"]), (2, "VALIDATION.INPUT"))
         with mock.patch.object(report.shutil, "which", return_value=None):
             self.assertEqual(
-                report.build(self.args(), now=NOW).error.code, "DEPENDENCY.SC_COMPOSE"
+                report.build(self.args(), self.documents(), now=NOW).error.code,
+                "DEPENDENCY.SC_COMPOSE",
             )
         out = io.StringIO()
         with (
-            mock.patch.object(report, "build", side_effect=KeyboardInterrupt),
+            mock.patch.object(report, "stored", side_effect=KeyboardInterrupt),
             contextlib.redirect_stdout(out),
         ):
             code = report.run_main(
-                lambda: report.main([str(self.input), "--index", str(self.index)])
+                lambda: report.main(["run-1", "--index", str(self.index)])
             )
         self.assertEqual(code, 130)
         self.assertEqual(json.loads(out.getvalue())["error"]["code"], "CANCELED")
+
+    def test_a_stored_run_is_reported_and_an_unknown_run_is_refused(self):
+        argv = ["--index", str(self.index), "--out", str(self.root / "out")]
+        with Loopback(lambda body: answer_maps(body["questions"])):
+            self.write({**INDEX, "diagnostics": {"issues": []}})
+            code, crosschecked = run_cli(
+                ["crosscheck", "--req", A, "--against-all", "--split", *argv[:2]]
+            )
+            self.assertEqual(code, 0, crosschecked)
+            outputs = []
+            for run_id in (crosschecked["data"]["run_id"], "run-of-nobody"):
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    code = report.main([run_id, *argv, "--overlap-cutoff", "0"])
+                outputs.append((code, json.loads(output.getvalue())))
+        (code, out), (refused, error) = outputs
+        self.assertEqual((code, out["data"]["totals"]["entries"]), (0, 2), out)
+        sidecar = json.loads(Path(out["data"]["sidecar"]).read_text(encoding="utf-8"))
+        self.assertEqual(sidecar["inputs"][0]["result"], crosschecked)
+        self.assertEqual(
+            (refused, error["error"]["code"]), (2, "INPUT.RUN_MISSING"), error
+        )
 
 
 if __name__ == "__main__":

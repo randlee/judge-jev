@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuild the real crosscheck example with the current installed report script; no Jev calls."""
+"""Rebuild the real crosscheck example, from its saved outputs, with the current installed report script; no Jev calls."""
 
 import argparse
 import datetime as dt
@@ -48,24 +48,31 @@ def main():
         sys.path.insert(0, str(scripts))
         import crosscheck_report as report
 
-        return report.run_main(
-            lambda: report.main(
-                [
-                    *map(str, sorted((EXAMPLE / "inputs").glob("xc-*.json"))),
-                    "--index",
-                    str(EXAMPLE / "inputs/index.json"),
-                    "--out",
-                    str(args.output),
-                    "--name",
-                    "report",
-                    "--subject",
-                    "sc-agent-example",
-                    "--title",
-                    "Crosscheck example: sc-agent records",
-                ],
-                now=generated_at,
-            )
+        inputs = sorted((EXAMPLE / "inputs").glob("xc-*.json"))
+        documents = [
+            (p.name, json.loads(p.read_bytes()), p.read_bytes()) for p in inputs
+        ]
+        report_args = report.parser().parse_args(
+            [
+                *(name for name, _document, _raw in documents),
+                "--index",
+                str(EXAMPLE / "inputs/index.json"),
+                "--out",
+                str(args.output),
+                "--name",
+                "report",
+                "--subject",
+                "sc-agent-example",
+                "--title",
+                "Crosscheck example: sc-agent records",
+            ]
         )
+        built = report.build(report_args, documents, now=generated_at)
+        if not built.ok:
+            print(json.dumps(built.error.to_json()))
+            return 2
+        print(json.dumps({"success": True, "data": built.value, "error": None}))
+        return 0
 
 
 if __name__ == "__main__":

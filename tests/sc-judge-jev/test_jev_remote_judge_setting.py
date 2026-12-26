@@ -2,7 +2,7 @@
 
 Ported from plan-anchor's tests/sc-plan-anchor/test_remote_judge_setting.py (LiveCallConsentTests,
 SetCommandTests), run through `batch`. Each repository is a scratch directory with a ``.git`` marker;
-the transport is stubbed, so nothing leaves the machine.
+the provider the client takes for TypeSafe is a loopback server, so nothing leaves the machine.
 """
 
 import contextlib
@@ -17,23 +17,19 @@ import unittest
 from unittest import mock
 
 from child_support import run_child
-from jev_support import SCRIPTS
+from jev_support import SCRIPTS, Loopback, answering
 from test_jev_judge import (
-    BatchTransport,
-    env,
-    jj,
     jsonl,
     plan_answers,
     request_line,
     run_cli,
     write,
-)  # noqa: F401
+)
 import judge_jev_settings as settings_mod  # noqa: E402
 
 SETTINGS_SCRIPT = SCRIPTS / "judge_jev_settings.py"
 HAS_YAML = importlib.util.find_spec("yaml") is not None
 NO_YAML = "PyYAML is not installed (python3 -m pip install pyyaml); parsing a present settings file needs it"
-KEY = {"TYPESAFE_API_KEY": "sk-test-0001"}
 HEADER = (
     "# .sc/judge-jev/settings.yaml\n"
     "# Repository settings for the sc-judge-jev plugin; commit this file, never put secrets in it.\n"
@@ -74,32 +70,22 @@ class Repo:
 
 
 class Batched:
-    """`batch` over one request line with a stubbed transport and the real consent lookup (no consent mock)."""
+    """`batch` over one request line on a loopback provider and the real consent lookup (no consent mock)."""
 
-    def __init__(self, test, repo, env_values=None, transport=None, extra=()):
-        self.transport = transport if transport is not None else BatchTransport()
+    def __init__(self, test, repo, extra=()):
         d = tempfile.mkdtemp(dir=str(repo.root))
         src = write(d, "in.jsonl", jsonl([request_line()]))
         err = io.StringIO()
         argv = ["batch", "--input", src, "--repository-root", str(repo.root), *extra]
         with (
-            env(**(dict(KEY) if env_values is None else env_values)),
-            mock.patch.object(
-                jj.decidr_client, "call_batch_results", side_effect=self.transport
-            ) as call,
+            Loopback(answering(plan_answers()), typesafe=True) as live,
             contextlib.redirect_stderr(err),
         ):
             self.code, self.out = run_cli(argv)
         test.assertEqual(
             err.getvalue(), ""
         )  # every case here either answers or fails before the first line
-        if call.called:
-            selected = [
-                value
-                for flag, value in zip(argv, argv[1:])
-                if flag == "--repository-root"
-            ][-1]
-            test.assertEqual(call.call_args.kwargs["repository_root"], selected)
+        self.bodies = live.bodies
 
 
 def yaml_test(fn):
@@ -110,9 +96,7 @@ class LiveCallConsentTests(unittest.TestCase):
     @yaml_test
     def test_true_lets_the_call_through(self):
         b = Batched(self, Repo(self).answer("true"))
-        self.assertEqual(
-            (b.code, b.out["verdict"], len(b.transport.bodies)), (0, "satisfied", 1)
-        )
+        self.assertEqual((b.code, b.out["verdict"], len(b.bodies)), (0, "satisfied", 1))
 
     @yaml_test
     def test_true_is_found_from_a_subdirectory(self):
@@ -128,13 +112,13 @@ class LiveCallConsentTests(unittest.TestCase):
         b = Batched(
             self, repo, extra=["--repository-root", str(sub)]
         )  # the later flag wins
-        self.assertEqual((b.code, len(b.transport.bodies)), (0, 1))
+        self.assertEqual((b.code, len(b.bodies)), (0, 1))
 
     @yaml_test
     def test_false_is_refused(self):
         b = Batched(self, Repo(self).answer("false"))
         self.assertEqual(
-            (b.code, b.out["error"]["code"], b.transport.bodies),
+            (b.code, b.out["error"]["code"], b.bodies),
             (2, "POLICY.REMOTE_JUDGE_DISABLED", []),
         )
         self.assertIn("sets allow_remote_judge: false", b.out["error"]["message"])
@@ -159,13 +143,13 @@ class LiveCallConsentTests(unittest.TestCase):
                 },
             },
         )
-        self.assertEqual(b.transport.bodies, [])
+        self.assertEqual(b.bodies, [])
 
     def test_absent_answer_needs_no_pyyaml(self):
         with mock.patch.dict(sys.modules, {"yaml": None}):
             b = Batched(self, Repo(self))
         self.assertEqual(
-            (b.code, b.out["error"]["code"], b.transport.bodies),
+            (b.code, b.out["error"]["code"], b.bodies),
             (2, "POLICY.REMOTE_JUDGE_DISABLED", []),
         )
 
@@ -173,15 +157,15 @@ class LiveCallConsentTests(unittest.TestCase):
     def test_file_without_the_key_is_refused_as_absent(self):
         b = Batched(self, Repo(self, "schema_version: 1\n"))
         self.assertEqual(
-            (b.code, b.out["error"]["suggested_action"], b.transport.bodies),
+            (b.code, b.out["error"]["suggested_action"], b.bodies),
             (2, ABSENT_ACTION, []),
         )
 
     @yaml_test
     def test_malformed_consent_is_refused_before_client_is_called(self):
-        b = Batched(self, Repo(self, "schema_version: [1\n"), env_values={})
+        b = Batched(self, Repo(self, "schema_version: [1\n"))
         self.assertEqual(
-            (b.code, b.out["error"]["code"], b.transport.bodies),
+            (b.code, b.out["error"]["code"], b.bodies),
             (2, "SETTINGS.MALFORMED", []),
         )
 
@@ -194,7 +178,7 @@ class LiveCallConsentTests(unittest.TestCase):
         self.assertIn(
             "unrecognized arguments: --allow-remote", b.out["error"]["message"]
         )
-        self.assertEqual(b.transport.bodies, [])
+        self.assertEqual(b.bodies, [])
 
     @yaml_test
     def test_invalid_value_is_a_typed_error(self):
@@ -202,7 +186,7 @@ class LiveCallConsentTests(unittest.TestCase):
             with self.subTest(value=value):
                 b = Batched(self, Repo(self).answer(value))
                 self.assertEqual(
-                    (b.code, b.out["error"]["code"], b.transport.bodies),
+                    (b.code, b.out["error"]["code"], b.bodies),
                     (2, "SETTINGS.INVALID_REMOTE_JUDGE", []),
                 )
 
@@ -212,9 +196,7 @@ class LiveCallConsentTests(unittest.TestCase):
         repo = Repo(self).answer("yes")
         self.assertIs(settings_mod.remote_judge_consent(repo.root).value, True)
         b = Batched(self, repo)
-        self.assertEqual(
-            (b.code, b.out["verdict"], len(b.transport.bodies)), (0, "satisfied", 1)
-        )
+        self.assertEqual((b.code, b.out["verdict"], len(b.bodies)), (0, "satisfied", 1))
 
     @yaml_test
     def test_yaml_no_is_refused(self):
@@ -222,7 +204,7 @@ class LiveCallConsentTests(unittest.TestCase):
         self.assertIs(settings_mod.remote_judge_consent(repo.root).value, False)
         b = Batched(self, repo)
         self.assertEqual(
-            (b.code, b.out["error"]["code"], b.transport.bodies),
+            (b.code, b.out["error"]["code"], b.bodies),
             (2, "POLICY.REMOTE_JUDGE_DISABLED", []),
         )
 
@@ -232,7 +214,7 @@ class LiveCallConsentTests(unittest.TestCase):
             with self.subTest(value=value):
                 b = Batched(self, Repo(self).answer(value))
                 self.assertEqual(
-                    (b.code, b.out["error"]["code"], b.transport.bodies),
+                    (b.code, b.out["error"]["code"], b.bodies),
                     (2, "SETTINGS.INVALID_REMOTE_JUDGE", []),
                 )
 
@@ -246,7 +228,7 @@ class LiveCallConsentTests(unittest.TestCase):
             with self.subTest(text=text):
                 b = Batched(self, Repo(self, text))
                 self.assertEqual(
-                    (b.code, b.out["error"]["code"], b.transport.bodies),
+                    (b.code, b.out["error"]["code"], b.bodies),
                     (2, "SETTINGS.UNKNOWN_KEY", []),
                 )
 
@@ -256,7 +238,7 @@ class LiveCallConsentTests(unittest.TestCase):
                 self, Repo(self, "schema_version: 1\nallow_remote_judge: true\n")
             )
         self.assertEqual(
-            (b.code, b.out["error"]["code"], b.transport.bodies),
+            (b.code, b.out["error"]["code"], b.bodies),
             (2, "DEPENDENCY.PYYAML", []),
         )
         self.assertIn(
@@ -269,16 +251,14 @@ class LiveCallConsentTests(unittest.TestCase):
                 outcome = settings_mod.find_repo_root(Path(d))
             if outcome.ok:
                 self.skipTest("the temporary directory is inside a repository here")
-            t = BatchTransport()
             src = write(d, "in.jsonl", jsonl([request_line()]))
             with (
-                env(**KEY),
-                mock.patch.object(jj.decidr_client, "call_batch_results", t),
+                Loopback(answering(plan_answers()), typesafe=True) as live,
                 mock.patch.object(settings_mod, "_git_toplevel", lambda start: None),
             ):
                 code, out = run_cli(["batch", "--input", src, "--repository-root", d])
             self.assertEqual(
-                (code, out["error"]["code"], t.bodies), (2, "REPO.NOT_FOUND", [])
+                (code, out["error"]["code"], live.bodies), (2, "REPO.NOT_FOUND", [])
             )
 
     def test_dry_run_and_fixture_answers_need_no_setting(self):
@@ -290,10 +270,8 @@ class LiveCallConsentTests(unittest.TestCase):
             missing = str(Path(d) / "no-such-dir")
             for extra in (["--dry-run"], ["--answers-file", fixture]):
                 with self.subTest(extra=extra):
-                    t = BatchTransport()
                     with (
-                        env(),
-                        mock.patch.object(jj.decidr_client, "call_batch_results", t),
+                        Loopback(answering(plan_answers()), typesafe=True) as live,
                         mock.patch.dict(sys.modules, {"yaml": None}),
                     ):
                         code, out = run_cli(
@@ -306,7 +284,7 @@ class LiveCallConsentTests(unittest.TestCase):
                                 missing,
                             ]
                         )
-                    self.assertEqual((code, t.bodies), (0, []), out)
+                    self.assertEqual((code, live.bodies), (0, []), out)
 
 
 @unittest.skipUnless(HAS_YAML, NO_YAML)

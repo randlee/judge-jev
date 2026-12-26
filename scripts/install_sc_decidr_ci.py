@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the pinned sc-decidr wheel from PyPI or its verified GitHub prerelease."""
+"""Install the oldest sc-decidr wheel judge-jev supports from PyPI or its verified GitHub prerelease."""
 
 import hashlib
 import os
@@ -29,14 +29,13 @@ def run_child(argv):
 
 def main():
     source = (
-        Path(__file__).resolve().parent.parent
-        / "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2"
+        Path(__file__).resolve().parent.parent / "plugins/sc-judge-jev/install.py"
     ).read_text()
     pins = re.findall(
-        r'^\s*#\s*"sc-decidr==([0-9]+\.[0-9]+\.[0-9]+)",\s*$', source, re.M
+        r'^SC_DECIDR_SPEC = "sc-decidr>=([0-9]+\.[0-9]+\.[0-9]+),', source, re.M
     )
     if len(pins) != 1:
-        raise SystemExit("Expected exactly one sc-decidr runtime pin")
+        raise SystemExit("Expected exactly one sc-decidr version range")
     version = pins[0]
     platforms = {
         ("Linux", "X64"): "manylinux_2_28_x86_64",

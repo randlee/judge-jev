@@ -1,21 +1,26 @@
 """`jev_judge.py drift`: one Jev request per changed record (the original's normative text plus a unified diff to the
 rewrite), a keep question per original obligation, plus `added` and `verification`; controls check Jev reads it.
 
-Answers come from answers files keyed '<item>/drift' (or '*'); Jev is never called.
+Answers come from answers files keyed '<item>/drift' (or '*') or a loopback provider; Jev is never called.
 """
 
+import contextlib
 import copy
+import io
 import json
 import tempfile
 import unittest
-import os
 from pathlib import Path
 from unittest import mock
 
-import jev_support  # noqa: F401  (renders the scripts and puts them on sys.path)
+from jev_support import (
+    Loopback,
+    served,
+)  # renders the scripts and puts them on sys.path
 import jev_judge as jj  # noqa: E402
+import jev_store  # noqa: E402
 
-from test_jev_judge import BatchTransport, answer, env, run_cli, write  # noqa: E402
+from test_jev_judge import answer, env, run_cli, write  # noqa: E402
 from test_quality import never_called, requirement  # noqa: E402
 
 KEEP = list(jj.DRIFT_KEEP_CRITERIA)
@@ -72,11 +77,6 @@ class DriftCase(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
-        )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
         self.old, self.new = (
             write(self.d, "old.json", OLD),
             write(self.d, "new.json", NEW),
@@ -110,8 +110,6 @@ class DriftCase(unittest.TestCase):
                     "--new-index",
                     self.new,
                     *argv,
-                    "--run-name",
-                    "d1",
                     *extra,
                 ]
             )
@@ -148,42 +146,100 @@ class DriftTrust(DriftCase):
 
 
 class LiveDrift(DriftCase):
-    def test_consent_and_live_batch_return_drift_verdict(self):
-        wire = json.dumps(
-            {
-                "response": {"model": "controlled", "answers": answers(2, keep=[1])},
-                "sends": 1,
-            }
-        )
-        transport = BatchTransport((wire, None))
-        with (
-            env(),
-            mock.patch.object(jj.decidr_client, "remote_judge_consent") as consent,
-            mock.patch.object(jj.decidr_client, "call_batch_results", transport),
-            mock.patch.object(jj.decidr_client, "call_result", never_called),
-        ):
+    def live(self, reply, *argv, **options):
+        with Loopback(reply, **options) as live:
             code, out = run_cli(
-                [
-                    "drift",
-                    "--old-index",
-                    self.old,
-                    "--new-index",
-                    self.new,
-                    "--req",
-                    "REQ-T-0001",
-                    "--controls",
-                    "0",
-                    "--question-set",
-                    "brief",
-                    "--run-name",
-                    "live",
-                ]
+                ["drift", "--old-index", self.old, "--new-index", self.new]
+                + ["--req", "REQ-T-0001", "--question-set", "brief", *argv]
             )
+            run_id = out["data"] and out["data"].get("run_id")
+            run = run_id and jev_store.read_run(run_id).value
+        return code, out, run, live
+
+    def test_a_live_run_returns_and_stores_the_drift_verdict(self):
+        code, out, run, live = self.live(
+            served({"*": answers(2, keep=[1])}), "--controls", "0"
+        )
         self.assertEqual(code, 0, out)
-        consent.assert_called_once()
-        self.assertEqual(len(transport.bodies), 1)
-        self.assertEqual(out["data"]["records"][0]["verdict"], "no-drift")
-        self.assertEqual(out["data"]["records"][0]["id"], "REQ-T-0001")
+        self.assertEqual(len(live.bodies), 1)
+        (record,) = out["data"]["records"]
+        self.assertEqual((record["id"], record["verdict"]), ("REQ-T-0001", "no-drift"))
+        (row,) = run["results"]
+        self.assertEqual(
+            (row["item_id"], row["verdict"], row["min_confidence"], row["threshold"]),
+            ("REQ-T-0001", "no-drift", record["min_confidence"], 0.6),
+        )
+        self.assertEqual(
+            jj.decidr_client.json_answers(row["sessions"][0]["answers"]),
+            answers(2, keep=[1]),
+        )
+        self.assertEqual(
+            (run["status"], run["summary"]["valid"], run["summary"]["counts"]),
+            ("complete", True, out["data"]["counts"]),
+        )
+
+    def test_a_record_named_twice_is_asked_twice(self):
+        twice = ["--req", "REQ-T-0001", "--controls", "0"]
+        code, out, _run, live = self.live(served({"*": answers(2, keep=[1])}), *twice)
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(live.bodies), 2)
+        self.assertEqual(live.bodies[0], live.bodies[1])
+
+    def test_progress_goes_to_stderr_only_on_a_terminal(self):
+        class Stream(io.StringIO):
+            def isatty(self):
+                return self.terminal
+
+        fixture = {
+            "REQ-T-0001/drift": answers(2, keep=[1]),
+            "REQ-T-0001.ctl-same/drift": answers(2, keep=[]),
+            "REQ-T-0001.ctl-drop-1/drift": answers(2, keep=[1], keep_1="dropped"),
+        }
+        for terminal, shown in (
+            (True, "1 of 3 done\n2 of 3 done\n3 of 3 done\n"),
+            (False, ""),
+        ):
+            with self.subTest(terminal=terminal):
+                stream = Stream()
+                stream.terminal = terminal
+                with contextlib.redirect_stderr(stream):
+                    code, out, *_ = self.live(served(fixture), "--controls", "1")
+                self.assertEqual((code, out["success"]), (0, True), out)
+                self.assertEqual(stream.getvalue(), shown)
+
+    def test_controls_are_stored_with_what_was_expected_of_them(self):
+        fixture = {
+            "REQ-T-0001/drift": answers(2, keep=[1]),
+            "REQ-T-0001.ctl-same/drift": answers(2, keep=[]),
+            "REQ-T-0001.ctl-drop-1/drift": answers(2, keep=[1], keep_1="dropped"),
+        }
+        code, out, run, _live = self.live(served(fixture), "--controls", "1")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(
+            [
+                (r["item_id"], r["verdict"], r["detail"].get("control"))
+                for r in run["results"]
+            ],
+            [
+                ("REQ-T-0001", "no-drift", None),
+                (
+                    "REQ-T-0001.ctl-same",
+                    "no-drift",
+                    {"expect": "no-drift", "ok": True},
+                ),
+                ("REQ-T-0001.ctl-drop-1", "drift", {"expect": "drift", "ok": True}),
+            ],
+        )
+
+    def test_consent_is_asked_before_any_call(self):
+        (self.d / ".git").mkdir()
+        code, out, _run, live = self.live(
+            served({}), "--repository-root", str(self.d), typesafe=True
+        )
+        self.assertEqual(
+            (code, out["error"]["code"], live.bodies),
+            (2, "POLICY.REMOTE_JUDGE_DISABLED", []),
+        )
 
 
 class Selection(DriftCase):

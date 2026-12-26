@@ -1,8 +1,8 @@
 """`jev_judge.py quality`: one record from a Raptor import index, its kind's decision tree, one batch request per wave
 (one per MUST / MUST NOT statement for a per-statement wave).
 
-Answers come from answers files (keyed '<record>/<node>'); Jev is never called (the client calls are replaced with stubs that
-fails the test). The run log is read back through sc-observability's query API.
+Answers come from answers files (keyed '<record>/<node>') or a loopback provider that serves them; Jev is never called.
+What a run stored is read back through ``jev_store``.
 """
 
 import hashlib
@@ -14,8 +14,9 @@ from pathlib import Path
 from unittest import mock
 
 from clock_support import FIXED_UTC, utc_clock
-from jev_support import ROOT, SKILL, read_log
+from jev_support import ROOT, SKILL, Loopback, sc_decidr, served
 import jev_judge as jj  # noqa: E402
+import jev_store  # noqa: E402
 
 from test_jev_judge import answer, env, run_cli, write  # noqa: E402
 
@@ -105,8 +106,8 @@ def tree_answers(node_file, node="wave-1", p=0.9, **choices):
 
 
 def reason_entry(question_id, question, choice, confidence):
-    """A result reason entry for an ``answer(choice, p=confidence)`` fixture answer: the logged entry plus what the result
-    reveals, every option's probability and the strongest option not chosen."""
+    """A result reason entry for an ``answer(choice, p=confidence)`` fixture answer, with every option's probability and
+    the strongest option not chosen."""
     probabilities = answer(choice, p=confidence, options=list(question["criteria"]))[
         "probabilities"
     ]
@@ -121,7 +122,11 @@ def reason_entry(question_id, question, choice, confidence):
         else None
     )
     entry = {
-        **logged(question_id, question, choice, confidence),
+        "id": question_id,
+        "text": question["instructions"],
+        "choice": choice,
+        "criterion": question["criteria"].get(choice, ""),
+        "confidence": confidence,
         "probabilities": probabilities,
         "runner_up": runner_up,
     }
@@ -129,28 +134,6 @@ def reason_entry(question_id, question, choice, confidence):
     if question_id in tree_node("quality-req.json").get("routing", ()):
         entry["routing"] = True
     return entry
-
-
-def logged(question_id, question, choice, confidence):
-    return {
-        "id": question_id,
-        "text": question["instructions"],
-        "choice": choice,
-        "criterion": question["criteria"].get(choice, ""),
-        "confidence": confidence,
-    }
-
-
-def plain(reason):
-    """A result reason as the log holds it: without the revealed probabilities, runner-up and routing flag."""
-    return [
-        {
-            k: v
-            for k, v in entry.items()
-            if k not in ("probabilities", "runner_up", "routing")
-        }
-        for entry in reason
-    ]
 
 
 JUDGED = [
@@ -172,11 +155,10 @@ class QualityCase(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        self.home = self.d / "sc-agent"
+        self.enterContext(
+            mock.patch.dict(os.environ, {"SC_AGENT_HOME": str(self.home)})
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
         self.index = write(self.d, "index.json", INDEX)
 
     def quality(self, *argv, answers=None):
@@ -185,13 +167,17 @@ class QualityCase(unittest.TestCase):
             if answers is not None
             else []
         )
-        with (
-            env(),
-            mock.patch.object(jj.decidr_client, "call_batch_results", never_called),
-        ):
-            return run_cli(
-                ["quality", *argv, "--index", self.index, "--run-name", "q1", *extra]
-            )
+        with env():
+            return run_cli(["quality", *argv, "--index", self.index, *extra])
+
+    def live(self, *argv, answers):
+        """``quality`` on a loopback provider that serves ``answers``: its output, and the run read back from the tables."""
+        with Loopback(served(answers)):
+            code, out = run_cli(["quality", *argv, "--index", self.index])
+            self.assertEqual(code, 0, out)
+            run = jev_store.read_run(out["data"]["run_id"])
+        self.assertIsInstance(run, jj.Ok, run)
+        return out, run.value
 
 
 class DryRun(QualityCase):
@@ -265,18 +251,17 @@ class DryRun(QualityCase):
             },
         )
         self.assertEqual(
-            (wave["request_bytes"], wave["max_request_bytes"]),
-            (len(json.dumps(wave["request"]).encode("utf-8")), 24000),
+            wave["request_bytes"], len(json.dumps(wave["request"]).encode("utf-8"))
         )
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse(self.home.exists())
 
     def test_dry_run_of_a_per_statement_wave_shows_every_statements_request(self):
         code, out = self.quality("--req", "REQ-T-0001", "--dry-run")
         self.assertEqual(code, 0, out)
         wave = out["data"]["results"][0]["wave"]
         self.assertEqual(
-            (wave["node"], wave["per"], wave["max_request_bytes"]),
-            ("wave-1", "statement", 24000),
+            (wave["node"], wave["per"]),
+            ("wave-1", "statement"),
         )
         # one request per MUST / MUST NOT statement (the SHOULD at index 2 is not judged), each with all the wave's questions
         self.assertEqual([r["statement"] for r in wave["requests"]], JUDGED)
@@ -302,7 +287,7 @@ class DryRun(QualityCase):
             self.assertEqual(
                 req["request_bytes"], len(json.dumps(req["request"]).encode("utf-8"))
             )
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse(self.home.exists())
 
     def test_each_kind_uses_its_own_tree_and_table(self):
         for flag, rid, tree_id in (
@@ -317,11 +302,14 @@ class DryRun(QualityCase):
         code, out = self.quality("--adr", "REQ-T-0001", "--dry-run")
         self.assertEqual((code, out["error"]["code"]), (2, "RECORD.NOT_FOUND"))
 
-    def test_oversize_request_is_a_typed_error(self):
+    def test_a_request_of_any_size_is_composed(self):
+        """REQ-JEV-0209: the provider decides what is too long; judge-jev refuses no size."""
         big = {**INDEX, "requirements": [requirement("REQ-T-0001", "x" * 30000)]}
         self.index = write(self.d, "big.json", big)
         code, out = self.quality("--req", "REQ-T-0001", "--dry-run")
-        self.assertEqual((code, out["error"]["code"]), (2, "JEV.CONTEXT_EXCEEDED"))
+        self.assertEqual(code, 0, out)
+        (request,) = out["data"]["results"][0]["wave"]["requests"]
+        self.assertGreater(request["request_bytes"], 30000)
 
     def test_at_least_one_record_flag(self):
         code, out = run_cli(["quality", "--index", self.index, "--dry-run"])
@@ -334,7 +322,7 @@ class RecordsWithDiagnostics(QualityCase):
         code, out = self.quality("--req", "REQ-T-0002", answers=answers)
         self.assertEqual((code, out["error"]["code"]), (2, "RECORD.DIAGNOSTICS"))
         self.assertEqual(out["data"]["diagnostics"], INDEX["diagnostics"]["issues"])
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse(self.home.exists())
         code, out = self.quality("--req", "REQ-T-0002", "--dry-run")
         self.assertEqual((code, out["error"]["code"]), (2, "RECORD.DIAGNOSTICS"))
 
@@ -407,36 +395,16 @@ class WaveReasons(QualityCase):
 
     def test_fixed_answers_compose_the_same_request_every_run(self):
         answers = {"*": tree_answers("quality-req.json")}
-        logs = []
-        for name in ("a", "b"):
-            with (
-                env(JUDGE_JEV_LOG_ROOT=str(self.d / name)),
-                mock.patch.object(jj.decidr_client, "call_batch_results", never_called),
-            ):
-                code, out = run_cli(
-                    [
-                        "quality",
-                        "--req",
-                        "REQ-T-0001",
-                        "--index",
-                        self.index,
-                        "--answers-file",
-                        write(self.d, "answers.json", answers),
-                    ]
-                )
-            self.assertEqual(code, 0, out)
-            logs.append(
-                [
-                    e["fields"]["request"]
-                    for e in read_log(self.d / name, action="request")
-                ]
+        requests = []
+        for _ in range(2):
+            _out, run = self.live("--req", "REQ-T-0001", answers=answers)
+            requests.append(
+                [s["request"] for row in run["results"] for s in row["sessions"]]
             )
-            self.assertTrue(
-                logs[-1], "quality log must contain requests before comparing them"
-            )
-        self.assertEqual(logs[0], logs[1])
+        self.assertEqual(len(requests[0]), 2)
+        self.assertEqual(requests[0], requests[1])
 
-    def test_the_log_holds_the_wave_with_its_request_answers_reason_verdict_tree_id_and_digest(
+    def test_the_tables_hold_the_wave_with_its_request_answers_verdict_tree_id_and_digest(
         self,
     ):
         answers = {
@@ -444,39 +412,87 @@ class WaveReasons(QualityCase):
                 "quality-adr.json", consequences="missing"
             )
         }
-        code, out = self.quality("--adr", "ADR-T-0001", answers=answers)
-        self.assertEqual(code, 0, out)
-        events = read_log(self.d / "logs")
+        out, run = self.live("--adr", "ADR-T-0001", answers=answers)
+        (result,) = out["data"]["results"]
         self.assertEqual(
-            [e["action"] for e in events],
-            ["request", "answer", "result", "wave", "verdict"],
+            (run["command"], run["status"], run["summary"]),
+            ("quality", "complete", {"records": 1}),
         )
-        digest = out["data"]["results"][0]["tree"]["sha256"]
-        for event in events:
-            self.assertEqual(
-                (
-                    event["fields"]["tree_id"],
-                    event["fields"]["tree_sha256"],
-                    event["fields"]["run"],
-                ),
-                ("quality-adr", digest, "q1"),
-                event["action"],
-            )
-        wave = events[3]["fields"]
+        (row,) = run["results"]
+        self.assertEqual(
+            (
+                row["item_id"],
+                row["questions_id"],
+                row["questions_sha256"],
+                row["attempts"],
+                row["error"],
+                row["verdict"],
+                row["path"],
+            ),
+            (
+                "ADR-T-0001",
+                "quality-adr",
+                result["tree"]["sha256"],
+                1,
+                None,
+                "no",
+                ["wave-1"],
+            ),
+        )
+        (session,) = row["sessions"]
+        self.assertEqual(
+            (session["role"], session["model"]), ("wave-1", Loopback.model)
+        )
+        self.assertEqual(
+            jj.decidr_client.json_answers(session["answers"]),
+            answers["ADR-T-0001/wave-1"],
+        )
+        self.assertEqual(
+            session["request"]["questions"], tree_node("quality-adr.json")["questions"]
+        )
+        (wave,) = row["detail"]["waves"]
         self.assertEqual(
             (wave["node"], wave["next"], wave["verdict"]), ("wave-1", None, "no")
         )
-        self.assertEqual(wave["answers"], answers["ADR-T-0001/wave-1"])
-        self.assertEqual(
-            wave["reason"], plain(out["data"]["results"][0]["waves"][0]["reason"])
-        )  # the log's reason is unchanged
-        self.assertEqual(
-            wave["request"]["questions"], tree_node("quality-adr.json")["questions"]
-        )
-        self.assertEqual(
-            (events[-1]["fields"]["verdict"], events[-1]["fields"]["path"]),
-            ("no", ["wave-1"]),
-        )
+
+    def test_a_stored_run_reads_back_as_the_result_the_command_printed(self):
+        """The reasons are not stored: they are rebuilt from the session rows, their questions by id."""
+        answers = {
+            "*": tree_answers("quality-req.json"),
+            "REQ-T-0001.s3/wave-1": tree_answers("quality-req.json", obligations="2"),
+            "REQ-T-0001.s3/wave-2": tree_answers(
+                "quality-req.json", "wave-2", joined_by="and-list"
+            ),
+            "ADR-T-0001/wave-1": tree_answers("quality-adr.json", p=0.7),
+        }
+        with Loopback(served(answers)) as live:
+            code, out = run_cli(
+                "quality --req REQ-T-0001 --adr ADR-T-0001 --index".split()
+                + [self.index]
+            )
+            self.assertEqual(code, 0, out)
+            stored = jev_store.quality_results(out["data"]["run_id"])
+            asked = {id for (id,) in live.rows("SELECT session_id FROM responses")}
+        expected = {r["record"]["id"]: r for r in out["data"]["results"]}
+        for result in expected.values():
+            for wave in result["waves"]:
+                for reason in (
+                    [r["answers"] for r in wave["reason"]]
+                    if wave.get("per")
+                    else [wave["reason"]]
+                ):
+                    reason.sort(key=lambda entry: entry["id"])
+        results, sessions = stored.value
+        self.assertEqual(results, expected)
+        self.assertEqual(sessions, asked)
+
+    def test_a_record_named_twice_is_asked_twice(self):
+        argv = "quality --adr ADR-T-0001 --adr ADR-T-0001 --index".split()
+        with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
+            code, out = run_cli([*argv, self.index])
+        self.assertEqual((code, len(out["data"]["results"])), (0, 2), out)
+        self.assertEqual(len(live.bodies), 2)
+        self.assertEqual(live.bodies[0], live.bodies[1])
 
     def test_a_wave_without_an_answer_is_exit_2_with_the_path_so_far(self):
         answers = {
@@ -496,47 +512,21 @@ class WaveReasons(QualityCase):
         self.assertEqual(out["data"]["tree"]["id"], "quality-adr")
 
     def test_live_client_auth_error_is_typed(self):
-        auth = jj.ClientError(
-            "AUTH.CREDENTIALS",
-            "no test credential",
-            action="Check credentials.",
-            status=401,
-        )
-        auth_record = {
-            "ok": False,
-            "position": None,
-            "line": None,
-            "attempts": None,
-            "error": auth,
-        }
-        with (
-            env(),
-            mock.patch.object(
-                jj.decidr_client,
-                "remote_preflight",
-                return_value={"ok": True, "value": None},
-            ),
-            mock.patch.object(
-                jj.decidr_client, "call_batch_results", return_value=auth_record
-            ) as call,
-        ):
+        with Loopback(lambda _body: (401, {"error": "no"})) as live:
             code, out = run_cli(
                 ["quality", "--req", "REQ-T-0001", "--index", self.index]
             )
-        call.assert_called_once()
-        self.assertEqual(
-            (
-                code,
-                out["error"]["code"],
-                out["error"]["message"],
-                out["error"]["suggested_action"],
-            ),
-            (2, "AUTH.CREDENTIALS", "no test credential", "Check credentials."),
-        )
+            ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
+            verdicts = live.rows("SELECT count(*) FROM judge_jev_results")
+        self.assertEqual((code, out["error"]["code"]), (2, "AUTH.CREDENTIALS"))
+        self.assertTrue(out["error"]["suggested_action"])
+        ((status, summary),) = ended
+        self.assertEqual((status, verdicts), ("failed", [[0]]))
+        self.assertEqual(json.loads(summary)["error"], out["error"])
 
 
 class SeveralRecords(QualityCase):
-    def test_one_invocation_judges_every_named_record_under_one_run_name(self):
+    def test_one_invocation_judges_every_named_record_on_one_run(self):
         answers = {
             "*": tree_answers("quality-req.json"),
             "NFR-T-0001.s1/wave-1": tree_answers(
@@ -563,12 +553,23 @@ class SeveralRecords(QualityCase):
                 ("NFR-T-0001", "quality-nfr", "no"),
             ],
         )
-        self.assertEqual(out["data"]["log"]["run"], "q1")
-        events = read_log(self.d / "logs")
-        self.assertEqual({e["fields"]["run"] for e in events}, {"q1"})
+        self.assertIsNone(out["data"]["run_id"])  # answers from a file: no run
+        live, run = self.live(
+            "--req",
+            "REQ-T-0001",
+            "--adr",
+            "ADR-T-0001",
+            "--nfr",
+            "NFR-T-0001",
+            answers=answers,
+        )
         self.assertEqual(
-            [e["fields"]["record_id"] for e in events if e["action"] == "verdict"],
-            ["REQ-T-0001", "ADR-T-0001", "NFR-T-0001"],
+            [(r["record"]["id"], r["verdict"]) for r in live["data"]["results"]],
+            [(r["record"]["id"], r["verdict"]) for r in results],
+        )
+        self.assertEqual(
+            [(row["item_id"], row["verdict"]) for row in run["results"]],
+            [("REQ-T-0001", "yes"), ("ADR-T-0001", "yes"), ("NFR-T-0001", "no")],
         )
 
     def test_every_record_is_checked_before_the_first_call(self):
@@ -580,7 +581,7 @@ class SeveralRecords(QualityCase):
             (code, out["error"]["code"], out["data"]["record"]["id"]),
             (2, "RECORD.DIAGNOSTICS", "REQ-T-0002"),
         )
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse(self.home.exists())
 
 
 class TreeOverride(QualityCase):
@@ -834,25 +835,12 @@ class QaFindings(QualityCase):
             (code, out["error"]["code"], out["data"]),
             (2, "RECORD.NOT_FOUND", refs("REQ-T-9999")),
         )
-        self.index = write(
-            self.d,
-            "big.json",
-            {**INDEX, "requirements": [requirement("REQ-T-0001", "x" * 30000)]},
-        )
-        code, out = self.quality("--req", "REQ-T-0001", "--dry-run")
+        refused = {"ok": False, "error": jj.ClientError("DECIDR.CONFIG", "no run")}
+        with mock.patch.object(jj.decidr_client, "open_run", return_value=refused):
+            code, out = self.quality("--req", "REQ-T-0001")
         self.assertEqual(
             (code, out["error"]["code"], out["data"]),
-            (2, "JEV.CONTEXT_EXCEEDED", refs("REQ-T-0001")),
-        )
-        self.index = write(self.d, "index.json", INDEX)
-        refused = jj.fail("LOG.WRITE", "the sc-observability logger could not start")
-        with mock.patch.object(jj, "open_run_log", return_value=refused):
-            code, out = self.quality(
-                "--req", "REQ-T-0001", answers={"*": tree_answers("quality-req.json")}
-            )
-        self.assertEqual(
-            (code, out["error"]["code"], out["data"]),
-            (2, "LOG.WRITE", refs("REQ-T-0001")),
+            (2, "DECIDR.CONFIG", refs("REQ-T-0001")),
         )
 
     def test_a_crlf_checkout_of_a_tree_has_the_lf_digest(self):
@@ -943,17 +931,24 @@ class PerStatement(QualityCase):
         return out["data"]["results"][0]
 
     def test_one_request_per_must_and_must_not_statement_each_with_every_question(self):
-        self.judge()
-        requests = [e["fields"] for e in read_log(self.d / "logs", action="request")]
+        out, run = self.live(
+            "--req", "REQ-T-0001", answers={"*": tree_answers("quality-req.json")}
+        )
+        (wave,) = out["data"]["results"][0]["waves"]
         self.assertEqual(
-            [r["request_id"] for r in requests],
+            wave["request_ids"],
             ["quality/REQ-T-0001.s1/wave-1/r1", "quality/REQ-T-0001.s3/wave-1/r1"],
         )
-        for r in requests:
+        sessions = run["results"][0]["sessions"]
+        self.assertEqual(
+            [s["request"]["state"]["item"]["id"] for s in sessions],
+            ["REQ-T-0001.s1", "REQ-T-0001.s3"],
+        )
+        for session in sessions:
             self.assertEqual(
-                r["request"]["questions"], tree_node("quality-req.json")["questions"]
+                session["request"]["questions"],
+                tree_node("quality-req.json")["questions"],
             )
-        self.assertEqual(len(read_log(self.d / "logs", action="answer")), 2)
 
     def test_the_reason_lists_each_statement_with_every_questions_choice_criterion_and_confidence(
         self,
@@ -1119,42 +1114,25 @@ class PerStatement(QualityCase):
             list(tree_node("quality-nfr.json")["questions"]),
         )
 
-    def test_the_log_holds_every_statements_request_and_answers(self):
+    def test_the_tables_hold_every_statements_request_and_answers(self):
         answers = {
             "REQ-T-0001.s1/wave-1": tree_answers("quality-req.json"),
             "REQ-T-0001.s3/wave-1": tree_answers("quality-req.json", checkable="no"),
         }
-        code, out = self.quality("--req", "REQ-T-0001", answers=answers)
-        self.assertEqual(code, 0, out)
-        events = read_log(self.d / "logs")
+        _out, run = self.live("--req", "REQ-T-0001", answers=answers)
+        (row,) = run["results"]
         self.assertEqual(
-            [e["action"] for e in events],
-            ["request", "answer", "result"] * 2
-            + ["statement"] * 2
-            + ["wave", "verdict"],
+            [
+                json.loads(s["request"]["state"]["item"]["text"])["statement"]
+                for s in row["sessions"]
+            ],
+            JUDGED,
         )
-        result_wave = out["data"]["results"][0]["waves"][0]
-        statements = [e["fields"] for e in events[6:8]]
-        self.assertEqual([s["statement"] for s in statements], JUDGED)
         self.assertEqual(
-            [s["answers"] for s in statements],
+            [jj.decidr_client.json_answers(s["answers"]) for s in row["sessions"]],
             [answers["REQ-T-0001.s1/wave-1"], answers["REQ-T-0001.s3/wave-1"]],
         )
-        self.assertEqual(
-            [s["request_id"] for s in statements], result_wave["request_ids"]
-        )
-        self.assertEqual(
-            [e["fields"]["request_id"] for e in events if e["action"] == "request"],
-            result_wave["request_ids"],
-        )
-        self.assertEqual(
-            [{"statement": s["statement"], "answers": s["reason"]} for s in statements],
-            [
-                {"statement": r["statement"], "answers": plain(r["answers"])}
-                for r in result_wave["reason"]
-            ],
-        )
-        wave = events[8]["fields"]
+        (wave,) = row["detail"]["waves"]
         self.assertEqual(
             (
                 wave["request_ids"],
@@ -1162,12 +1140,14 @@ class PerStatement(QualityCase):
                 wave["next"],
                 wave["verdict"],
             ),
-            (result_wave["request_ids"], [3], "no", None),
+            (
+                ["quality/REQ-T-0001.s1/wave-1/r1", "quality/REQ-T-0001.s3/wave-1/r1"],
+                [3],
+                "no",
+                None,
+            ),
         )
-        self.assertEqual(
-            (events[9]["fields"]["verdict"], events[9]["fields"]["path"]),
-            ("no", ["wave-1", "no"]),
-        )
+        self.assertEqual((row["verdict"], row["path"]), ("no", ["wave-1", "no"]))
 
     def test_a_statement_without_an_answer_names_the_statement(self):
         answers = {
@@ -1341,19 +1321,19 @@ class ShippedTrees(unittest.TestCase):
         )  # a per-statement line is a plain anchorless batch line
         settings = jj.quality_settings(False)
         job = jj.batch_jobs(line, 1, settings, {}).value[0]
-        result = jj.run_batch_job(
-            job, settings, {"*": tree_answers("quality-req.json")}
-        )
-        self.assertEqual(
-            (result["request_id"], result["anchor_id"], result["verdict"]),
-            ("quality/REQ-T-0001.s3/wave-1/r1", None, None),
-        )
-        schemas = SKILL / "assets" / "schemas"
-        for name, value in (("jev-batch-request", line), ("jev-batch-result", result)):
+        (outcome,) = jj.judge_batch(
+            [line], settings, {"*": tree_answers("quality-req.json")}, None
+        ).value
+        self.assertEqual((outcome.job.anchor_id, outcome.line["verdict"]), (None, None))
+        self.assertEqual(outcome.line["request_id"], "quality/REQ-T-0001.s3/wave-1/r1")
+        self.assertEqual(job.request_id, outcome.line["request_id"])
+        wheel = Path(sc_decidr().module.__file__).parent / "templates"
+        for path, value in (
+            (SKILL / "assets" / "schemas" / "jev-batch-request.schema.json", line),
+            (wheel / "jev-batch-result.schema.json", outcome.line),
+        ):
             jsonschema.Draft202012Validator(
-                json.loads(
-                    (schemas / f"{name}.schema.json").read_text(encoding="utf-8")
-                )
+                json.loads(path.read_text(encoding="utf-8"))
             ).validate(value)
 
 

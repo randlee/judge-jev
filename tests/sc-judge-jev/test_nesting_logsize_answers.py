@@ -1,5 +1,5 @@
 """No input crashes the script (REQ-JEV-0210, REQ-JEV-0211): arbitrarily deep nesting never reaches a recursion limit,
-the log-size measure models an escaped (non-ASCII) attempt message at its real size, and the answers-file envelope is
+and the answers-file envelope is
 checked before any request by `validate --answers` and by every command that reads --answers-file alike.
 Every case is an enumerated input; nothing here sleeps or times."""
 
@@ -109,11 +109,11 @@ class DeepInputIsATypedError(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
 
     def request_with(self, deep):
         line = request_line(
@@ -190,8 +190,8 @@ class DeepInputIsATypedError(unittest.TestCase):
                 self.assertIsInstance(out, dict, out)
                 self.assertEqual((code, out["error"]["code"]), (2, expected), out)
 
-    def test_a_deep_record_field_is_a_typed_size_refusal(self):
-        for depth in (300, 900):
+    def test_a_deep_record_field_is_sent_as_text_or_refused_at_parse(self):
+        for depth, expected in ((300, None), (900, "INPUT.MALFORMED")):
             index = copy.deepcopy(tq.INDEX)
             index["decisions"][0]["x"] = nested(depth)
             with (
@@ -214,8 +214,10 @@ class DeepInputIsATypedError(unittest.TestCase):
                     ]
                 )
                 self.assertIsInstance(out, dict, out)
-                self.assertEqual(code, 2)
-                self.assertNotEqual(out["error"]["code"], "SCRIPT.INTERNAL")
+                self.assertEqual(
+                    (code, (out["error"] or {}).get("code")),
+                    (2 if expected else 0, expected),
+                )
 
 
 def counting_pump(sent):
@@ -265,11 +267,11 @@ class AnswersEnvelope(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
         self.good = tq.tree_answers("quality-adr.json")
         self.tree = json.loads(
             (tq.QUESTIONS / "quality-adr.json").read_text(encoding="utf-8")
@@ -290,8 +292,6 @@ class AnswersEnvelope(unittest.TestCase):
             write(self.d, "index.json", tq.INDEX),
             "--questions",
             write(self.d, "tree.json", self.tree),
-            "--run-name",
-            "p",
             "--answers-file",
             write(self.d, "a.json", fixture),
         ]
@@ -531,7 +531,7 @@ class AnswersEnvelope(unittest.TestCase):
         self.assertEqual(
             (code, out["error"]["code"], len(sent)), (2, "FIXTURE.MISSING", 0), out
         )
-        self.assertFalse((self.d / "blogs2").exists())
+        self.assertFalse((self.d / "sc-agent").exists())
 
     def test_a_star_entry_or_any_key_form_covers_the_request(self):
         for key in ("ex-42/cur/r1", "ex-42/cur", "cur", "*"):
@@ -539,26 +539,18 @@ class AnswersEnvelope(unittest.TestCase):
                 code, out, sent = self.batch({key: plan_answers()})
                 self.assertEqual((code, sent), (0, 1), out)
 
-    def test_a_long_error_code_never_reaches_the_log(self):
+    def test_a_long_error_code_is_refused_before_anything_is_written(self):
         code, out, sent = self.quality({"*": {"__error__": "J" * 70000}})
         self.assertEqual((code, out["error"]["code"], sent), (2, "INPUT.MALFORMED", 0))
         self.assertIn(
             f"at most {jj.FIXTURE_CODE_LIMIT} characters", out["error"]["message"]
         )
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse((self.d / "sc-agent").exists())
 
-    def test_an_error_at_the_bound_fails_the_wave_with_its_code_and_logs_cleanly(self):
+    def test_an_error_at_the_bound_fails_the_wave_with_its_code(self):
         code_text = "J" * jj.FIXTURE_CODE_LIMIT
         code, out, sent = self.quality({"*": {"__error__": code_text}})
         self.assertEqual((code, out["error"]["code"], sent), (2, code_text, 1), out)
-        events = tq.read_log(self.d / "logs")
-        self.assertEqual(
-            [event["action"] for event in events], ["request", "answer", "result"]
-        )
-        self.assertEqual(
-            (events[-1]["fields"]["ok"], events[-1]["fields"]["error"]["code"]),
-            (False, code_text),
-        )
 
 
 if __name__ == "__main__":
