@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.17 — 2026-12-26
+
+- Pin the generated Decidr client and runtime launcher to sc-decidr 0.5.3.
+
 ## 0.12.16 — 2026-12-25
 
 - Run CI's unit suites through an early offline bootstrap. Reject non-loopback TCP, datagrams and DNS before access, carry the guard into ordinary and isolated Python children, and fail closed when child startup cannot install it. Loopback and Unix sockets remain usable for local fixtures.
