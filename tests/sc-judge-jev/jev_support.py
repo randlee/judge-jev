@@ -190,6 +190,7 @@ class Loopback(contextlib.ExitStack):
             "HOME": str(root),
             "USERPROFILE": str(root),
             "SC_AGENT_HOME": str(self.home),
+            "JUDGE_JEV_TEST_BASE_URL": provider["base_url"],
             "LOOPBACK_KEY": "fixture-key",
             **({"SC_PROJECT": self._project} if self._project else {}),
         }

@@ -460,7 +460,13 @@ class ErrorTests(GateCase):
             "role FROM judge_jev_result_sessions WHERE run_id = ?"
         )
         missing = "DELETE FROM judge_jev_result_sessions WHERE run_id = ?"
-        for change in (extra, missing):
+        for change in (
+            extra,
+            missing,
+            "UPDATE judge_jev_results SET detail_json = '{' WHERE run_id = ?",
+            "UPDATE judge_jev_runs SET summary_json = '{' WHERE run_id = ?",
+            "UPDATE judge_jev_runs SET status = 'failed', summary_json = '[1]' WHERE run_id = ?",
+        ):
             with (
                 self.subTest(change=change),
                 Loopback(served({"*": tree_answers("quality-adr.json")})),

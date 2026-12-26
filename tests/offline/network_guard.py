@@ -14,6 +14,7 @@ from pathlib import Path
 import socket
 import subprocess
 import sys
+import tempfile
 from urllib.parse import urlsplit
 
 DIRECTORY = Path(__file__).resolve().parent
@@ -198,33 +199,100 @@ def call_native(function, args, kwargs):
     return function(*args, **kwargs)
 
 
+def local_base_url(base):
+    try:
+        parsed = urlsplit(base) if isinstance(base, str) else None
+        if parsed is not None:
+            # Avoid Python/Rust URL-parser disagreements (notably backslashes).
+            valid = (
+                parsed.scheme in ("http", "https")
+                and not any(ord(c) <= 32 or c == "\\" for c in base)
+                and parsed.username is None
+                and parsed.password is None
+            )
+            _ = parsed.port
+            if not valid:
+                parsed = None
+    except ValueError:
+        parsed = None
+    host = parsed.hostname if parsed is not None else None
+    check_host(host, "sc-agent native send (supply an explicit loopback base_url)")
+    if host.lower().rstrip(".") == "localhost":
+        authority = "127.0.0.1" + (f":{parsed.port}" if parsed.port else "")
+        return parsed._replace(netloc=authority).geturl()
+    return base
+
+
+def check_agent_home():
+    """A Run may open SQLite before sending; never let it reach the user's cache."""
+    value = os.environ.get("SC_AGENT_HOME")
+    if value:
+        path = Path(value)
+        temporary = Path(tempfile.gettempdir()).resolve()
+        if (
+            path.is_absolute()
+            and path.resolve().is_relative_to(temporary)
+            and path.resolve() != temporary
+        ):
+            return
+    raise NetworkAccessBlocked(
+        "offline test Run requires SC_AGENT_HOME in a temporary folder; use the Loopback fixture"
+    )
+
+
+class GuardedRun:
+    """Keep native Run state while checking both native dispatch entry points."""
+
+    def __init__(self, run, base_url):
+        self._run, self._base_url = run, base_url
+
+    def __getattr__(self, name):
+        return getattr(self._run, name)
+
+    def __enter__(self):
+        self._run.__enter__()
+        return self
+
+    def __exit__(self, *args):
+        return self._run.__exit__(*args)
+
+    def send(self, *args, **kwargs):
+        check_agent_home()
+        local_base_url(self._base_url)
+        return call_native(self._run.send, args, kwargs)
+
+    def send_batch(self, *args, **kwargs):
+        check_agent_home()
+        local_base_url(self._base_url)
+        return call_native(self._run.send_batch, args, kwargs)
+
+
+def sdk_run(constructor):
+    if getattr(constructor, "_offline_network_guard", False):
+        return constructor
+
+    @functools.wraps(constructor)
+    def guarded(*args, **kwargs):
+        check_agent_home()
+        base = kwargs.get("base_url") or os.environ.get("JUDGE_JEV_TEST_BASE_URL")
+        if base is not None:
+            kwargs["base_url"] = base = local_base_url(base)
+        # Tests supply keys through their temporary config/environment. A missing
+        # key must never fall through to the operator's credential store.
+        kwargs.setdefault("keyring_lookup", lambda _name: "")
+        return GuardedRun(call_native(constructor, args, kwargs), base)
+
+    guarded._offline_network_guard = True
+    return guarded
+
+
 def sdk_send(function):
     if getattr(function, "_offline_network_guard", False):
         return function
 
     @functools.wraps(function)
     def guarded(*args, **kwargs):
-        base = kwargs.get("base_url")
-        try:
-            parsed = urlsplit(base) if isinstance(base, str) else None
-            if parsed is not None:
-                # Avoid Python/Rust URL-parser disagreements (notably backslashes).
-                valid = (
-                    parsed.scheme in ("http", "https")
-                    and not any(ord(c) <= 32 or c == "\\" for c in base)
-                    and parsed.username is None
-                    and parsed.password is None
-                )
-                _ = parsed.port
-                if not valid:
-                    parsed = None
-        except ValueError:
-            parsed = None
-        host = parsed.hostname if parsed is not None else None
-        check_host(host, "sc-agent native send (supply an explicit loopback base_url)")
-        if host.lower().rstrip(".") == "localhost":
-            authority = "127.0.0.1" + (f":{parsed.port}" if parsed.port else "")
-            kwargs["base_url"] = parsed._replace(netloc=authority).geturl()
+        kwargs["base_url"] = local_base_url(kwargs.get("base_url"))
         return call_native(function, args, kwargs)
 
     guarded._offline_network_guard = True
@@ -232,13 +300,15 @@ def sdk_send(function):
 
 
 def guard_sdk(module):
-    for name in ("send", "send_batch"):
+    for name in () if module.__name__ == "sc_agent.decidr" else ("send", "send_batch"):
         function = getattr(module, name, None)
         if not callable(function):
             raise NetworkAccessBlocked(
                 f"offline SDK guard cannot find {module.__name__}.{name}"
             )
         setattr(module, name, sdk_send(function))
+    if hasattr(module, "Run"):
+        module.Run = sdk_run(module.Run)
 
 
 class SDKLoader:
@@ -258,7 +328,7 @@ class SDKLoader:
 
 class SDKFinder:
     def find_spec(self, fullname, path=None, target=None):
-        if fullname not in ("sc_agent", "sc_agent._native"):
+        if fullname not in ("sc_agent", "sc_agent._native", "sc_agent.decidr"):
             return None
         spec = importlib.machinery.PathFinder.find_spec(fullname, path, target)
         if spec is not None and spec.loader is not None:
@@ -283,7 +353,7 @@ def install():
         socket.socket.sendmsg = sendmsg
     subprocess.Popen = GuardedPopen
     sys.meta_path.insert(0, SDKFinder())
-    for name in ("sc_agent._native", "sc_agent"):
+    for name in ("sc_agent._native", "sc_agent", "sc_agent.decidr"):
         if name in sys.modules:
             guard_sdk(sys.modules[name])
     os.environ.update(child_environment())
