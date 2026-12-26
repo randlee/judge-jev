@@ -249,6 +249,7 @@ class ConsumerAdoptionTests(unittest.TestCase):
                 config.mkdir()
                 environment = {
                     "PATH": os.defpath,
+                    "SC_AGENT_HOME": str(root / "home"),
                     "TYPESAFE_API_KEY": "env-test-key",
                     "DECIDR_LOG_ROOT": str(root / "logs"),
                     "JUDGE_JEV_LOG_ROOT": str(root / "logs"),
