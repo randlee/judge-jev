@@ -21,7 +21,7 @@ and when a rendered panel and its tree file disagree.
 
 `examples/` holds three, built by hand from real sc-agent fixes. No command writes this file yet.
 They are the default `--changes`; `--changes` with no files draws only the tree panels and the page.
-`site/examples/quality-panels/` holds their committed render, byte-pinned to sc-compose 1.9.0 (the exact version CI
+`site/examples/quality-panels/` holds their committed render, byte-pinned to sc-compose 1.10.1 (the exact version CI
 installs), so raising that pin means re-rendering them; and `test_committed_panels_match_fresh_render` fails
 when it is stale: rerun `python scripts/render_quality_panels.py site/examples/quality-panels`.
 

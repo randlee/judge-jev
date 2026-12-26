@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.15 — 2026-12-25
+
+- Require sc-compose >=1.10.1 without an upper bound, remove legacy 1.9 exception handling, pin the Python wheel and CI CLI to 1.10.1, and verify that 2.0.0 is accepted. The quality-panel renderer reports a clear error for an older wheel or CLI.
+
 ## 0.12.14 — 2026-12-21
 
 - Sum crosscheck restriction probabilities with decimal arithmetic so Python's float summation differences cannot leak into embedded report JSON or cutoff decisions. Preserve the saved component probabilities and exact inputs; refresh only the example's derived sums and affected output panels.

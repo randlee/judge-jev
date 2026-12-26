@@ -55,13 +55,13 @@ def _missing_deps():
         except ImportError:
             missing.append(module)
     if "sc_compose" not in missing and isinstance(inst.check_sc_compose(), inst.Err):
-        missing.append("sc_compose (version outside >=1.9.0,<2)")
+        missing.append("sc_compose (version below >=1.10.1)")
     return missing
 
 
 MISSING = _missing_deps()
 SKIP_REASON = (
-    f"needs {', '.join(MISSING)}: pip install pyyaml 'sc-compose>=1.9.0,<2' "
+    f"needs {', '.join(MISSING)}: pip install pyyaml 'sc-compose>=1.10.1' "
     "(sc-compose publishes CPython 3.11 wheels); CI's installer job runs these"
 )
 
@@ -379,6 +379,24 @@ class ScCompose110RenderingTests(unittest.TestCase):
                 self.assertIsInstance(rendered, inst.Err)
                 self.assertEqual(rendered.error.code, "RENDER.FAILED")
                 self.assertIn(f"synthetic {failed_at} failure", rendered.error.message)
+
+
+class ScComposeFloorTests(unittest.TestCase):
+    def check_version(self, version):
+        with mock.patch("importlib.metadata.version", return_value=version):
+            with mock.patch.object(
+                inst.importlib, "import_module", return_value=object()
+            ):
+                return inst.check_sc_compose()
+
+    def test_1101_is_the_minimum_and_200_is_accepted(self):
+        for version in ("1.10.1", "2.0.0"):
+            with self.subTest(version=version):
+                self.assertIsInstance(self.check_version(version), inst.Ok)
+
+        below_floor = self.check_version("1.10.0")
+        self.assertIsInstance(below_floor, inst.Err)
+        self.assertIn("sc-compose>=1.10.1", below_floor.error.action)
 
 
 # ---------------------------------------------------------------- generated data
