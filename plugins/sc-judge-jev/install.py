@@ -4,7 +4,7 @@
 # dependencies = [
 #   "pyyaml>=5.1",
 #   "sc-compose>=1.10.1",
-#   "sc-decidr>=0.5.2,<0.6",
+#   "sc-decidr>=0.6.2,<0.7",
 # ]
 # ///
 """Install judge-jev (the judge-jev skill) into a folder.
@@ -189,9 +189,9 @@ REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 10, 1)
 SC_COMPOSE_SPEC = "sc-compose>=1.10.1"
-SC_DECIDR_FLOOR = (0, 5, 2)
-SC_DECIDR_CEILING = (0, 6, 0)
-SC_DECIDR_SPEC = "sc-decidr>=0.5.2,<0.6"
+SC_DECIDR_FLOOR = (0, 6, 2)
+SC_DECIDR_CEILING = (0, 7, 0)
+SC_DECIDR_SPEC = "sc-decidr>=0.6.2,<0.7"
 CLIENT_SCRIPT = "scripts/decidr_client.py"  # rendered from the installed sc-decidr wheel's own template
 IGNORED = frozenset({"__pycache__", ".DS_Store"})
 ERROR_EXIT = 2

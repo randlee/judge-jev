@@ -36,6 +36,31 @@ _home_environment.start()
 atexit.register(_home_scratch.cleanup)
 atexit.register(_home_environment.stop)
 
+
+def isolated_test_environment(values=None):
+    """Clear test environment while preserving Windows home and socket prerequisites."""
+    environment = {
+        name: os.environ[name]
+        for name in (
+            "HOME",
+            "USERPROFILE",
+            "SC_AGENT_HOME",
+            "SYSTEMROOT",
+            "TMPDIR",
+            "TEMP",
+            "TMP",
+        )
+        if name in os.environ
+    }
+    supplied = dict(values or {})
+    environment.update(supplied)
+    if "HOME" in supplied and "USERPROFILE" not in supplied:
+        environment["USERPROFILE"] = supplied["HOME"]
+    elif "USERPROFILE" in supplied and "HOME" not in supplied:
+        environment["HOME"] = supplied["USERPROFILE"]
+    return environment
+
+
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins" / "sc-judge-jev"
 SKILL_SRC = PLUGIN / "install" / "templates" / "skills" / "judge-jev"

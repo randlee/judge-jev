@@ -402,6 +402,7 @@ class BatchTests(BatchCase):
 
     def test_a_canceled_batch_is_reported_as_canceled_with_no_verdict(self):
         """A controlled interrupt after one live answer but before its batch result is recorded."""
+
         def send_one_then_interrupt(run, requests, **_options):
             result = jj.decidr_client.call_result(run, requests[0])
             self.assertTrue(result["ok"], result)

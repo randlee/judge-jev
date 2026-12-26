@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from jev_support import Loopback
+from jev_support import Loopback, isolated_test_environment
 import jev_judge as jj
 from test_definitions import ADR, definition, iri, ttl
 from test_jev_judge import plan_answers, request_line, run_cli, write
@@ -27,7 +27,9 @@ class ProjectTests(unittest.TestCase):
             "SC_AGENT_HOME": str(self.root / "sc-agent"),
             "PATH": os.environ.get("PATH", ""),
         }
-        patcher = mock.patch.dict(os.environ, environment, clear=True)
+        patcher = mock.patch.dict(
+            os.environ, isolated_test_environment(environment), clear=True
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         previous = Path.cwd()

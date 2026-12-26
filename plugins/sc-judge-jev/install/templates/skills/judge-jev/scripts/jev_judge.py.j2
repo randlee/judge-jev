@@ -930,9 +930,18 @@ def on_run(args, what: str, work, *, model: str = "", timeout: float = 30.0, wor
         return Err(with_causes(project_error(opened["error"]), [opened["close_error"]] if "close_error" in opened else []))
     run = opened["value"]
 
+    def cancellation_error(error: ClientError) -> bool:
+        detail = error.data or {}
+        return (
+            error.code == "CANCELED"
+            or detail.get("id") == "decision.cancelled"
+            or detail.get("category") == "cancelled"
+            or error.message.startswith("decision.cancelled:")
+        )
+
     def close() -> list:
-        closed = decidr_client.close_run(run)  # a Run that was canceled reports CANCELED here: no failure to close it
-        return [] if closed["ok"] or closed["error"].code == "CANCELED" else [closed["error"]]
+        closed = decidr_client.close_run(run)
+        return [] if closed["ok"] or cancellation_error(closed["error"]) else [closed["error"]]
 
     tables = jev_store.open_tables()
     if isinstance(tables, Err):
@@ -941,7 +950,10 @@ def on_run(args, what: str, work, *, model: str = "", timeout: float = 30.0, wor
 
     def end(status: str, summary: dict) -> list:
         ended = live.ended(status, summary)
-        return ([ended.error] if isinstance(ended, Err) else []) + close()
+        recorded = [ended.error] if isinstance(ended, Err) else []
+        if status == "canceled":
+            recorded = [error for error in recorded if not cancellation_error(error)]
+        return recorded + close()
 
     try:
         outcome = work(live)

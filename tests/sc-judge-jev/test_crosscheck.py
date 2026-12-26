@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from unittest import mock
 
-from jev_support import SKILL, Loopback
+from jev_support import SKILL, Loopback, isolated_test_environment
 import jev_judge as jj
 import jev_store
 from test_jev_judge import run_cli, write
@@ -67,12 +67,14 @@ class Crosscheck(unittest.TestCase):
         self.root = Path(scratch.name)
         patch = mock.patch.dict(
             os.environ,
-            {
-                "HOME": str(self.root),
-                "USERPROFILE": str(self.root),
-                "SC_AGENT_HOME": str(self.root / "sc-agent"),
-                "PATH": os.environ.get("PATH", ""),
-            },
+            isolated_test_environment(
+                {
+                    "HOME": str(self.root),
+                    "USERPROFILE": str(self.root),
+                    "SC_AGENT_HOME": str(self.root / "sc-agent"),
+                    "PATH": os.environ.get("PATH", ""),
+                }
+            ),
             clear=True,
         )
         patch.start()

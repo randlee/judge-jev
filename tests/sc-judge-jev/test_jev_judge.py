@@ -16,7 +16,13 @@ import unittest
 from unittest import mock
 
 from child_support import run_child
-from jev_support import SCRIPTS, SKILL, Loopback, answering  # noqa: F401 - renders the scripts and puts them on sys.path
+from jev_support import (
+    SCRIPTS,
+    SKILL,
+    Loopback,
+    answering,
+    isolated_test_environment,
+)  # noqa: F401 - renders the scripts and puts them on sys.path
 import jev_judge as jj  # noqa: E402
 
 PLAN_ROLES = {
@@ -117,9 +123,7 @@ def run_cli(argv):
 @contextlib.contextmanager
 def env(**values):
     # Unit fixtures control the environment; sc-agent owns credential resolution.
-    for name in ("HOME", "USERPROFILE", "SC_AGENT_HOME"):
-        values.setdefault(name, os.environ[name])
-    with mock.patch.dict(os.environ, values, clear=True):
+    with mock.patch.dict(os.environ, isolated_test_environment(values), clear=True):
         yield
 
 

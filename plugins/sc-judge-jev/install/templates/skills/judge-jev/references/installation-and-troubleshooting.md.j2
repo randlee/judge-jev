@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-installation-and-troubleshooting
-version: 0.12.18
+version: 0.13.0
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -134,7 +134,7 @@ Use the full path, or `export PATH="/opt/homebrew/bin:$PATH"` for the session.
 | --- | --- | --- |
 | python3 | 3.11 | tested floor; standard library only, except `judge_jev_settings.py` |
 | pydantic | 2.7 (below 3) | the strict model of every JSON input of `jev_judge.py` (ADR-JEV-0005) |
-| sc-decidr | {{ sc_decidr_version }} | requests, answers and the session database; the installer needs `sc-decidr>=0.5.2,<0.6` and refuses to run without it |
+| sc-decidr | {{ sc_decidr_version }} | requests, answers and the session database; the installer needs `sc-decidr>=0.6.2,<0.7` and refuses to run without it |
 | PyYAML | 5.1 | `SafeLoader`-based strict reading of `.sc/judge-jev/settings.yaml`; CI tests 5.1 and the latest release |
 | Jev | `jev-latest` | never pinned: a retired version fails every call |
 
