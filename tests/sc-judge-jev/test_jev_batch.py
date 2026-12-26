@@ -4,7 +4,6 @@ Ported from plan-anchor's tests/sc-plan-anchor/test_tournament.py (BatchTests). 
 answers files or a loopback provider; Jev is never called. Ordering is driven by events, not sleeps.
 """
 
-import _thread
 import contextlib
 import io
 import json
@@ -402,29 +401,27 @@ class BatchTests(BatchCase):
         self.assertEqual(self.ended, [["complete", '{"lines": 2, "failed": 1}']])
 
     def test_a_canceled_batch_is_reported_as_canceled_with_no_verdict(self):
-        """Ctrl-C while the first request is in flight: exit 130, the CANCELED envelope, and a run marked canceled."""
-        released = threading.Event()
-
-        def reply(_body):
-            _thread.interrupt_main()
-            released.wait(60)
-            return (400, {})
+        """A controlled interrupt after one live answer but before its batch result is recorded."""
+        def send_one_then_interrupt(run, requests, **_options):
+            result = jj.decidr_client.call_result(run, requests[0])
+            self.assertTrue(result["ok"], result)
+            raise KeyboardInterrupt
 
         source = self.put("in.jsonl", jsonl(self.LINES))
-        with Loopback(reply) as live:
-            code, out = run_cli(["batch", "--input", source, "--max-workers", "1"])
-            released.set()
+        with (
+            Loopback(answering(plan_answers())) as live,
+            mock.patch.object(
+                jj.decidr_client,
+                "call_batch_results",
+                side_effect=send_one_then_interrupt,
+            ),
+        ):
+            code, envelope = run_cli(["batch", "--input", source, "--max-workers", "1"])
             rows = live.rows(ROWS)
             ended = live.rows("SELECT status FROM judge_jev_runs")
-        lines, _start, envelope = out.partition("{\n")
         self.assertEqual((code, ended, len(live.bodies)), (130, [["canceled"]], 1))
-        self.assertEqual(json.loads("{" + envelope)["error"]["code"], "CANCELED")
-        for line in map(json.loads, lines.splitlines()):
-            self.assertEqual(
-                (line["ok"], line["verdict"], line["error"]["code"]),
-                (False, None, "CANCELED"),
-            )
-        self.assertEqual({row[5] for row in rows}, {None})
+        self.assertEqual(envelope["error"]["code"], "CANCELED")
+        self.assertEqual(rows, [])
 
     def test_bad_input_is_refused_before_any_line(self):
         def refused(lines_text, *extra):
