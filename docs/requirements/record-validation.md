@@ -68,10 +68,10 @@ answers.
   (REQ-JEV-0205); answers select the branch and the verdict, never a model
   choosing the next questions.
 - A failing answer MUST report the decision-tree path that failed.
-- A live run MUST log every wave as output: the `session_id` of each of
+- A live run MUST store every wave as output: the `session_id` of each of
   its requests and the branch or verdict its answers selected.
-- Each log event of a per-statement wave MUST carry the `session_id` of
-  every statement request it covers.
+- The stored result of a per-statement wave MUST reference the `session_id`
+  of every statement request it covers.
 
 **MUST NOT statements:**
 
@@ -113,7 +113,7 @@ wave's reason is rebuilt from the rows it references.
 - [ ] Fixed answers to a wave select the same next wave every run.
 - [ ] Every wave's result lists each of its questions with id, text,
   choice and confidence.
-- [ ] A live run's log holds each wave's `session_id`s and selected
+- [ ] A live run's stored result holds each wave's `session_id`s and selected
   branch or verdict.
 - [ ] A REQ with two MUST statements and one SHOULD statement sends two
   wave-1 requests, one per MUST statement.

@@ -34,11 +34,11 @@ Crosscheck produces raw pair probabilities, but its JSON is hard to review at au
 
 ### Decision
 
-Add `crosscheck_report.py` to the installed judge-jev skill as a local report command. It reads one or more `xc-*.json` crosscheck result files and the Raptor index snapshot that supplied the record text. It makes no Jev calls. Follow plan-anchor's `references/html-reporting-guidelines.md`: `reports_dir` in `.sc/judge-jev/settings.yaml` (default `site/reports/judge-jev`, relative to `.sc/`'s parent); `judge_jev_settings.py set reports_dir <folder>`; `--out` only for an owner-named folder.
+Add `crosscheck_report.py` to the installed judge-jev skill as a local report command. It takes one or more crosscheck run_ids, reads their stored results from judge-jev's tables, and reads the Raptor index snapshot that supplied the record text. It makes no Jev calls. Follow plan-anchor's `references/html-reporting-guidelines.md`: `reports_dir` in `.sc/judge-jev/settings.yaml` (default `site/reports/judge-jev`, relative to `.sc/`'s parent); `judge_jev_settings.py set reports_dir <folder>`; `--out` only for an owner-named folder.
 
 Each displayed entry gets a strict, render-checked sc-compose XHTML panel. One strict, checked render builds the HTML page from top-level arrays and rendered panels. Markup, including the reports-index link, belongs to templates; scripts assemble no HTML. No plan-anchor implementation is copied: use sc-compose for rendering and judge-jev's existing settings and envelope boundaries. Any generic renderer extraction belongs at its shared source rather than in a fork here.
 
-Write a stamped report bundle: `<name>.html`, whole-model `<name>.json`, panels in `<name>/`, original results and index plus its identity in `<name>/sources/`. The name is `YYYYMMDD-HHMMSS-crosscheck-<subject>` in UTC, with collision suffixes; `--name` is for a rebuild under its existing name. Return paths and an `index_entry` link in `{success,data,error}`; exit 0 on success, 2 on typed input, settings, dependency, I/O or render errors, and 130 on interruption. Add index_entry newest-first to a manually maintained reports index; leave a deploy-generated index to its builder.
+Write a stamped report bundle: `<name>.html`, whole-model `<name>.json`, panels in `<name>/`, the stored results as JSON, the original index and its identity in `<name>/sources/`. The name is `YYYYMMDD-HHMMSS-crosscheck-<subject>` in UTC, with collision suffixes; `--name` is for a rebuild under its existing name. Return paths and an `index_entry` link in `{success,data,error}`; exit 0 on success, 2 on typed input, settings, dependency, I/O or render errors, and 130 on interruption. Add index_entry newest-first to a manually maintained reports index; leave a deploy-generated index to its builder.
 
 The page has restriction and overlap reading lists. Restriction is the sum of the three directional restriction probabilities; overlap is P(yes) to restates. `--restriction-cutoff` and `--overlap-cutoff` default to 0.6 and 0.9 as reading aids, never classes or pass/fail. Each panel shows A and B text, overlap and every relation probability, with Copy JSON and Copy Context buttons. The header names who computed what, UTC generation time, cutoffs and totals. Jev supplied raw probabilities; the script computed sums, ordering and counts. The footer identifies the generator and links the sidecar and sources.
 
@@ -106,4 +106,4 @@ Ask Jev again during report generation.
 
 **Why Rejected:**
 
-The report must rebuild from existing result files without Jev calls.
+The report must rebuild from stored results without Jev calls.
