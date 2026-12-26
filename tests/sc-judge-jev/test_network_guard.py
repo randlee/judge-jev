@@ -339,6 +339,8 @@ except Exception:
                                     native.assert_not_called()
                     finally:
                         run.close()
+                        # close ends the run; release its SQLite owner synchronously.
+                        del run
                     for target in ("https://typesafe.invalid", "http://10.0.0.1"):
                         with mock.patch.object(guard, "call_native") as native:
                             with self.assertRaises(guard.NetworkAccessBlocked):
