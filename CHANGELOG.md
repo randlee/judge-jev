@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.12.17 — 2026-12-26
+## 0.12.18 — 2026-12-26
 
-- Pin the generated Decidr client and runtime launcher to sc-decidr 0.5.3.
+- Pin the generated Decidr client and runtime launcher to sc-decidr 0.6.0.
 
 ## 0.12.16 — 2026-12-25
 
