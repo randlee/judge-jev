@@ -9,7 +9,7 @@
 - `quality`, `drift` and `compare-definition` show progress on stderr when it is a terminal.
 - `drift --dry-run` shows the full composed request of each entry, with its model and state (it showed only the batch line the request is made from).
 - A run whose stored rows and sessions disagree is refused with `INPUT.RUN_MISMATCH`. When ending a run fails after another error, the first error is reported and the later one is in its `data.causes`.
-- Extend the offline test guard to native Run calls and require temporary `SC_AGENT_HOME` before any Run opens its database. Tests use explicit loopback endpoints and never fall through to the operator's keychain.
+- Extend the offline test guard to native Run calls and require `SC_AGENT_HOME` and any explicit `config_dir` to point into temporary storage before a Run opens its database or configuration. Tests use explicit loopback endpoints and never fall through to the operator's keychain.
 - Remove `--run-name`, `--max-request-bytes`, the request size limit (`JEV.CONTEXT_EXCEEDED`), the committed client and the batch result schema.
 
 ## 0.12.18 — 2026-12-26

@@ -263,6 +263,51 @@ except Exception:
                                 module.Run(tool="guard-test", agent_role="guard-test")
                             native.assert_not_called()
 
+    def test_run_config_dir_must_be_temporary_before_native_construction(self):
+        from sc_agent import decidr, _native
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            temporary = root / "controlled-temp-root"
+            home, config = temporary / "agent-home", temporary / "config"
+            home.mkdir(parents=True)
+            config.mkdir()
+            with (
+                mock.patch.dict(os.environ, {"SC_AGENT_HOME": str(home)}),
+                mock.patch.object(
+                    guard.tempfile, "gettempdir", return_value=str(temporary)
+                ),
+            ):
+                for module in (decidr, _native):
+                    for value in (
+                        str(root / "operator-config"),
+                        str(temporary),
+                        "relative-config",
+                        str(config / ".." / ".." / "operator-config"),
+                    ):
+                        with self.subTest(module=module.__name__, config=value):
+                            with mock.patch.object(guard, "call_native") as native:
+                                with self.assertRaisesRegex(
+                                    guard.NetworkAccessBlocked, "config_dir"
+                                ):
+                                    module.Run(
+                                        tool="guard-test",
+                                        agent_role="guard-test",
+                                        config_dir=value,
+                                    )
+                                native.assert_not_called()
+                    for value in (None, str(config)):
+                        with mock.patch.object(guard, "call_native") as native:
+                            module.Run(
+                                tool="guard-test",
+                                agent_role="guard-test",
+                                config_dir=value,
+                            )
+                            self.assertEqual(native.call_count, 1)
+                            self.assertEqual(
+                                native.call_args.args[2]["config_dir"], value
+                            )
+
     def test_real_run_send_and_batch_refuse_before_native_dispatch(self):
         from sc_agent import decidr, _native
 

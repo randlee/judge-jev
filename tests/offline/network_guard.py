@@ -223,9 +223,8 @@ def local_base_url(base):
     return base
 
 
-def check_agent_home():
-    """A Run may open SQLite before sending; never let it reach the user's cache."""
-    value = os.environ.get("SC_AGENT_HOME")
+def check_temporary_path(value, label):
+    """Refuse operator storage/configuration before the native constructor reads it."""
     if value:
         path = Path(value)
         temporary = Path(tempfile.gettempdir()).resolve()
@@ -236,8 +235,13 @@ def check_agent_home():
         ):
             return
     raise NetworkAccessBlocked(
-        "offline test Run requires SC_AGENT_HOME in a temporary folder; use the Loopback fixture"
+        f"offline test Run requires {label} in a temporary folder; use the Loopback fixture"
     )
+
+
+def check_agent_home():
+    """A Run may open SQLite before sending; never let it reach the user's cache."""
+    check_temporary_path(os.environ.get("SC_AGENT_HOME"), "SC_AGENT_HOME")
 
 
 class GuardedRun:
@@ -274,6 +278,8 @@ def sdk_run(constructor):
     @functools.wraps(constructor)
     def guarded(*args, **kwargs):
         check_agent_home()
+        if kwargs.get("config_dir") is not None:
+            check_temporary_path(kwargs["config_dir"], "config_dir")
         base = kwargs.get("base_url") or os.environ.get("JUDGE_JEV_TEST_BASE_URL")
         if base is not None:
             kwargs["base_url"] = base = local_base_url(base)
