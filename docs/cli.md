@@ -521,8 +521,18 @@ Diagram: [diagrams/doctor.md](diagrams/doctor.md)
 ## `judge-jev batch`
 
 The low layer: JSONL request lines in (`--input` or stdin), one JSONL result
-line per (item, candidate, repeat) out; a live line is stored before it is printed. Run `jev_judge.py batch --help`
-for the options.
+line per (item, candidate, repeat) out. Each `jev-batch-result/2` line has
+14 fields: `schema`, `tool`, `tool_version`, `run_id`, `session_id`,
+`request_id`, `project`, `agent_role`, `threshold`, `verdict`,
+`min_confidence`, `leaning`, `ok`, and `error`. `request_id` includes the item,
+anchor, candidate and repeat; the line has no separate item, anchor or
+candidate fields and no answers. Read the request, answers and answering
+model through `session_id` in the sc-decidr session database. A live line
+is stored before it is printed; lines arrive in completion order.
+
+A dry-run line adds `request`, the full composed request with sensitive
+values redacted. Dry-run and fixture lines have null `run_id` and
+`session_id` and write no rows. Run `jev_judge.py batch --help` for the options.
 
 Diagram: [diagrams/batch.md](diagrams/batch.md)
 

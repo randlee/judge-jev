@@ -130,6 +130,13 @@ class LiveRunner(unittest.TestCase):
                 mock.patch.dict(
                     os.environ,
                     {
+                        "HOME": str(root),
+                        "USERPROFILE": str(root),
+                        **{
+                            k: v
+                            for k, v in os.environ.items()
+                            if k.upper() == "SYSTEMROOT"
+                        },
                         "OTHER_API_KEY": "unrelated",
                         "SC_AGENT_TEST_TRAP_PLATFORM_KEYRING": "1",
                     },

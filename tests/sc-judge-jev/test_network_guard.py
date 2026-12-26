@@ -104,11 +104,13 @@ else:
     raise AssertionError('network guard did not reject')
 """
         for flags in ([], ["-I"], ["-E"], ["-S"]):
-            with self.subTest(flags=flags):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as home:
                 result = subprocess.run(
                     [sys.executable, *flags, "-c", code],
                     env={
                         "PATH": os.defpath,
+                        "HOME": home,
+                        "USERPROFILE": home,
                         **{
                             k: v
                             for k, v in os.environ.items()
@@ -236,6 +238,176 @@ except Exception:
                 self.assertEqual(
                     call.call_args.args[2]["base_url"], "http://127.0.0.1:1234/v1"
                 )
+
+    def test_every_run_alias_requires_a_temporary_agent_home_before_opening(self):
+        from sc_agent import decidr, _native
+
+        for module in (decidr, _native):
+            self.assertTrue(getattr(module.Run, "_offline_network_guard", False))
+            for value in (None, str(Path.cwd() / "operator-cache"), "relative-cache"):
+                environment = dict(os.environ)
+                environment.pop("SC_AGENT_HOME", None)
+                if value is not None:
+                    environment["SC_AGENT_HOME"] = value
+                with (
+                    self.subTest(module=module.__name__, home=value),
+                    tempfile.TemporaryDirectory() as home,
+                ):
+                    environment.update(HOME=home, USERPROFILE=home)
+                    with (
+                        mock.patch.dict(os.environ, environment, clear=True),
+                        mock.patch.object(
+                            guard.tempfile,
+                            "gettempdir",
+                            return_value=str(Path.cwd() / "controlled-temp-root"),
+                        ),
+                    ):
+                        with mock.patch.object(guard, "call_native") as native:
+                            with self.assertRaisesRegex(
+                                guard.NetworkAccessBlocked, "SC_AGENT_HOME"
+                            ):
+                                module.Run(tool="guard-test", agent_role="guard-test")
+                            native.assert_not_called()
+
+    def test_run_config_dir_must_be_temporary_before_native_construction(self):
+        from sc_agent import decidr, _native
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            temporary = root / "controlled-temp-root"
+            home, config = temporary / "agent-home", temporary / "config"
+            home.mkdir(parents=True)
+            config.mkdir()
+            with (
+                mock.patch.dict(os.environ, {"SC_AGENT_HOME": str(home)}),
+                mock.patch.object(
+                    guard.tempfile, "gettempdir", return_value=str(temporary)
+                ),
+            ):
+                for module in (decidr, _native):
+                    for value in (
+                        str(root / "operator-config"),
+                        str(temporary),
+                        "relative-config",
+                        str(config / ".." / ".." / "operator-config"),
+                    ):
+                        with self.subTest(module=module.__name__, config=value):
+                            with mock.patch.object(guard, "call_native") as native:
+                                with self.assertRaisesRegex(
+                                    guard.NetworkAccessBlocked, "config_dir"
+                                ):
+                                    module.Run(
+                                        tool="guard-test",
+                                        agent_role="guard-test",
+                                        config_dir=value,
+                                    )
+                                native.assert_not_called()
+                    for value in (None, str(config)):
+                        with mock.patch.object(guard, "call_native") as native:
+                            module.Run(
+                                tool="guard-test",
+                                agent_role="guard-test",
+                                config_dir=value,
+                            )
+                            self.assertEqual(native.call_count, 1)
+                            self.assertEqual(
+                                native.call_args.args[2]["config_dir"], value
+                            )
+
+    def test_real_run_send_and_batch_refuse_before_native_dispatch(self):
+        from sc_agent import decidr, _native
+
+        with tempfile.TemporaryDirectory() as temporary:
+            environment = {
+                **os.environ,
+                "HOME": temporary,
+                "USERPROFILE": temporary,
+                "SC_AGENT_HOME": temporary,
+            }
+            environment.pop("JUDGE_JEV_TEST_BASE_URL", None)
+            with mock.patch.dict(os.environ, environment, clear=True):
+                for module in (decidr, _native):
+                    run = module.Run(
+                        tool="guard-test", agent_role="guard-test", project="fixture"
+                    )
+                    try:
+                        for method, payload in (("send", {}), ("send_batch", [{}])):
+                            with self.subTest(module=module.__name__, method=method):
+                                with mock.patch.object(guard, "call_native") as native:
+                                    with self.assertRaises(guard.NetworkAccessBlocked):
+                                        getattr(run, method)(payload)
+                                    native.assert_not_called()
+                    finally:
+                        run.close()
+                        # close ends the run; release its SQLite owner synchronously.
+                        del run
+                    for target in ("https://typesafe.invalid", "http://10.0.0.1"):
+                        with mock.patch.object(guard, "call_native") as native:
+                            with self.assertRaises(guard.NetworkAccessBlocked):
+                                module.Run(
+                                    tool="guard-test",
+                                    agent_role="guard-test",
+                                    base_url=target,
+                                )
+                            native.assert_not_called()
+
+    def test_fixture_run_preserves_context_and_dispatch_arguments(self):
+        constructor, run = mock.Mock(), mock.MagicMock()
+        constructor._offline_network_guard = False
+        constructor.return_value = run
+        with tempfile.TemporaryDirectory() as temporary:
+            with mock.patch.dict(
+                os.environ,
+                {
+                    "SC_AGENT_HOME": temporary,
+                    "JUDGE_JEV_TEST_BASE_URL": "http://localhost:1234/v1",
+                },
+            ):
+                wrapped = guard.sdk_run(constructor)(tool="guard-test")
+                self.assertEqual(
+                    constructor.call_args.kwargs["base_url"], "http://127.0.0.1:1234/v1"
+                )
+                self.assertEqual(
+                    constructor.call_args.kwargs["keyring_lookup"]("missing-key"), ""
+                )
+                with wrapped as entered:
+                    self.assertIs(entered, wrapped)
+                    entered.send({"request": 1}, cache=False)
+                    entered.send_batch(
+                        [{"request": 2}], cache=True, on_result="callback"
+                    )
+                run.send.assert_called_once_with({"request": 1}, cache=False)
+                run.send_batch.assert_called_once_with(
+                    [{"request": 2}], cache=True, on_result="callback"
+                )
+                run.__exit__.assert_called_once_with(None, None, None)
+
+    def test_python_child_cannot_open_a_run_without_temporary_storage(self):
+        environment = dict(os.environ)
+        environment.pop("SC_AGENT_HOME", None)
+        code = """from sc_agent.decidr import Run
+import network_guard as guard
+def reached(*args, **kwargs):
+    raise AssertionError('native constructor reached')
+guard.call_native = reached
+try:
+    Run(tool='guard-test', agent_role='guard-test')
+except guard.NetworkAccessBlocked as error:
+    assert 'SC_AGENT_HOME' in str(error)
+    print('blocked before opening')
+else:
+    raise AssertionError('Run guard absent')
+"""
+        for flags in ([], ["-I"]):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as home:
+                result = subprocess.run(
+                    [sys.executable, *flags, "-c", code],
+                    env={**environment, "HOME": home, "USERPROFILE": home},
+                    capture_output=True,
+                    text=True,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "blocked before opening\n")
 
 
 if __name__ == "__main__":

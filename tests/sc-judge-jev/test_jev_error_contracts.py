@@ -22,11 +22,12 @@ class ConsumerErrorContracts(unittest.TestCase):
         closed = mock.Mock(wraps=decidr_client.close_run)
         with (
             tempfile.TemporaryDirectory() as directory,
-            Loopback(answering(plan_answers()), project=None),
+            Loopback(answering(plan_answers()), project=None) as live,
             mock.patch.object(decidr_client, "open_run", opened),
             mock.patch.object(decidr_client, "call_batch_results", sent),
             mock.patch.object(decidr_client, "close_run", closed),
         ):
+            live.release_mock_calls(opened, sent, closed)
             source = write(
                 directory, "in.jsonl", jsonl([request_line("a"), request_line("b")])
             )
@@ -34,15 +35,20 @@ class ConsumerErrorContracts(unittest.TestCase):
                 ["batch", "--input", source, "--project", "controlled-project"]
                 + ["--timeout", "42", "--max-workers", "2"]
             )
+            opened_count, closed_count = opened.call_count, closed.call_count
+            sent_count = sent.call_count
+            settings_seen = {
+                key: opened.call_args.kwargs[key]
+                for key in ("model", "project", "timeout_secs", "workers", "cache")
+            }
+            option_names = set(opened.call_args.kwargs)
+            request_count = len(sent.call_args.args[1])
+            same_run = closed.call_args.args[0] is sent.call_args.args[0]
+            send_options = set(sent.call_args.kwargs)
         self.assertEqual(code, 0, out)
-        opened.assert_called_once()
-        closed.assert_called_once()
-        options = opened.call_args.kwargs
+        self.assertEqual((opened_count, closed_count, sent_count), (1, 1, 1))
         self.assertEqual(
-            {
-                k: options[k]
-                for k in ("model", "project", "timeout_secs", "workers", "cache")
-            },
+            settings_seen,
             {
                 "model": "loopback",
                 "project": "controlled-project",
@@ -51,11 +57,9 @@ class ConsumerErrorContracts(unittest.TestCase):
                 "cache": None,
             },
         )
-        sent.assert_called_once()
-        run, requests = sent.call_args.args
-        self.assertEqual(len(requests), 2)
-        closed.assert_called_once_with(run)
-        self.assertEqual(set(sent.call_args.kwargs), {"abort_on", "on_result"})
+        self.assertEqual(request_count, 2)
+        self.assertTrue(same_run)
+        self.assertEqual(send_options, {"abort_on", "on_result"})
         for name in (
             "general_log",
             "agent_role",
@@ -63,7 +67,7 @@ class ConsumerErrorContracts(unittest.TestCase):
             "keyring_account",
             "session_log",
         ):
-            self.assertNotIn(name, options)
+            self.assertNotIn(name, option_names)
 
 
 if __name__ == "__main__":

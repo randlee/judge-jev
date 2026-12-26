@@ -34,7 +34,7 @@ the sc-compose CLI 1.7.0+ on PATH. From the repository root, one command rebuild
 current installed renderer:
 
 ```bash
-uv run --python 3.11 --with 'sc-decidr>=0.5.2,<0.6' --with 'sc-compose>=1.7.0,<2' --with pyyaml python site/examples/crosscheck-report/run.py
+uv run --python 3.11 --with 'sc-decidr>=0.6.2,<0.7' --with 'sc-compose>=1.10.1' --with pyyaml python site/examples/crosscheck-report/run.py
 ```
 
 This makes a temporary judge-jev install, renders the saved data with

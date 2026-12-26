@@ -339,13 +339,14 @@ class Crosscheck(unittest.TestCase):
                 Loopback(lambda body: answer_maps(body["questions"])) as live,
                 mock.patch.object(jj.decidr_client, "call_result", **options) as call,
             ):
+                live.release_mock_calls(call)
                 code, out = self.live("--against-all", "--per-request", "1")
                 runs = live.rows("SELECT status FROM judge_jev_runs")
+                call.assert_called_once()
             self.assertEqual([tuple(row) for row in runs], [("canceled",)])
             self.assertEqual(code, 130, out)
             self.assertTrue(out["canceled"])
             self.assertEqual(out["error"]["code"], "CANCELED")
-            call.assert_called_once()
 
     def test_override_is_used_by_live_client_and_whole_entries_have_null_statement(
         self,
