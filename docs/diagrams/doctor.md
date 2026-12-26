@@ -29,5 +29,5 @@ flowchart LR
     R -- no --> OK["ok: true, warnings and notes, exit 0"]
 ```
 
-Calls nothing, needs no key, writes no log. A `path::Symbol` location is
+Calls nothing, needs no key, writes nothing. A `path::Symbol` location is
 checked for its file only.

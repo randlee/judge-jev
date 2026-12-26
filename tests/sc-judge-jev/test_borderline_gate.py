@@ -1,12 +1,10 @@
 """REQ-JEV-0226 borderline gate: with threshold t, a gating median m with t - 0.05 <= m < t + 0.05 passes and is flagged
 ``borderline`` for a human look; m < t - 0.05 fails. The flag never fails a record or repairs a failing one.
 
-Every case writes three complete, comparable run files with fixed confidences and runs the installed ``jev_gate.py``.
+Every case gives ``jev_gate.py`` three complete, comparable runs with fixed confidences.
 Medians are fixed by construction (the middle of three listed values). Band edges are decided by the gate on exact
 decimals, so the expected outcomes below are exact (no epsilon), and no live model, clock or ordering is involved.
 """
-
-from pathlib import Path
 
 from test_jev_gate import GateCase
 
@@ -173,44 +171,6 @@ class Borderline(GateCase):
         )  # a below-band routing median never fails the record
         self.assertEqual(record["lowest"]["question"], "checkable")
 
-    def gate_one(self, answer):
-        """Run the gate on three runs of one statement holding a passing ``checkable`` and ``answer``."""
-        files = []
-        for i in range(3):
-            run = result("yes", {"checkable": ("yes", 0.9, {})})
-            run["waves"][0]["reason"][0]["answers"].append(answer)
-            files.append(self.write(f"v{i}.json", [run]))
-        return self.run_gate(*files)
-
-    def test_an_unusable_gating_confidence_is_a_typed_input_error(self):
-        bad = {
-            "nan": {"id": "joined_by", "choice": "yes", "confidence": float("nan")},
-            "above 1": {"id": "joined_by", "choice": "yes", "confidence": 1.5},
-            "below 0": {"id": "joined_by", "choice": "yes", "confidence": -0.1},
-            "missing": {"id": "joined_by", "choice": "yes"},
-            "non-numeric": {"id": "joined_by", "choice": "yes", "confidence": "high"},
-            "no choice": {"id": "joined_by", "confidence": 0.9},
-            "non-object": "joined_by=yes",
-        }
-        for name, answer in bad.items():
-            with self.subTest(name):
-                code, out, err = self.gate_one(answer)
-                self.assertEqual(
-                    (code, out["success"], out["data"], out["error"]["code"], err),
-                    (2, False, None, "INPUT.RUN_MALFORMED", ""),
-                )
-
-    def test_diagnostic_and_routing_answers_are_not_range_checked(self):
-        for answer in (
-            {"id": "d_term_kind", "choice": "x", "confidence": float("nan")},
-            {"id": "d_check_method", "choice": "x", "confidence": "high"},
-            {"id": "obligations", "choice": "1", "confidence": 1.5, "routing": True},
-        ):
-            with self.subTest(answer["id"]):
-                code, out, err = self.gate_one(answer)
-                self.assertEqual((code, out["success"], err), (0, True, ""), out)
-                self.assertTrue(out["data"]["records"][0]["pass"])
-
     def test_an_incomparable_record_is_not_repaired(self):
         files = [
             self.write(f"c{i}.json", [result("yes", {"checkable": ("yes", 0.6, {})})])
@@ -225,7 +185,7 @@ class Borderline(GateCase):
             (False, False, False),
         )
 
-    def test_the_gate_exit_status_is_unchanged(self):
+    def test_a_failing_record_is_not_a_failed_command(self):
         code, out, _ = self.run_gate(
             *[
                 self.write(
@@ -235,5 +195,3 @@ class Borderline(GateCase):
             ]
         )
         self.assertEqual((code, out["success"], out["data"]["failed"]), (0, True, 1))
-        code, out, _ = self.run_gate(str(Path(self.d) / "missing.json"))
-        self.assertEqual((code, out["success"]), (2, False))

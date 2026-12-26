@@ -73,7 +73,7 @@ class ConsumerAttachments(DefinitionCase):
                     requests[0]["request"]["state"]["definitions"],
                     [{"term": "bead", "text": "One tracked unit of work."}],
                 )
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse((self.d / "sc-agent").exists())
 
     def test_a_forward_only_attachment_in_the_same_file_is_valid(self):
         path = self.definitions(definition("bead", "bead"), attachment())
@@ -124,7 +124,7 @@ class ConsumerAttachments(DefinitionCase):
                     for text in (consumer, ATTACHMENT, iri(target)):
                         self.assertIn(text, out["error"]["message"])
                     self.assertIn("--definitions", out["error"]["suggested_action"])
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse((self.d / "sc-agent").exists())
 
     def test_both_link_directions_form_a_union_and_duplicate_bindings_count_once(self):
         # Preserve legacy multiple incoming links, then add a forward link naming
@@ -189,7 +189,7 @@ class ConsumerAttachments(DefinitionCase):
                         )
                         for text in (ATTACHMENT, first, second):
                             self.assertIn(text, out["error"]["message"])
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse((self.d / "sc-agent").exists())
 
     def test_legacy_attachment_iri_collisions_are_also_refused(self):
         first = self.definitions(

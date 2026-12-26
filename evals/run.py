@@ -397,7 +397,7 @@ def build_repo(
             )
 
 
-def quality_cmd(harness: str, case: dict, index: Path, run_name: str) -> list[str]:
+def quality_cmd(harness: str, case: dict, index: Path) -> list[str]:
     cmd = [
         "uv",
         "run",
@@ -408,7 +408,7 @@ def quality_cmd(harness: str, case: dict, index: Path, run_name: str) -> list[st
     ]
     for record_id in case["records"]:
         cmd += [f"--{kind_of(record_id)}", record_id]
-    return cmd + ["--index", str(index), "--run-name", run_name]
+    return cmd + ["--index", str(index), "--no-cache"]
 
 
 def score_fix(
@@ -433,7 +433,7 @@ def score_fix(
     else:
         for n in range(1, SCORE_RUNS + 1):
             q = run(
-                quality_cmd(harness, case, index, f"eval-{case['name']}-score-{n}"),
+                quality_cmd(harness, case, index),
                 repo,
                 log,
             )
@@ -490,13 +490,8 @@ def run_case(
         )
         print(f"(cd {shlex.quote(str(repo))} && {shlex.join(cmd)})")
         if case.get("expect", "fix") == "fix":
-            for n in range(1, SCORE_RUNS + 1):
-                q = quality_cmd(
-                    args.harness,
-                    case,
-                    out / "score-index.json",
-                    f"eval-{case['name']}-score-{n}",
-                )
+            for _ in range(SCORE_RUNS):
+                q = quality_cmd(args.harness, case, out / "score-index.json")
                 print(f"(cd {shlex.quote(str(repo))} && {shlex.join(q)})")
         print("prompt:\n" + prompt)
         return {"case": case["name"], "dry_run": True}

@@ -178,7 +178,7 @@ class GenInstallData(unittest.TestCase):
 class InstallMatchedWheels(unittest.TestCase):
     def setUp(self):
         self.ci = load("install_sc_decidr_ci")
-        self.source = '#   "sc-decidr==7.1.2",\n'
+        self.source = 'SC_DECIDR_SPEC = "sc-decidr>=7.1.2,<8"\n'
         self.env = mock.patch.dict(
             os.environ, {"RUNNER_OS": "Linux", "RUNNER_ARCH": "X64"}
         )
@@ -208,7 +208,7 @@ class InstallMatchedWheels(unittest.TestCase):
         def read(path, *args, **kwargs):
             return (
                 self.source
-                if path.name == "jev_judge.py.j2"
+                if path.name == "install.py"
                 else original_read(path, *args, **kwargs)
             )
 
@@ -241,7 +241,7 @@ class InstallMatchedWheels(unittest.TestCase):
         def read(path, *args, **kwargs):
             return (
                 self.source
-                if path.name == "jev_judge.py.j2"
+                if path.name == "install.py"
                 else original_read(path, *args, **kwargs)
             )
 

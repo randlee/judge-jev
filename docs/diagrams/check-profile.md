@@ -10,7 +10,7 @@ flowchart LR
     C --> DR{"--dry-run?"}
     DR -- yes --> AU["One audit entry per request"]
     DR -- no --> S["Stream of single requests"] --> J[Jev]
-    J --> L["Log each request, answers, verdict<br/>(sc-observability)"]
+    J --> L["Store each request, answers, verdict<br/>(session database)"]
     L --> PV["Verdict per pair;<br/>names override if used"]
     PV --> A[Aggregate]
     A --> BR["Per record:<br/>met everywhere, or failing locations"]

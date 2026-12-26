@@ -7,7 +7,7 @@ is refused on a wave that is not per statement; the TTL form (``jj:onlyMatched``
 Regression from data: ``docs/evidence/issue-137-gate-fix/gate-runs.json`` holds three real Jev runs per record under the
 0.7 tree (``ship``) and the prototype of the new tree (``proto``), statement text omitted. Its per-run confidences and
 runner-ups become fixture answers on synthetic statements (no record text); each run goes through ``jev_judge.py
-quality`` and the three result files through the installed ``jev_gate.py``. Jev is never called.
+quality --no-cache`` on a loopback provider and the three stored runs through the installed ``jev_gate.py``. Jev is never called.
 """
 
 import copy
@@ -18,13 +18,13 @@ import unittest
 from pathlib import Path
 
 from child_support import run_child
-from jev_support import ROOT, read_log
+from jev_support import ROOT, Loopback, served
 from layout_support import SCRIPTS
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
 from result import Ok  # noqa: E402
 
-from test_jev_judge import answer, write  # noqa: E402
+from test_jev_judge import answer, run_cli, write  # noqa: E402
 import test_quality  # noqa: E402 - the module, so its test classes are not collected again here
 from test_quality import INDEX, QUESTIONS, QualityCase, requirement, tree_answers  # noqa: E402
 from test_graph_tree import write as write_text  # noqa: E402
@@ -131,7 +131,7 @@ def evidence_answers(record, tree, statement, run, questions):
 
 
 class GateRuns(QualityCase):
-    """Three quality runs of synthetic records driven by the evidence, then jev_gate.py over the three result files."""
+    """Three quality runs of synthetic records driven by the evidence, then jev_gate.py over the three stored runs."""
 
     RECORDS = {"REQ-X-0018": 1, "REQ-X-0019": 1, "REQ-X-0014": 1, "REQ-X-0602": 3}
 
@@ -158,23 +158,29 @@ class GateRuns(QualityCase):
             )
         )["nodes"]
         waves = {nid: n for nid, n in nodes.items() if "questions" in n}
-        files, results = [], []
-        for run in range(3):
-            answers = {
-                f"{record_id}.s{index}/{nid}": evidence_answers(
-                    source, tree, at, run, wave["questions"]
-                )
-                for index, (source, at) in statements.items()
-                for nid, wave in waves.items()
-            }
-            extra = ["--questions", str(questions_file)] if questions_file else []
-            code, out = self.quality("--req", record_id, *extra, answers=answers)
-            self.assertEqual(code, 0, out)
-            files.append(write(self.d, f"run-{record_id}-{tree}-{run}.json", out))
-            results.append(out["data"]["results"][0])
-        proc = run_child(
-            [sys.executable, str(GATE), *files], text=True, encoding="utf-8"
-        )
+        ids, results, answers = [], [], {}
+        argv = ["quality", "--req", record_id, "--index", self.index, "--no-cache"]
+        argv += ["--questions", str(questions_file)] if questions_file else []
+        with Loopback(lambda body: served(answers)(body)) as live:
+            for run in range(3):
+                answers = {
+                    f"{record_id}.s{index}/{nid}": evidence_answers(
+                        source, tree, at, run, wave["questions"]
+                    )
+                    for index, (source, at) in statements.items()
+                    for nid, wave in waves.items()
+                }
+                code, out = run_cli(argv)
+                self.assertEqual(code, 0, out)
+                ids.append(out["data"]["run_id"])
+                results.append(out["data"]["results"][0])
+            self.asked = [
+                (body["state"]["item"]["id"], sorted(body["questions"]))
+                for body in live.bodies
+            ]
+            proc = run_child(
+                [sys.executable, str(GATE), *ids], text=True, encoding="utf-8"
+            )
         self.assertEqual((proc.returncode, proc.stderr), (0, ""), proc.stdout)
         data = json.loads(proc.stdout)["data"]
         (record,) = data["records"]
@@ -235,19 +241,8 @@ class GateRuns(QualityCase):
             [("yes", ["wave-1", "yes"], ["wave-1"])] * 3,
         )
         self.assertNotIn("joined_by", {a["question"] for a in record["answers"]})
-        requested = [
-            e["fields"]["request_id"]
-            for e in read_log(self.d / "logs", action="request")
-        ]
-        self.assertIn("quality/REQ-X-0019.s1/wave-1/r1", requested)
-        self.assertFalse(
-            [
-                r
-                for r in requested
-                if r.startswith("quality/REQ-X-0019.") and "/wave-2/" in r
-            ],
-            requested,
-        )
+        wave_1 = sorted(SHIPPED_REQ["nodes"]["wave-1"]["questions"])
+        self.assertEqual(self.asked, [("REQ-X-0019.s1", wave_1)] * 3)
         self.assertTrue(record["pass"], record)
 
     def test_control_checkable_needs_a_measure_is_still_no(self):
@@ -310,8 +305,9 @@ class OnlyMatched(QualityCase):
         code, out = self.quality("--req", "REQ-T-0001", *extra, answers=answers)
         self.assertEqual(code, 0, out)
         requested = [
-            e["fields"]["request_id"]
-            for e in read_log(self.d / "logs", action="request")
+            request_id
+            for wave in out["data"]["results"][0]["waves"]
+            for request_id in wave["request_ids"]
         ]
         return out["data"]["results"][0], requested
 

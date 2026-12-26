@@ -13,6 +13,6 @@ flowchart LR
     X --> S["Success: kind, path, sha256"]
 ```
 
-`validate` never calls Jev, needs no key and writes no log. `quality` and
+`validate` never calls Jev, needs no key and writes nothing. `quality` and
 `check` run the same checks before their first call (REQ-JEV-0210,
 REQ-JEV-0211).

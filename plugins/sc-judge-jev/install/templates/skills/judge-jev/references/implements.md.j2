@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-implements
-version: 0.12.18
+version: 0.13.0
 format: markdown
 description: Check that code meets each record statement and implements each diagram edge.
 required_variables:
@@ -22,7 +22,7 @@ It is a review-time check, not documentation generation.
 uv run --script "$J" implements --adr ADR-EX-0003 --req REQ-EX-0009 \
   --index index.json --checkout urn:raptor:repo:example=../example --dry-run
 uv run --script "$J" implements --adr ADR-EX-0003 --index index.json \
-  --checkout urn:raptor:repo:example=../example --project <project> --run-name review-1
+  --checkout urn:raptor:repo:example=../example --project <project>
 ```
 
 **Code pointers come only from Raptor.** judge-jev reads the

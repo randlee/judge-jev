@@ -1,8 +1,8 @@
 """REQ-JEV-0226: a routing-only question (``obligations``) is still asked and its choice selects the next group, but it
 never gates. Only ``checkable``, and ``joined_by`` when asked, count toward the 0.6 confidence gate.
 
-Each case runs three ``jev_judge.py quality`` runs on fixed fixture answers for both shipped trees, then the installed
-``jev_gate.py`` over the three result files. Jev is never called; every input is fixed, so the outcome is deterministic.
+Each case runs three ``jev_judge.py quality --no-cache`` runs on a loopback provider with fixed answers for both shipped
+trees, then the installed ``jev_gate.py`` over the three stored runs. Jev is never called; every input is fixed, so the outcome is deterministic.
 """
 
 import json
@@ -10,13 +10,13 @@ import sys
 import unittest
 
 from child_support import run_child
-from jev_support import ROOT  # noqa: F401 - puts the rendered scripts on sys.path
+from jev_support import Loopback, served  # puts the rendered scripts on sys.path
 from layout_support import SCRIPTS
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
 from result import Ok  # noqa: E402
 
-from test_jev_judge import answer, write  # noqa: E402
+from test_jev_judge import answer, run_cli, write  # noqa: E402
 from test_quality import INDEX, QUESTIONS, QualityCase, requirement, tree_answers  # noqa: E402
 
 GATE = SCRIPTS / "jev_gate.py"
@@ -71,20 +71,19 @@ class RoutingNotGated(QualityCase):
                     answers[qid] = answer(
                         choice, p=p, options=list(questions[qid]["criteria"])
                     )
-        files, results = [], []
-        for run in range(3):
-            code, out = self.quality(
-                flag,
-                rid,
-                answers={f"{rid}.s1/wave-1": wave1, f"{rid}.s1/wave-2": wave2},
+        ids, results = [], []
+        fixture = {f"{rid}.s1/wave-1": wave1, f"{rid}.s1/wave-2": wave2}
+        with Loopback(served(fixture)):
+            for _ in range(3):
+                code, out = run_cli(
+                    ["quality", flag, rid, "--index", self.index, "--no-cache"]
+                )
+                self.assertEqual(code, 0, out)
+                ids.append(out["data"]["run_id"])
+                results.append(out["data"]["results"][0])
+            proc = run_child(
+                [sys.executable, str(GATE), *ids], text=True, encoding="utf-8"
             )
-            self.assertEqual(code, 0, out)
-            assert isinstance(out, dict), out
-            files.append(write(self.d, f"run-{run}.json", out))
-            results.append(out["data"]["results"][0])
-        proc = run_child(
-            [sys.executable, str(GATE), *files], text=True, encoding="utf-8"
-        )
         self.assertEqual((proc.returncode, proc.stderr), (0, ""), proc.stdout)
         (record,) = json.loads(proc.stdout)["data"]["records"]
         return results, record

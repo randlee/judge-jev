@@ -15,9 +15,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-from jev_support import SKILL
+from jev_support import SKILL, Loopback
 import jev_implements as ji
 import jev_judge as jj
+import jev_store
 from test_jev_judge import run_cli, write
 
 FIXTURES = Path(__file__).parent / "fixtures" / "implements"
@@ -192,7 +193,7 @@ class Recorder:
     """The answer provider: a fixed map keyed by request id (item and run), with every request recorded."""
 
     def __init__(self, answers):
-        self.provide = jj.implements_fixture_provider(answers)
+        self.provide = jj.implements_provider(None, answers, {})
         self.requests = {}
 
     def __call__(self, request_id, body):
@@ -776,8 +777,6 @@ class Cli(unittest.TestCase):
                 extra=(
                     "--answers-file",
                     str(FIXTURES / "answers" / "missing-inbox.json"),
-                    "--run-name",
-                    "implements-test",
                 ),
             )
             calls = stub.calls()
@@ -799,6 +798,35 @@ class Cli(unittest.TestCase):
                 ]
             ],
         )
+
+    def test_a_live_run_asks_jev_every_time_and_stores_each_item(self):
+        def reply(body):
+            return {qid: choice("yes", 0.9) for qid in body["questions"]}
+
+        args = ["implements", "--req", REQS[0], "--index", str(FIXTURES / "index.json")]
+        args += ["--checkout", f"{REPO}={FULL}"]
+        with raptor(), Loopback(reply) as live:
+            for asked in (
+                6,
+                12,
+            ):  # the second run asks again: nothing is from the cache
+                code, out = run_cli(args)
+                self.assertEqual((code, out["data"]["pass"]), (0, True), out)
+                self.assertEqual(len(live.bodies), asked)
+            read = jev_store.complete_run(out["data"]["run_id"], "implements").value
+        ids = [f"{REQS[0]}.s1", f"{REQS[0]}.s2"]
+        self.assertEqual([item["id"] for item in out["data"]["items"]], ids)
+        self.assertEqual([row["item_id"] for row in read["results"]], ids)
+        for row in read["results"]:
+            self.assertEqual(
+                (row["verdict"], row["min_confidence"], row["attempts"]),
+                ("yes", 0.9, 3),
+            )
+            self.assertEqual([s["role"] for s in row["sessions"]], ["r1", "r2", "r3"])
+            for session in row["sessions"]:
+                self.assertIn(
+                    session["request"]["state"], [b["state"] for b in live.bodies[6:]]
+                )
 
     def test_dry_run_calls_nothing(self):
         with raptor():
@@ -1282,7 +1310,7 @@ class Freshness(unittest.TestCase):
         provider = mock.Mock(side_effect=AssertionError("answer provider reached"))
         with (
             raptor(1, STALE),
-            mock.patch.object(jj, "implements_fixture_provider", provider),
+            mock.patch.object(jj, "implements_provider", provider),
         ):
             code, out = self._cli()
         provider.assert_not_called()
@@ -1838,7 +1866,9 @@ class AnswerContract(unittest.TestCase):
             chosen,
             given,
             QUESTIONS,
-            lambda rid, body: jj.Ok(answer_for(rid, body)),
+            lambda rid, body: jj.implements_provider(
+                None, {rid: answer_for(rid, body)}, {}
+            )(rid, body),
         )
 
     def test_req_nfr_adr_typed_answers(self):
@@ -1862,15 +1892,16 @@ class AnswerContract(unittest.TestCase):
 
     def test_live_typed_choice_answer(self):
         """The live client returns ChoiceAnswer values; accept those through typed_choice and the full check."""
-        live_answer = jj.decidr_client.typed_answer(choice("yes", 0.9))
-        self.assertIsInstance(live_answer, jj.decidr_client.ChoiceAnswer)
+        live_answer = jj.decidr_client.ChoiceAnswer("yes", 0.9, {"yes": 0.9, "no": 0.1})
         direct = ji.typed_choice({"meets": live_answer}, "meets", "r")
         self.assertTrue(direct.ok, direct)
         self.assertEqual(direct.value, ("yes", 0.9))
 
-        got = self._run(
-            ji.Selected("req", RECORDS[REQS[0]]),
-            lambda rid, body: {next(iter(body["questions"])): live_answer},
+        got = ji.check(
+            selected(REQS[0]),
+            {REQS[0]: [code_pointer(REQS[0])]},
+            QUESTIONS,
+            lambda rid, body: jj.Ok({next(iter(body["questions"])): live_answer}),
         )
         self.assertTrue(got.ok, got)
         self.assertTrue(got.value["pass"])
@@ -1919,8 +1950,10 @@ class AnswerContract(unittest.TestCase):
         self.assertFalse(direct.ok)
         self.assertEqual(direct.error.code, "DECIDR.RESPONSE_INVALID")
         self.assertEqual(
-            ji.typed_choice({"meets": choice("yes", 0.9)}, "meets", "r").value,
-            ("yes", 0.9),
+            self._run(record, lambda rid, body: {"meets": choice("yes", 0.9)}).value[
+                "pass"
+            ],
+            True,
         )
 
 

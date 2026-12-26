@@ -10,23 +10,56 @@ unrendered sources. The scripts directory is put on ``sys.path``.
 from __future__ import annotations
 
 import atexit
+import contextlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
 from unittest import mock
 from pathlib import Path
 import shutil
 from child_support import run_child
-from layout_support import installer
+from layout_support import installer, render_command, sc_decidr
 import sys
 import tempfile
+import threading
 
-_log_scratch = tempfile.TemporaryDirectory(prefix="judge-jev-native-logs-")
-_log_environment = mock.patch.dict(
-    os.environ, {"JUDGE_JEV_LOG_ROOT": _log_scratch.name}
+_home_scratch = tempfile.TemporaryDirectory(prefix="judge-jev-home-")
+_home_environment = mock.patch.dict(
+    os.environ,
+    {
+        "HOME": _home_scratch.name,
+        "USERPROFILE": _home_scratch.name,
+        "SC_AGENT_HOME": str(Path(_home_scratch.name) / "sc-agent"),
+    },
 )
-_log_environment.start()
-atexit.register(_log_scratch.cleanup)
-atexit.register(_log_environment.stop)
+_home_environment.start()
+atexit.register(_home_scratch.cleanup)
+atexit.register(_home_environment.stop)
+
+
+def isolated_test_environment(values=None):
+    """Clear test environment while preserving Windows home and socket prerequisites."""
+    environment = {
+        name: os.environ[name]
+        for name in (
+            "HOME",
+            "USERPROFILE",
+            "SC_AGENT_HOME",
+            "SYSTEMROOT",
+            "TMPDIR",
+            "TEMP",
+            "TMP",
+        )
+        if name in os.environ
+    }
+    supplied = dict(values or {})
+    environment.update(supplied)
+    if "HOME" in supplied and "USERPROFILE" not in supplied:
+        environment["USERPROFILE"] = supplied["HOME"]
+    elif "USERPROFILE" in supplied and "HOME" not in supplied:
+        environment["HOME"] = supplied["USERPROFILE"]
+    return environment
+
 
 ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins" / "sc-judge-jev"
@@ -34,11 +67,6 @@ SKILL_SRC = PLUGIN / "install" / "templates" / "skills" / "judge-jev"
 SCRIPT_TEMPLATES = SKILL_SRC / "scripts"
 RENDER_VERSION = "0.0.0-test"
 _installer = installer()
-_package = _installer.load_package()
-if isinstance(_package, _installer.Err):
-    raise RuntimeError(_package.error.message)
-SC_DECIDR_VERSION = _package.value.sc_decidr_version
-SITR_VERSION = _package.value.sitr_version
 
 
 def _render(dest: Path) -> Path:
@@ -57,26 +85,13 @@ def _render(dest: Path) -> Path:
         (t, skill / "references")
         for t in sorted((SKILL_SRC / "references").glob("*.md.j2"))
     ]
-    for template, target in templates:
-        out = target / template.name[: -len(".j2")]
+    renders = [(t, target / t.name[: -len(".j2")]) for t, target in templates]
+    renders.append(
+        (_installer.client_template(sc_decidr()), skill / _installer.CLIENT_SCRIPT)
+    )
+    for template, out in renders:
         proc = run_child(
-            [
-                binary,
-                "render",
-                "--root",
-                str(template.parent),
-                "--strict",
-                "--var",
-                f"version={RENDER_VERSION}",
-                "--var",
-                f"sc_decidr_version={SC_DECIDR_VERSION}",
-                "--var",
-                f"sitr_version={SITR_VERSION}",
-                "--file",
-                str(template),
-                "--output",
-                str(out),
-            ],
+            render_command(binary, template, out, RENDER_VERSION),
             text=True,
             encoding="utf-8",
             errors="replace",
@@ -100,37 +115,122 @@ if str(SCRIPTS) not in sys.path:
     sys.path.insert(0, str(SCRIPTS))
 
 
-def read_log(log_root, action=None):
-    """Read the test's explicit native JSONL file without creating a second Logger."""
-    path = Path(log_root) / "logs/judge-jev.log.jsonl"
-    if not path.exists():
-        return []
-    events = [
-        json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-    ]
-    return [
-        event
-        for event in events
-        if event["service"] == "judge-jev"
-        and (action is None or event["action"] == action)
-    ]
+class _Handler(BaseHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        with self.server.lock:
+            self.server.bodies.append(body)
+        reply = self.server.reply(body)
+        status, answered = reply if isinstance(reply, tuple) else (200, reply)
+        if status == 200:
+            answered = {"model": self.server.model, "answers": answered}
+        data = json.dumps(answered).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Retry-After", "0")
+        self.end_headers()
+        self.wfile.write(data)
 
 
-def log_lines(log_root, extra_keys=("run",)):
-    """The batch result lines rebuilt from the log: each result event plus its request event's request and its answer
-    event's raw response (None when there is none, as on a dry run). ``extra_keys`` are fields the log adds."""
-    out, request, answer = [], None, None
-    for event in read_log(log_root):
-        fields = event["fields"]
-        if event["action"] == "request":
-            request, answer = fields, None
-        elif event["action"] == "answer":
-            answer = fields
-        elif event["action"] == "result":
-            line = {k: v for k, v in fields.items() if k not in extra_keys}
-            line["request"] = request["request"]
-            line["raw_response"] = (
-                answer["raw_response"] if answer is not None else None
-            )
-            out.append(line)
-    return out
+class Loopback(contextlib.ExitStack):
+    """Live calls without Jev: a decision provider on 127.0.0.1, in a new SC_AGENT_HOME, answering the default model.
+
+    ``reply(body)`` gives the answers of one request, or ``(HTTP status, JSON body)``. ``bodies`` are the requests that
+    arrived. sc-agent treats the provider as the user's own, so no consent is asked; ``typesafe=True`` makes the
+    client take it for TypeSafe, so that the consent of the repository decides."""
+
+    model = "jev-1.13.0"
+    active = None
+
+    def __init__(self, reply, *, typesafe=False, project="fixture-project"):
+        super().__init__()
+        self._reply, self._typesafe, self._project = reply, typesafe, project
+
+    @property
+    def bodies(self):
+        return self._server.bodies
+
+    def __enter__(self):
+        super().__enter__()
+        import jev_judge
+
+        root = Path(self.enter_context(tempfile.TemporaryDirectory()))
+        self.home = root / "sc-agent"
+        self.home.mkdir()
+        server = self._server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+        server.daemon_threads = True
+        server.lock, server.bodies = threading.Lock(), []
+        server.reply, server.model = self._reply, self.model
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        self.callback(thread.join)
+        self.callback(server.server_close)
+        self.callback(server.shutdown)
+        provider = {
+            "base_url": f"http://127.0.0.1:{server.server_address[1]}/v1",
+            "wire": "systemone",
+            "key": "LOOPBACK_KEY",
+            "timeout_secs": 30,
+        }
+        loopback = {
+            "short": "loopback",
+            "provider": "loopback",
+            "id": "jev:1",
+            "released": "2026-01-01",
+        }
+        (self.home / "sc-agent.json").write_text(
+            json.dumps({"models": [loopback], "providers": {"loopback": provider}}),
+            encoding="utf-8",
+        )
+        self.env = {
+            "HOME": str(root),
+            "USERPROFILE": str(root),
+            "SC_AGENT_HOME": str(self.home),
+            "LOOPBACK_KEY": "fixture-key",
+            **({"SC_PROJECT": self._project} if self._project else {}),
+        }
+        self.enter_context(mock.patch.dict(os.environ, self.env))
+        self.enter_context(mock.patch.object(Loopback, "active", self))
+        self.enter_context(mock.patch.object(jev_judge, "DEFAULT_MODEL", "loopback"))
+        client = jev_judge.decidr_client
+        self.enter_context(mock.patch.object(client, "_logger_handle", None))
+        if self._typesafe:
+            self.enter_context(mock.patch.object(client.decidr, "TYPESAFE", "loopback"))
+        return self
+
+    def rows(self, sql, *params):
+        """The rows of a query on the session database of this home."""
+        import jev_store
+
+        opened = jev_store.open_tables()
+        found = opened.value.query(sql, list(params))
+        if not found["ok"]:
+            raise AssertionError(found)
+        return found["value"]
+
+
+def answering(fixture):
+    """A ``Loopback`` reply from one answer per question id, or from a function of the question id."""
+    choose = fixture if callable(fixture) else fixture.__getitem__
+    return lambda body: {qid: choose(qid) for qid in body["questions"]}
+
+
+def served(answers):
+    """A ``Loopback`` reply from an answers file's entries: the first entry of the request's item, else of any other key,
+    that answers exactly the questions asked."""
+
+    def reply(body):
+        item = body["state"]["item"]["id"] + "/"
+        keys = sorted(answers, key=lambda key: not key.startswith(item))
+        for key in keys:
+            if (key.startswith(item) or "/" not in key) and set(answers[key]) == set(
+                body["questions"]
+            ):
+                return answers[key]
+        raise AssertionError(f"no fixture answer for {item}{list(body['questions'])}")
+
+    return reply

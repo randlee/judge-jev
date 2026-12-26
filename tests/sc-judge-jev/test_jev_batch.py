@@ -1,30 +1,27 @@
-"""`batch`, the low layer: JSONL request lines in, JSONL result lines out on stdout and in the sc-observability run log.
+"""`batch`, the low layer: JSONL request lines in, jev-batch-result/2 lines out on stdout and one row per line in the tables.
 
 Ported from plan-anchor's tests/sc-plan-anchor/test_tournament.py (BatchTests). Answers come from
-answers files or a stubbed transport; Jev is never called. Ordering is driven by events, not sleeps.
+answers files or a loopback provider; Jev is never called. Ordering is driven by events, not sleeps.
 """
 
 import contextlib
-import hashlib
 import io
 import json
 import os
 import sys
+import threading
 import unittest
 from unittest import mock
 import tempfile
 from pathlib import Path
 
 from child_support import run_child
-from jev_support import SCRIPTS, SKILL, log_lines, read_log
+from jev_support import SCRIPTS, SKILL, Loopback, answering, sc_decidr
 import jev_judge as jj  # noqa: E402
 
 from test_jev_judge import (
-    BatchTransport,
     STATEMENT,
     answer,
-    consented,
-    env,
     plan_answers,
     run_cli,
     write,
@@ -70,24 +67,45 @@ def jsonl(lines):
     return "".join(json.dumps(x) + "\n" for x in lines)
 
 
+ROWS = (
+    "SELECT seq, item_id, anchor_id, candidate_id, repeat, verdict, min_confidence, leaning, threshold, attempts, "
+    "error_json, session_id, role FROM judge_jev_results LEFT JOIN judge_jev_result_sessions USING (run_id, seq) ORDER BY seq"
+)
+
+
 class BatchCase(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
-        self.d = Path(self.td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
-        )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
         self.addCleanup(self.td.cleanup)
+        self.d = Path(self.td.name)
+        self.home = self.d / "sc-agent"
+        self.enterContext(
+            mock.patch.dict(os.environ, {"SC_AGENT_HOME": str(self.home)})
+        )
         self.enterContext(mock.patch.object(jj.decidr_client, "_logger_handle", None))
 
     def put(self, name, value):
         return write(self.d, name, value)
 
+    def batch(self, reply, lines, *extra):
+        """``batch`` on a loopback provider: (exit code, result lines, stderr envelope or None, the Loopback)."""
+        source = self.put("in.jsonl", jsonl(lines))
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with (
+            contextlib.redirect_stdout(stdout),
+            contextlib.redirect_stderr(stderr),
+            Loopback(reply) as live,
+        ):
+            code = jj.main(["batch", "--input", source, *extra])
+            self.rows = live.rows(ROWS)
+            self.ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
+        lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
+        summary = json.loads(stderr.getvalue()) if stderr.getvalue() else None
+        return code, lines, summary, live
+
 
 class BatchTests(BatchCase):
-    """The low layer: JSONL request lines in, JSONL result lines out on stdout and in the sc-observability run log."""
+    """The low layer: JSONL request lines in, JSONL result lines out on stdout."""
 
     LINES = [
         request_line(
@@ -110,14 +128,12 @@ class BatchTests(BatchCase):
         "*": plan_answers(conf="yes"),
     }
 
-    def subprocess_batch(self, run_dir, *extra, stdin=None):
+    def subprocess_batch(self, *extra, stdin=None):
         """The rendered script as a separate process: stdout bytes exactly as a caller sees them."""
         argv = [
             sys.executable,
             str(SCRIPTS / "jev_judge.py"),
             "batch",
-            "--run-name",
-            "r1",
             "--answers-file",
             self.put("answers.json", self.FIXTURE),
             "--repeat",
@@ -126,69 +142,31 @@ class BatchTests(BatchCase):
             "run-7",
             *extra,
         ]
-        proc = run_child(
-            argv,
-            input=stdin,
-            cwd=str(self.d),
-            env={**os.environ, "JUDGE_JEV_LOG_ROOT": str(self.d / run_dir)},
-        )
-        return proc
-
-    def log(self, run_dir):
-        """The result lines rebuilt from the run log's request, answer and result events."""
-        return log_lines(self.d / run_dir)
+        return run_child(argv, input=stdin, cwd=str(self.d))
 
     @staticmethod
     def parsed(stdout):
         return [json.loads(x) for x in stdout.decode("utf-8").splitlines()]
 
-    def test_lines_are_keyed_by_id_with_verdicts_and_request_evidence(self):
-        proc = self.subprocess_batch(
-            "runs", "--input", self.put("in.jsonl", jsonl(self.LINES))
-        )
+    def test_lines_are_keyed_by_id_with_verdicts(self):
+        proc = self.subprocess_batch("--input", self.put("in.jsonl", jsonl(self.LINES)))
         self.assertEqual((proc.returncode, proc.stderr), (0, b""))
-        lines = [json.loads(x) for x in proc.stdout.decode("utf-8").splitlines()]
+        lines = self.parsed(proc.stdout)
         self.assertEqual(
-            [x["request_id"] for x in lines],
-            [
-                "run-7/s1/ANC-001/cur/r1",
-                "run-7/s1/ANC-001/cur/r2",
-                "run-7/s1/ANC-001/alt/r1",
-                "run-7/s1/ANC-001/alt/r2",
-                "run-7/s3/ANC-001/cur/r1",
-                "run-7/s3/ANC-001/cur/r2",
-            ],
+            {x["request_id"].removeprefix("run-7/"): x["verdict"] for x in lines},
+            {
+                "s1/ANC-001/cur/r1": "satisfied",
+                "s1/ANC-001/cur/r2": "satisfied",
+                "s1/ANC-001/alt/r1": "satisfied",
+                "s1/ANC-001/alt/r2": "not_addressed",
+                "s3/ANC-001/cur/r1": "contradicted",
+                "s3/ANC-001/cur/r2": "contradicted",
+            },
         )
-        by_key = {(x["item_id"], x["candidate_id"], x["repeat"]): x for x in lines}
+        # answers read from a file came from no session
         self.assertEqual(
-            (
-                by_key[("s1", "cur", 1)]["verdict"],
-                by_key[("s1", "alt", 2)]["verdict"],
-                by_key[("s3", "cur", 1)]["verdict"],
-            ),
-            ("satisfied", "not_addressed", "contradicted"),
-        )
-        line = by_key[("s1", "alt", 2)]
-        self.assertEqual(
-            line["answers"]["addressed"]["probabilities"], answer("no")["probabilities"]
-        )
-        self.assertEqual(
-            (line["run_id"], line["ok"], line["retry_count"], line["schema"]),
-            (
-                hashlib.sha256(b"run-7/s1/ANC-001/alt/r2").hexdigest()[:16],
-                True,
-                0,
-                "jev-batch-result/1",
-            ),
-        )
-        self.assertEqual(line["request"]["questions"], alt_set(1))
-        self.assertEqual(
-            line["request"]["state"]["item"],
-            {"id": "s1", "title": "Sprint 1", "text": "We copy the legacy crates."},
-        )
-        self.assertEqual(
-            by_key[("s1", "cur", 1)]["request_sha256"],
-            by_key[("s1", "cur", 2)]["request_sha256"],
+            {(x["ok"], x["run_id"], x["session_id"]) for x in lines},
+            {(True, None, None)},
         )
         try:
             import jsonschema
@@ -196,77 +174,134 @@ class BatchTests(BatchCase):
             self.skipTest(
                 "jsonschema is not installed; the schema half of this test needs it"
             )
-        schemas = SKILL / "assets" / "schemas"
-        for name, values in (
-            ("jev-batch-request", self.LINES),
-            ("jev-batch-result", lines),
+        _code, live, _summary, _loopback = self.batch(
+            answering(plan_answers()), self.LINES
+        )
+        wheel = Path(sc_decidr().module.__file__).parent / "templates"
+        for schema, values in (
+            (
+                SKILL / "assets" / "schemas" / "jev-batch-request.schema.json",
+                self.LINES,
+            ),
+            (wheel / "jev-batch-result.schema.json", [*lines, *live]),
         ):
             validator = jsonschema.Draft202012Validator(
-                json.loads(
-                    (schemas / f"{name}.schema.json").read_text(encoding="utf-8")
-                )
+                json.loads(schema.read_text(encoding="utf-8"))
             )
             for value in values:
                 validator.validate(value)
 
-    def test_log_holds_every_stdout_line_and_stdin_matches_file_input(self):
+    def test_stdin_matches_file_input(self):
         from_file = self.subprocess_batch(
-            "a", "--input", self.put("in.jsonl", jsonl(self.LINES))
+            "--input", self.put("in.jsonl", jsonl(self.LINES))
         )
-        from_stdin = self.subprocess_batch("b", stdin=jsonl(self.LINES).encode("utf-8"))
+        from_stdin = self.subprocess_batch(stdin=jsonl(self.LINES).encode("utf-8"))
         self.assertEqual((from_file.returncode, from_stdin.returncode), (0, 0))
         self.assertEqual(len(from_file.stdout.splitlines()), 6)
-        self.assertEqual(self.log("a"), self.parsed(from_file.stdout))
-        self.assertEqual(self.log("b"), self.parsed(from_stdin.stdout))
         self.assertEqual(from_stdin.stdout, from_file.stdout)
-        events = read_log(self.d / "a")
-        self.assertEqual(
-            [e["action"] for e in events], ["request", "answer", "result"] * 6
-        )
-        self.assertEqual({e["fields"]["run"] for e in events}, {"r1"})
-        self.assertEqual(
-            [e["correlation_id"] for e in events if e["action"] == "result"],
-            [x["run_id"] for x in self.parsed(from_file.stdout)],
-        )
-        self.assertEqual(list((self.d / "a").rglob("tournament-*.jsonl")), [])
-        # the log is append-only: a second run with the same name adds its events after the first run's
-        again = self.subprocess_batch("a", "--input", str(self.d / "in.jsonl"))
-        self.assertEqual(
-            self.log("a"), self.parsed(from_file.stdout) + self.parsed(again.stdout)
-        )
 
-    def test_three_request_lines_are_three_results_and_three_result_events(self):
-        """REQ-JEV-0002: a request file of three lines produces three result envelopes and three log entries."""
+    def test_every_live_line_is_a_row_with_its_session(self):
+        """REQ-JEV-0002: three request lines produce three result lines and three rows, on one Run."""
         three = [
-            request_line(
-                f"s{n}", "We copy the legacy crates.", ("cur", PLAN_QS["questions"])
-            )
+            request_line(f"s{n}", f"Item {n}.", ("cur", PLAN_QS["questions"]))
             for n in (1, 2, 3)
         ]
-        proc = self.subprocess_batch(
-            "three", "--repeat", "1", "--input", self.put("three.jsonl", jsonl(three))
+        code, lines, summary, _live = self.batch(
+            answering(plan_answers(rel_p=0.7)), three
         )
-        self.assertEqual((proc.returncode, proc.stderr), (0, b""))
-        self.assertEqual(len(self.parsed(proc.stdout)), 3)
-        self.assertEqual(len(read_log(self.d / "three", action="result")), 3)
-
-    def test_dry_run_logs_requests_and_results_without_answers(self):
-        proc = self.subprocess_batch(
-            "dry",
-            "--dry-run",
-            "--repeat",
-            "1",
-            "--input",
-            self.put("in.jsonl", jsonl(self.LINES[1:])),
-        )
-        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertEqual((code, summary, len(lines)), (0, None, 3))
+        by_id = {x["request_id"]: x for x in lines}
         self.assertEqual(
-            [e["action"] for e in read_log(self.d / "dry")], ["request", "result"]
+            self.rows,
+            [
+                [
+                    n - 1,
+                    f"s{n}",
+                    "ANC-001",
+                    "cur",
+                    1,
+                    "satisfied",
+                    0.7,
+                    "satisfied",
+                    0.6,
+                    1,
+                    None,
+                    by_id[f"batch/s{n}/ANC-001/cur/r1"]["session_id"],
+                    "cur",
+                ]
+                for n in (1, 2, 3)
+            ],
         )
-        self.assertEqual(self.log("dry"), self.parsed(proc.stdout))
+        self.assertEqual(len({x["session_id"] for x in lines}), 3)
+        self.assertEqual(len({x["run_id"] for x in lines}), 1)
+        self.assertEqual(self.ended, [["complete", '{"lines": 3, "failed": 0}']])
+
+    def test_repeats_are_asked_of_jev_and_a_single_run_may_use_the_cache(self):
+        with Loopback(answering(plan_answers())) as live:
+            source = self.put("in.jsonl", jsonl(self.LINES[1:]))
+            for extra, sent in (([], 1), ([], 1), (["--repeat", "3"], 4)):
+                with self.subTest(extra=extra, sent=sent):
+                    code, out = run_cli(["batch", "--input", source, *extra])
+                    self.assertEqual((code, len(live.bodies)), (0, sent), out)
+
+    def test_dry_run_and_fixture_run_write_nothing(self):
+        source = self.put("in.jsonl", jsonl(self.LINES[1:]))
+        for extra in (["--dry-run"], []):
+            with self.subTest(extra=extra):
+                proc = self.subprocess_batch("--input", source, *extra)
+                self.assertEqual(proc.returncode, 0, proc.stderr)
+                self.assertEqual(len(self.parsed(proc.stdout)), 2)
+                self.assertFalse(self.home.exists())
+        for line in self.parsed(
+            self.subprocess_batch("--input", source, "--dry-run").stdout
+        ):
+            self.assertEqual(
+                (line["ok"], line["verdict"], line["error"], line["session_id"]),
+                (False, None, None, None),
+            )
+
+    def test_a_dry_run_line_shows_the_exact_request_redacted(self):
+        text = "Send Authorization: Bearer abc.def with each call."
+        lines = [
+            request_line("s1", text, ("cur", PLAN_QS["questions"]), ("alt", alt_set(1)))
+        ]
+        source = self.put("in.jsonl", jsonl(lines))
+        proc = self.subprocess_batch("--input", source, "--dry-run")
+        self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+        shown = {x["request_id"]: x["request"] for x in self.parsed(proc.stdout)}
+
+        def composed(questions, item_text):
+            anchor = {k: ANCHOR_STATE[k] for k in ("id", "statement", "scope")}
+            return {
+                "model": jj.DEFAULT_MODEL,
+                "state": {
+                    "anchor": anchor,
+                    "item": {"id": "s1", "title": "", "text": item_text},
+                },
+                "questions": questions,
+            }
+
+        redacted = "Send Authorization: Bearer <redacted> with each call."
+        sets = {"cur": PLAN_QS["questions"], "alt": alt_set(1)}
+        self.assertEqual(
+            shown,
+            {
+                f"run-7/s1/ANC-001/{name}/r{n}": composed(questions, redacted)
+                for name, questions in sets.items()
+                for n in (1, 2)
+            },
+        )
+        _code, _lines, _summary, live = self.batch(
+            answering(plan_answers()), [request_line("s1", text, ("cur", sets["cur"]))]
+        )
+        (sent,) = live.bodies
+        self.assertEqual(
+            (sent["state"], sent["questions"]),
+            (composed({}, text)["state"], sets["cur"]),
+        )
 
     def test_stdout_lines_end_in_lf_where_text_stdout_writes_crlf(self):
-        """On Windows a text-mode stdout turns "\n" into "\r\n"; the result lines must still match the log byte for byte.
+        """On Windows a text-mode stdout turns "\n" into "\r\n"; the result lines must still end in LF.
         The child gets the same CRLF-translating stdout on every OS, so this check does not depend on the runner OS."""
         wrapper = (
             "import runpy, sys; sys.stdout.reconfigure(newline='\\r\\n'); sys.argv = sys.argv[1:]; "
@@ -278,69 +313,42 @@ class BatchTests(BatchCase):
             wrapper,
             str(SCRIPTS / "jev_judge.py"),
             "batch",
-            "--run-name",
-            "r1",
             "--answers-file",
             self.put("answers.json", self.FIXTURE),
             "--input",
             self.put("in.jsonl", jsonl(self.LINES)),
         ]
-        proc = run_child(
-            argv,
-            cwd=str(self.d),
-            env={**os.environ, "JUDGE_JEV_LOG_ROOT": str(self.d / "crlf")},
-        )
+        proc = run_child(argv, cwd=str(self.d))
         self.assertEqual((proc.returncode, proc.stderr), (0, b""))
         self.assertEqual(len(proc.stdout.splitlines()), 3)
         self.assertNotIn(b"\r", proc.stdout)
-        self.assertEqual(self.log("crlf"), self.parsed(proc.stdout))
 
-    def test_native_callbacks_persist_finish_order_and_match_input_indices(self):
-        from test_jev_judge import wheel_record
+    def test_rows_and_returned_outcomes_keep_request_order_when_answers_finish_in_another(
+        self,
+    ):
+        """The first request is answered only after the last one's result line is out."""
+        last_is_out = threading.Event()
+        write_line = jj.decidr_client.write_stdout_line
 
-        line = request_line(
-            "s1",
-            "text",
-            ("c1", PLAN_QS["questions"]),
-            ("c2", PLAN_QS["questions"]),
-            ("c3", PLAN_QS["questions"]),
-        )
-        settings = jj.BatchSettings(
-            "plan", "fixture-model", 1, "p", 0.6, 30.0, 3, 24000, False
-        )
-        records = [
-            wheel_record(
-                (
-                    json.dumps({"response": {"answers": plan_answers()}, "sends": 1}),
-                    None,
-                ),
-                i,
-            )
-            for i in range(3)
+        def written(text):
+            write_line(text)
+            if "/s2/" in text:
+                last_is_out.set()
+
+        def reply(body):
+            if body["state"]["item"]["id"] == "s1":
+                self.assertTrue(last_is_out.wait(60), "s2 never finished")
+            return plan_answers()
+
+        two = [
+            request_line(f"s{n}", "text", ("cur", PLAN_QS["questions"])) for n in (1, 2)
         ]
-        persisted = []
-
-        def native_batch(requests, **kwargs):
-            self.assertEqual(len(requests), 3)
-            for i in (2, 0, 1):
-                kwargs["on_result"](records[i])
-                self.assertEqual(len(persisted), (2, 0, 1).index(i) + 1)
-            return {"ok": True, "value": records}
-
-        def log_result(log, result, fields):
-            persisted.append(result["candidate_id"])
-            return jj.Ok(None)
-
-        with (
-            mock.patch.object(
-                jj.decidr_client, "call_batch_results", side_effect=native_batch
-            ),
-            mock.patch.object(jj, "log_result_line", side_effect=log_result),
-        ):
-            got = jj._live_batch_results([line], settings, mock.Mock(), False)
-        self.assertIsInstance(got, jj.Ok)
-        self.assertEqual(persisted, ["c3", "c1", "c2"])
-        self.assertEqual([r["candidate_id"] for r in got.value], ["c1", "c2", "c3"])
+        with mock.patch.object(jj.decidr_client, "write_stdout_line", written):
+            code, lines, _summary, _live = self.batch(reply, two, "--max-workers", "2")
+        self.assertEqual(code, 0)
+        self.assertEqual([x["request_id"].split("/")[1] for x in lines], ["s2", "s1"])
+        self.assertEqual([row[:2] for row in self.rows], [[0, "s1"], [1, "s2"]])
+        self.assertEqual(self.rows[0][11], lines[1]["session_id"])
 
     def test_failed_call_is_a_line_and_exit_2_with_the_error_on_stderr(self):
         self.FIXTURE = {
@@ -351,65 +359,70 @@ class BatchTests(BatchCase):
             "*": plan_answers(),
         }
         proc = self.subprocess_batch(
-            "runs", "--repeat", "1", stdin=jsonl(self.LINES[:1]).encode("utf-8")
+            "--repeat", "1", stdin=jsonl(self.LINES[:1]).encode("utf-8")
         )
         self.assertEqual(proc.returncode, 2)
-        lines = [json.loads(x) for x in proc.stdout.decode("utf-8").splitlines()]
-        failed = next(x for x in lines if x["candidate_id"] == "cur")
+        failed, answered = self.parsed(proc.stdout)
         self.assertEqual(
-            (
-                failed["ok"],
-                failed["retry_count"],
-                failed["error"]["code"],
-                failed["verdict"],
-            ),
-            (False, 1, "DECIDR.OVERLOADED", None),
+            (failed["request_id"], failed["ok"], failed["verdict"]),
+            ("run-7/s1/ANC-001/cur/r1", False, None),
         )
-        self.assertTrue(next(x for x in lines if x["candidate_id"] == "alt")["ok"])
+        self.assertEqual(
+            (failed["error"]["code"], failed["error"]["attempts"]),
+            ("DECIDR.OVERLOADED", 2),
+        )
+        self.assertTrue(answered["ok"])
         self.assertEqual(json.loads(proc.stderr)["error"]["code"], "DECIDR.OVERLOADED")
-        self.assertEqual(self.log("runs"), lines)
 
-    def test_wheel_failure_is_flushed_to_run_log_during_result_callback(self):
-        detail = {
-            "id": "http.network",
-            "category": "network",
-            "message": "controlled connection failure",
-            "recovery": "Check connectivity and retry.",
-        }
-        source = self.put("in.jsonl", jsonl(self.LINES[:1]))
-        transport = BatchTransport(
-            (json.dumps({"error": detail, "sends": 1}), "DECIDR.NETWORK")
-        )
-        observed = []
+    def test_a_failed_live_call_is_stored_before_the_next_result(self):
+        stored = []
+        write_line = jj.decidr_client.write_stdout_line
 
-        def checked_transport(requests, **kwargs):
-            persist = kwargs["on_result"]
+        def written(text):
+            write_line(text)
+            stored.append(
+                Loopback.active.rows("SELECT count(*) FROM judge_jev_results")[0][0]
+            )
 
-            def received(record):
-                persist(record)
-                observed.append(self.log("logs"))
+        def reply(body):
+            first = "(1)" not in json.dumps(body)
+            return (400, {"error": "controlled"}) if first else plan_answers()
 
-            kwargs["on_result"] = received
-            return transport(requests, **kwargs)
+        with mock.patch.object(jj.decidr_client, "write_stdout_line", written):
+            code, lines, summary, _live = self.batch(
+                reply, self.LINES[:1], "--max-workers", "1"
+            )
+        self.assertEqual((code, stored), (2, [1, 2]))
+        self.assertEqual([x["ok"] for x in lines], [False, True])
+        self.assertEqual(lines[0]["error"]["code"], "DECIDR.ERROR")
+        self.assertEqual(summary["error"]["message"], lines[0]["error"]["message"])
+        self.assertEqual(json.loads(self.rows[0][10]), lines[0]["error"])
+        self.assertEqual((self.rows[0][5], self.rows[0][11]), (None, None))
+        self.assertEqual(self.ended, [["complete", '{"lines": 2, "failed": 1}']])
 
-        stdout, stderr = io.StringIO(), io.StringIO()
+    def test_a_canceled_batch_is_reported_as_canceled_with_no_verdict(self):
+        """A controlled interrupt after one live answer but before its batch result is recorded."""
+
+        def send_one_then_interrupt(run, requests, **_options):
+            result = jj.decidr_client.call_result(run, requests[0])
+            self.assertTrue(result["ok"], result)
+            raise KeyboardInterrupt
+
+        source = self.put("in.jsonl", jsonl(self.LINES))
         with (
-            consented(),
+            Loopback(answering(plan_answers())) as live,
             mock.patch.object(
-                jj.decidr_client, "call_batch_results", checked_transport
+                jj.decidr_client,
+                "call_batch_results",
+                side_effect=send_one_then_interrupt,
             ),
-            contextlib.redirect_stdout(stdout),
-            contextlib.redirect_stderr(stderr),
         ):
-            code = jj.main(["batch", "--input", source])
-        lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
-        self.assertEqual(code, 2)
-        self.assertEqual([len(snapshot) for snapshot in observed], [1, 2])
-        self.assertEqual(observed[0], lines[:1])
-        self.assertEqual(observed[1], lines)
-        self.assertFalse(observed[0][0]["ok"])
-        self.assertEqual(observed[0][0]["error"]["code"], "DECIDR.NETWORK")
-        self.assertTrue(lines[1]["ok"])
+            code, envelope = run_cli(["batch", "--input", source, "--max-workers", "1"])
+            rows = live.rows(ROWS)
+            ended = live.rows("SELECT status FROM judge_jev_runs")
+        self.assertEqual((code, ended, len(live.bodies)), (130, [["canceled"]], 1))
+        self.assertEqual(envelope["error"]["code"], "CANCELED")
+        self.assertEqual(rows, [])
 
     def test_bad_input_is_refused_before_any_line(self):
         def refused(lines_text, *extra):
@@ -451,170 +464,66 @@ class BatchTests(BatchCase):
         )
         self.assertEqual(refused(good, "--max-workers", "5"), "VALIDATION.INPUT")
         self.assertEqual(refused("\n"), "INPUT.EMPTY")
-        self.assertFalse((self.d / "runs").exists())
+        self.assertFalse(self.home.exists())
 
     def test_live_auth_failure_is_reported_from_the_typed_wheel_error(self):
-        error = {
-            "id": "auth.credentials",
-            "category": "auth",
-            "message": "credential unavailable",
-            "sends": 1,
-        }
-        transport = BatchTransport((json.dumps({"error": error}), "AUTH.CREDENTIALS"))
-        src = self.put(
-            "in.jsonl",
-            jsonl([request_line("s1", "text", ("cur", PLAN_QS["questions"]))]),
+        code, lines, summary, _live = self.batch(
+            lambda _body: (401, {"error": "no"}), self.LINES[1:]
         )
-        stdout, stderr = io.StringIO(), io.StringIO()
-        with (
-            consented(),
-            mock.patch.object(jj.decidr_client, "call_batch_results", transport),
-            contextlib.redirect_stdout(stdout),
-            contextlib.redirect_stderr(stderr),
-        ):
-            code = jj.main(["batch", "--input", src])
-        (line,) = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
+        (line,) = lines
         self.assertEqual(
-            (
-                code,
-                line["error"]["code"],
-                json.loads(stderr.getvalue())["error"]["code"],
-            ),
+            (code, line["error"]["code"], summary["error"]["code"]),
             (2, "AUTH.CREDENTIALS", "AUTH.CREDENTIALS"),
         )
+        self.assertIsNone(summary["data"])
 
     def test_batch_summary_keeps_auth_cause_after_other_requests_are_canceled(self):
-        auth = {
-            "id": "auth.credentials",
-            "category": "auth",
-            "message": "credential unavailable",
-            "recovery": "Set TYPESAFE_API_KEY or store it in the default credential entry.",
-        }
-        canceled = {
-            "id": "decision.cancelled",
-            "category": "cancelled",
-            "message": "the request was cancelled",
-        }
-        src = self.put(
-            "in.jsonl",
-            jsonl(
-                [
-                    request_line(
-                        "s1",
-                        "text",
-                        *[(f"c{i}", PLAN_QS["questions"]) for i in range(4)],
-                    )
-                ]
-            ),
-        )
-        for auth_position in (0, 1, 2, 3, None):
-            with self.subTest(auth_position=auth_position):
-                transport = BatchTransport(
-                    *[
-                        (
-                            json.dumps(
-                                {
-                                    "error": auth if i == auth_position else canceled,
-                                    "sends": 1,
-                                }
-                            ),
-                            None,
-                        )
-                        for i in range(4)
-                    ]
-                )
-                stdout, stderr = io.StringIO(), io.StringIO()
-                with (
-                    consented(),
-                    mock.patch.object(
-                        jj.decidr_client, "call_batch_results", transport
-                    ),
-                    contextlib.redirect_stdout(stdout),
-                    contextlib.redirect_stderr(stderr),
-                ):
-                    code = jj.main(["batch", "--input", src])
-                lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
-                summary = json.loads(stderr.getvalue())
-                cause = lines[auth_position if auth_position is not None else 0]
-                self.assertEqual((code, len(lines), summary["unanswered"]), (2, 4, 4))
-                self.assertEqual(summary["request_id"], cause["request_id"])
-                self.assertEqual(summary["error"], cause["error"])
-                self.assertEqual(
-                    summary["error"]["code"],
-                    "AUTH.CREDENTIALS" if auth_position is not None else "CANCELED",
-                )
-                if auth_position is not None:
-                    self.assertEqual(summary["error"]["message"], auth["message"])
-                    self.assertEqual(
-                        summary["error"]["suggested_action"], auth["recovery"]
-                    )
+        """An authentication failure cancels the request in flight and the one still queued; it is the cause, not a
+        user's cancel. s2 is refused only once s1 has arrived, so both are always sent."""
+        first_arrived, released = threading.Event(), threading.Event()
 
+        def reply(body):
+            if body["state"]["item"]["id"] == "s1":
+                first_arrived.set()
+                released.wait(60)
+            else:
+                self.assertTrue(first_arrived.wait(60), "s1 never arrived")
+            return (401, {"error": "no"})
 
-class BatchRetryPolicyTests(BatchCase):
-    """The shared wheel owns retries; judge-jev records the wheel's typed attempt count."""
-
-    LINE = request_line(
-        "s1", "We copy the legacy crates.", ("cur", PLAN_QS["questions"])
-    )
-
-    def live_batch(self, result):
-        stdout, stderr = io.StringIO(), io.StringIO()
-        with (
-            consented(),
-            mock.patch.object(
-                jj.decidr_client, "call_batch_results", BatchTransport(result)
-            ),
-            contextlib.redirect_stdout(stdout),
-            contextlib.redirect_stderr(stderr),
-        ):
-            code = jj.main(
-                [
-                    "batch",
-                    "--input",
-                    self.put("in.jsonl", jsonl([self.LINE])),
-                    "--run-name",
-                    "r1",
-                    "--max-workers",
-                    "1",
-                ]
-            )
-        lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
-        envelope = json.loads(stderr.getvalue()) if stderr.getvalue() else None
-        return code, lines, envelope
-
-    def test_retry_count_comes_from_wheel_error_attempts(self):
-        detail = {
-            "id": "http.provider_busy",
-            "category": "busy",
-            "message": "busy",
-            "sends": 4,
-        }
-        code, lines, envelope = self.live_batch(
-            (json.dumps({"error": detail, "sends": 4}), "DECIDR.OVERLOADED")
-        )
-        (line,) = lines
+        three = [
+            request_line(f"s{n}", "text", ("cur", PLAN_QS["questions"]))
+            for n in (1, 2, 3)
+        ]
+        code, lines, summary, live = self.batch(reply, three, "--max-workers", "2")
+        released.set()
+        by_item = {x["request_id"].split("/")[1]: x for x in lines}
+        self.assertEqual((code, len(live.bodies), summary["unanswered"]), (2, 2, 3))
         self.assertEqual(
-            (code, line["ok"], line["retry_count"], line["attempts"]), (2, False, 3, [])
+            {item: x["error"]["code"] for item, x in by_item.items()},
+            {"s1": "CANCELED", "s2": "AUTH.CREDENTIALS", "s3": "CANCELED"},
         )
-        self.assertEqual(envelope["error"]["code"], "DECIDR.OVERLOADED")
-
-    def test_success_is_not_retried_by_judge_jev(self):
-        response = {"model": "jev-x", "answers": plan_answers()}
-        code, lines, envelope = self.live_batch(
-            (json.dumps({"response": response, "sends": 1}), None)
-        )
-        (line,) = lines
+        self.assertEqual(summary["request_id"], by_item["s2"]["request_id"])
         self.assertEqual(
-            (
-                code,
-                envelope,
-                line["ok"],
-                line["retry_count"],
-                line["attempts"],
-                line["verdict"],
-            ),
-            (0, None, True, 0, [], "satisfied"),
+            (summary["error"]["message"], summary["error"]["suggested_action"]),
+            (by_item["s2"]["error"]["message"], by_item["s2"]["error"]["action"]),
         )
+
+    def test_the_wheel_retries_and_its_attempt_count_is_stored(self):
+        busy = iter([(503, {"error": "busy"}), plan_answers()])
+        code, lines, summary, live = self.batch(
+            lambda _body: next(busy), self.LINES[1:]
+        )
+        self.assertEqual((code, summary, len(live.bodies)), (0, None, 2))
+        self.assertTrue(lines[0]["ok"])
+        self.assertEqual(self.rows[0][9], 2)
+        code, lines, summary, live = self.batch(
+            lambda _body: (503, {"error": "busy"}), self.LINES[1:]
+        )
+        self.assertEqual(
+            (code, summary["error"]["code"], lines[0]["error"]["attempts"]),
+            (2, "DECIDR.OVERLOADED", len(live.bodies)),
+        )
+        self.assertEqual(self.rows[0][9], len(live.bodies))
 
 
 if __name__ == "__main__":
