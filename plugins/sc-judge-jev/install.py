@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = [
 #   "pyyaml>=5.1",
-#   "sc-compose>=1.9.0,<2",
+#   "sc-compose>=1.10.1",
 # ]
 # ///
 """Install judge-jev (the judge-jev skill) into a folder.
@@ -186,9 +186,8 @@ BACKUP_DIR = ".backup"
 TARGETS = ("claude", "codex", "cursor")
 REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
-SC_COMPOSE_FLOOR = (1, 7, 0)
-SC_COMPOSE_CEILING_MAJOR = 2
-SC_COMPOSE_SPEC = "sc-compose>=1.9.0,<2"
+SC_COMPOSE_FLOOR = (1, 10, 1)
+SC_COMPOSE_SPEC = "sc-compose>=1.10.1"
 IGNORED = frozenset({"__pycache__", ".DS_Store"})
 ERROR_EXIT = 2
 
@@ -374,11 +373,7 @@ def check_sc_compose() -> Result[Any, ToolError]:
         )
     parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)", version)
     triple = tuple(int(p) for p in parts.groups()) if parts else None
-    if (
-        triple is None
-        or triple < SC_COMPOSE_FLOOR
-        or triple[0] >= SC_COMPOSE_CEILING_MAJOR
-    ):
+    if triple is None or triple < SC_COMPOSE_FLOOR:
         return err(
             "DEPENDENCY.SC_COMPOSE",
             f"the sc-compose wheel is {version}; this installer needs {SC_COMPOSE_SPEC}",
@@ -392,20 +387,13 @@ def check_sc_compose() -> Result[Any, ToolError]:
 
 
 class ComposeRenderError(Exception):
-    """One rendering failure normalized across sc-compose 1.9 and 1.10."""
+    """One rendering failure normalized for sc-compose 1.10.1 and later."""
 
 
 def _compose_call(sc_compose: Any, call: Any, *args: Any, **kwargs: Any) -> Any:
-    """Call one sc-compose operation and normalize 1.9 exceptions and 1.10 ScError values."""
-    legacy_error = getattr(sc_compose, "ScComposeError", None)
-    try:
-        result = call(*args, **kwargs)
-    except Exception as exc:
-        if isinstance(legacy_error, type) and isinstance(exc, legacy_error):
-            raise ComposeRenderError(*exc.args) from exc
-        raise
-    error_type = getattr(sc_compose, "ScError", None)
-    if isinstance(error_type, type) and isinstance(result, error_type):
+    """Call one sc-compose operation and normalize its returned ScError value."""
+    result = call(*args, **kwargs)
+    if isinstance(result, sc_compose.ScError):
         raise ComposeRenderError(result.message, result.code)
     return result
 

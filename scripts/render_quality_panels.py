@@ -69,20 +69,13 @@ FIX = (
 
 
 class ComposeRenderError(Exception):
-    """One rendering failure normalized across sc-compose 1.9 and 1.10."""
+    """One rendering failure normalized for sc-compose 1.10.1 and later."""
 
 
 def _compose_call(sc_compose, call, *args, **kwargs):
-    """Call one sc-compose operation and normalize 1.9 exceptions and 1.10 ScError values."""
-    legacy_error = getattr(sc_compose, "ScComposeError", None)
-    try:
-        result = call(*args, **kwargs)
-    except Exception as exc:
-        if isinstance(legacy_error, type) and isinstance(exc, legacy_error):
-            raise ComposeRenderError(*exc.args) from exc
-        raise
-    error_type = getattr(sc_compose, "ScError", None)
-    if isinstance(error_type, type) and isinstance(result, error_type):
+    """Call one sc-compose operation and normalize its returned ScError value."""
+    result = call(*args, **kwargs)
+    if isinstance(result, sc_compose.ScError):
         raise ComposeRenderError(result.message, result.code)
     return result
 
