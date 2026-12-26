@@ -24,6 +24,8 @@ _original_getaddrinfo = socket.getaddrinfo
 _original_getnameinfo = socket.getnameinfo
 _original_connect = socket.socket.connect
 _original_connect_ex = socket.socket.connect_ex
+_original_sendto = socket.socket.sendto
+_original_sendmsg = getattr(socket.socket, "sendmsg", None)
 
 
 class NetworkAccessBlocked(BaseException):
@@ -70,6 +72,17 @@ def connect(sock, address):
 
 def connect_ex(sock, address):
     return _original_connect_ex(sock, local_address(sock, address, "socket.connect_ex"))
+
+
+def sendto(sock, data, *args):
+    address = local_address(sock, args[-1], "socket.sendto")
+    return _original_sendto(sock, data, *args[:-1], address)
+
+
+def sendmsg(sock, buffers, ancdata=(), flags=0, address=None):
+    if address is not None:
+        address = local_address(sock, address, "socket.sendmsg")
+    return _original_sendmsg(sock, buffers, ancdata, flags, address)
 
 
 def audit(event, args):
@@ -265,6 +278,9 @@ def install():
     socket.getnameinfo = getnameinfo
     socket.socket.connect = connect
     socket.socket.connect_ex = connect_ex
+    socket.socket.sendto = sendto
+    if _original_sendmsg is not None:
+        socket.socket.sendmsg = sendmsg
     subprocess.Popen = GuardedPopen
     sys.meta_path.insert(0, SDKFinder())
     for name in ("sc_agent._native", "sc_agent"):
@@ -280,5 +296,6 @@ def active():
         and socket.getaddrinfo is getaddrinfo
         and socket.socket.connect is connect
         and socket.socket.connect_ex is connect_ex
+        and socket.socket.sendto is sendto
         and subprocess.Popen is GuardedPopen
     )

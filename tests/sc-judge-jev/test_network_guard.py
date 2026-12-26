@@ -57,6 +57,17 @@ class NetworkGuard(unittest.TestCase):
 
     def test_dns_and_datagram_audit_events_reject_outside_targets(self):
         sock = SimpleNamespace(family=socket.AF_INET)
+        for operation in ("sendto", "sendmsg"):
+            with mock.patch.object(guard, "_original_" + operation) as native:
+                with self.assertRaises(guard.NetworkAccessBlocked):
+                    if operation == "sendto":
+                        guard.sendto(sock, b"data", ("typesafe.invalid", 53))
+                    else:
+                        guard.sendmsg(sock, [b"data"], address=("typesafe.invalid", 53))
+                native.assert_not_called()
+        with mock.patch.object(guard, "_original_sendto") as native:
+            guard.sendto(sock, b"data", 0, ("localhost", 1234))
+        native.assert_called_once_with(sock, b"data", 0, ("127.0.0.1", 1234))
         # sys.audit proves the installed hook is active without making any syscall.
         for event, arguments in (
             ("socket.connect", (sock, ("203.0.113.9", 443))),
