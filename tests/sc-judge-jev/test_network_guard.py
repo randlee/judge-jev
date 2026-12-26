@@ -248,7 +248,14 @@ except Exception:
                 if value is not None:
                     environment["SC_AGENT_HOME"] = value
                 with self.subTest(module=module.__name__, home=value):
-                    with mock.patch.dict(os.environ, environment, clear=True):
+                    with (
+                        mock.patch.dict(os.environ, environment, clear=True),
+                        mock.patch.object(
+                            guard.tempfile,
+                            "gettempdir",
+                            return_value=str(Path.cwd() / "controlled-temp-root"),
+                        ),
+                    ):
                         with mock.patch.object(guard, "call_native") as native:
                             with self.assertRaisesRegex(
                                 guard.NetworkAccessBlocked, "SC_AGENT_HOME"
