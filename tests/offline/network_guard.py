@@ -192,13 +192,25 @@ def sdk_send(function):
     @functools.wraps(function)
     def guarded(*args, **kwargs):
         base = kwargs.get("base_url")
-        parsed = urlsplit(base) if isinstance(base, str) else None
+        try:
+            parsed = urlsplit(base) if isinstance(base, str) else None
+            if parsed is not None:
+                # Avoid Python/Rust URL-parser disagreements (notably backslashes).
+                valid = (
+                    parsed.scheme in ("http", "https")
+                    and not any(ord(c) <= 32 or c == "\\" for c in base)
+                    and parsed.username is None
+                    and parsed.password is None
+                )
+                _ = parsed.port
+                if not valid:
+                    parsed = None
+        except ValueError:
+            parsed = None
         host = parsed.hostname if parsed is not None else None
         check_host(host, "sc-agent native send (supply an explicit loopback base_url)")
         if host.lower().rstrip(".") == "localhost":
             authority = "127.0.0.1" + (f":{parsed.port}" if parsed.port else "")
-            if "@" in parsed.netloc:
-                authority = parsed.netloc.rsplit("@", 1)[0] + "@" + authority
             kwargs["base_url"] = parsed._replace(netloc=authority).geturl()
         return call_native(function, args, kwargs)
 

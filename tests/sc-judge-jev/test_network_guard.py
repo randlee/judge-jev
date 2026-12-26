@@ -186,7 +186,16 @@ except Exception:
                     "questions": {"q": {"type": "noul"}},
                 }
                 payload = [request] if name == "send_batch" else request
-                for target in (None, "https://typesafe.invalid", "http://10.0.0.1"):
+                for target in (
+                    None,
+                    "https://typesafe.invalid",
+                    "http://10.0.0.1",
+                    "http://typesafe.invalid\\@127.0.0.1",
+                    "http://127.0.0.1:bad",
+                    "file://localhost/data",
+                    "http://[",
+                    "http://127.0.0.1\n",
+                ):
                     with self.subTest(module=module.__name__, name=name, target=target):
                         options = {} if target is None else {"base_url": target}
                         with mock.patch.object(guard, "call_native") as call:
