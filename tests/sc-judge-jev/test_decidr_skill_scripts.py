@@ -47,6 +47,9 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
         stub.chmod(0o755)
         self.env = dict(
             os.environ,
+            HOME=str(self.root),
+            USERPROFILE=str(self.root),
+            SC_AGENT_HOME=str(self.root / "sc-agent"),
             PATH=str(self.root) + os.pathsep + os.environ["PATH"],
             CALL_LOG=str(self.log),
             STUB_PYTHON=Path(sys.executable).as_posix(),

@@ -104,11 +104,13 @@ else:
     raise AssertionError('network guard did not reject')
 """
         for flags in ([], ["-I"], ["-E"], ["-S"]):
-            with self.subTest(flags=flags):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as home:
                 result = subprocess.run(
                     [sys.executable, *flags, "-c", code],
                     env={
                         "PATH": os.defpath,
+                        "HOME": home,
+                        "USERPROFILE": home,
                         **{
                             k: v
                             for k, v in os.environ.items()
@@ -247,7 +249,11 @@ except Exception:
                 environment.pop("SC_AGENT_HOME", None)
                 if value is not None:
                     environment["SC_AGENT_HOME"] = value
-                with self.subTest(module=module.__name__, home=value):
+                with (
+                    self.subTest(module=module.__name__, home=value),
+                    tempfile.TemporaryDirectory() as home,
+                ):
+                    environment.update(HOME=home, USERPROFILE=home)
                     with (
                         mock.patch.dict(os.environ, environment, clear=True),
                         mock.patch.object(
@@ -312,7 +318,12 @@ except Exception:
         from sc_agent import decidr, _native
 
         with tempfile.TemporaryDirectory() as temporary:
-            environment = {**os.environ, "SC_AGENT_HOME": temporary}
+            environment = {
+                **os.environ,
+                "HOME": temporary,
+                "USERPROFILE": temporary,
+                "SC_AGENT_HOME": temporary,
+            }
             environment.pop("JUDGE_JEV_TEST_BASE_URL", None)
             with mock.patch.dict(os.environ, environment, clear=True):
                 for module in (decidr, _native):
@@ -386,10 +397,10 @@ else:
     raise AssertionError('Run guard absent')
 """
         for flags in ([], ["-I"]):
-            with self.subTest(flags=flags):
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as home:
                 result = subprocess.run(
                     [sys.executable, *flags, "-c", code],
-                    env=environment,
+                    env={**environment, "HOME": home, "USERPROFILE": home},
                     capture_output=True,
                     text=True,
                 )
