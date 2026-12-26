@@ -67,7 +67,7 @@ class Interrupts(unittest.TestCase):
             contextlib.redirect_stdout(out),
             contextlib.redirect_stderr(err),
         ):
-            live.release_mock_calls(jev_store.insert_run)
+            live.release_mock_calls(jev_store.insert_run, jj.walk_tree)
             code = jj.main(argv)
         return code, out.getvalue(), err.getvalue()
 
