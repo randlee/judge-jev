@@ -386,8 +386,8 @@ judge-jev has two ports:
   holds generic fields only: `schema`, `tool`, `tool_version`, `run_id`,
   `session_id`, `request_id`, `project`, `agent_role`, `threshold`,
   `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's
-  record id lives in judge-jev's own record of the line, its `result` log
-  event, which references the `session_id`. The Python core implements the port now; sc-agent's Jev
+  record id lives in judge-jev's own record of the line, its row in the
+  `judge_jev_results` table, which references the `session_id`. The Python core implements the port now; sc-agent's Jev
   tool implements it later. The canonical `jev-batch-result/2` schema is
   the one the sc-decidr wheel ships as package data
   (`sc_agent/templates/jev-batch-result.schema.json`); judge-jev keeps no copy, so
@@ -403,7 +403,7 @@ a run's queries: one row per Jev query, keyed by `session_id`, holding the
 request and Jev's answers. The result lines and judge-jev's own records
 hold only what judge-jev derived and reference those rows by `session_id`;
 they are not the record of a run's queries. A rebuild reads answers
-through the adopted client's `answers_for`: `/2` lines give answers from the session
+through the adopted client's `sessions_for`: `/2` lines give answers from the session
 rows by `session_id`; judge-jev reads no session-log file. A run's triples are a
 projection of the session rows, judge-jev's records and the tree, so they
 can be rebuilt from them at any time. The tree walk (which wave next, which
@@ -501,7 +501,7 @@ A definition is a node in the judge-jev graph (ADR-JEV-0006):
   record-only definitions plus those attached to this record and this
   location. A request with no matching definition is the same as before.
   `quality` evaluates the record alone, so it uses record-only definitions.
- Every request and its log event record the
+ The result record of every request holds the
   digest of each definition carried, and a run's triples link the run to
   them.
 
