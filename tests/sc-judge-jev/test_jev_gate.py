@@ -473,9 +473,12 @@ class ErrorTests(GateCase):
             ):
                 run_id = self.quality()[1]["data"]["run_id"]
                 database = jev_gate.jev_store.open_tables().value
-                self.assertTrue(database.execute(change, [run_id])["ok"])
-                error = self.failed("INPUT.RUN_MISMATCH", run_id)
-                self.assertIn(run_id, error["message"])
+                try:
+                    self.assertTrue(database.execute(change, [run_id])["ok"])
+                    error = self.failed("INPUT.RUN_MISMATCH", run_id)
+                    self.assertIn(run_id, error["message"])
+                finally:
+                    del database
 
     def test_only_a_complete_quality_run_is_gated(self):
         good = served({"*": tree_answers("quality-adr.json")})

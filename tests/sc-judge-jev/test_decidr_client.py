@@ -53,10 +53,13 @@ class ConsumerAdoptionTests(unittest.TestCase):
         }
         with Loopback(lambda body: {"q": {"type": "noul", "noul": 0.5}}) as server:
             run = decidr_client.open_run("test", model="loopback", workers=1)["value"]
-            result = decidr_client.call_result(
-                run, json.dumps(request), abort_on=frozenset(), category_codes={}
-            )
-            decidr_client.close_run(run)
+            try:
+                result = decidr_client.call_result(
+                    run, json.dumps(request), abort_on=frozenset(), category_codes={}
+                )
+            finally:
+                decidr_client.close_run(run)
+                del run
         self.assertTrue(result["ok"], result)
         self.assertEqual([body["state"] for body in server.bodies], [prompt])
 
