@@ -289,11 +289,11 @@ class InstallMatchedWheels(unittest.TestCase):
 
 
 class InstallScComposeCi(unittest.TestCase):
-    def test_ci_pins_the_1101_wheel_and_keeps_the_cli_version_explicit(self):
+    def test_ci_pins_the_1101_cli_and_python_wheel(self):
         ci = load("install_sc_compose_ci")
         workflow = (ROOT / ".github/workflows/tests.yml").read_text(encoding="utf-8")
 
-        self.assertEqual(ci.VERSION, "1.9.0")
+        self.assertEqual(ci.VERSION, "1.10.1")
         self.assertIn('"sc-compose==1.10.1"', workflow)
 
     def test_download_and_version_probe_timeouts_are_bounded(self):

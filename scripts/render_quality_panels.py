@@ -11,6 +11,7 @@ Nothing here calls a model.
 """
 
 import argparse, json, re, shutil, subprocess, sys, tempfile
+from importlib import metadata
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -70,6 +71,50 @@ FIX = (
 
 class ComposeRenderError(Exception):
     """One rendering failure normalized for sc-compose 1.10.1 and later."""
+
+
+class ComposeDependencyError(Exception):
+    """sc-compose is missing or older than the supported rendering API."""
+
+
+SC_COMPOSE_FLOOR = (1, 10, 1)
+
+
+def require_sc_compose() -> None:
+    cli = shutil.which("sc-compose")
+    if cli:
+        try:
+            done = subprocess.run(
+                [cli, "--version"],
+                capture_output=True,
+                text=True,
+                check=True,
+                stdin=subprocess.DEVNULL,
+                timeout=30,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ComposeDependencyError(
+                f"could not check sc-compose CLI version: {exc}"
+            ) from exc
+        reported = (done.stdout + done.stderr).strip()
+        match = re.search(r"([0-9]+)\.([0-9]+)\.([0-9]+)", reported)
+        source = "CLI"
+    else:
+        try:
+            reported = metadata.version("sc-compose")
+        except metadata.PackageNotFoundError as exc:
+            raise ComposeDependencyError(
+                "sc-compose >=1.10.1 is required; install the CLI or Python wheel"
+            ) from exc
+        match = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)", reported)
+        source = "Python wheel"
+
+    version = tuple(int(part) for part in match.groups()) if match else None
+    if version is None or version < SC_COMPOSE_FLOOR:
+        found = reported or "unknown version"
+        raise ComposeDependencyError(
+            f"sc-compose >=1.10.1 is required; found {found} ({source})"
+        )
 
 
 def _compose_call(sc_compose, call, *args, **kwargs):
@@ -312,9 +357,13 @@ def main(argv=None) -> int:
     parser.add_argument("--changes", type=Path, nargs="*", default=list(EXAMPLES))
     args = parser.parse_args(argv)
     try:
+        require_sc_compose()
         print(page(args.out, args.changes))
     except InputError as e:
         print(json.dumps(e.to_json()))
+        return 2
+    except ComposeDependencyError as e:
+        print(f"render_quality_panels: {e}", file=sys.stderr)
         return 2
     return 0
 

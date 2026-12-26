@@ -5,7 +5,7 @@ independent walk of the tree file: every combination of answers is run through t
 exactly one drawn path with the same verdict. A panel rendered from another tree, or edited by hand, fails.
 """
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
 import itertools
@@ -334,6 +334,21 @@ class ChangesInput(unittest.TestCase):
 
 
 class ScCompose110RenderingTests(unittest.TestCase):
+    def test_main_rejects_an_old_sc_compose_wheel_with_an_actionable_error(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(panels.shutil, "which", return_value=None),
+            mock.patch.object(panels.metadata, "version", return_value="1.9.0"),
+            redirect_stderr(io.StringIO()) as stderr,
+        ):
+            result = panels.main([tmp])
+
+        self.assertEqual(result, 2)
+        self.assertIn(
+            "sc-compose >=1.10.1 is required; found 1.9.0 (Python wheel)",
+            stderr.getvalue(),
+        )
+
     def test_render_uses_create_and_accepts_rendered_text(self):
         sc_compose = sc_compose_110(rendered_text="<html/>\n")
         with tempfile.TemporaryDirectory() as tmp:
