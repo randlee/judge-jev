@@ -352,7 +352,7 @@ def loaded(text, directory):
 
 
 def choice(label, confidence=0.9):
-    return {"type": "choice", "choice": label, "confidence": confidence}
+    return jj.decidr_client.ChoiceAnswer(label, confidence, {})
 
 
 BRANCH_RUN = {

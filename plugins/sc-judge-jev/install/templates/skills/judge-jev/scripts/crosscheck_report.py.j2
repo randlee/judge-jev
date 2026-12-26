@@ -333,7 +333,7 @@ def build(args, documents, *, runner=subprocess.run, now=None) -> Result[dict, T
     except InvalidInput as exc:
         return err("REPORT.OUTPUT_CONFLICT", str(exc), "Use a new report name or the existing crosscheck report name.")
     except (OSError, UnicodeError) as exc:
-        return err("SCRIPT.IO", str(exc), "Check output permissions and rebuild from the saved sources.")
+        return err("SCRIPT.IO", str(exc), "Check output permissions and rerun the command.")
 
 
 class Usage(Exception):

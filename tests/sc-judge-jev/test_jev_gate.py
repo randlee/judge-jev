@@ -454,6 +454,23 @@ class ErrorTests(GateCase):
             data = self.gate(*runs)
         self.assertEqual((data["runs"], data["passed"]), (2, 1))
 
+    def test_a_run_whose_rows_and_sessions_disagree_is_a_mismatch(self):
+        extra = (
+            "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, session_id, "
+            "role FROM judge_jev_result_sessions WHERE run_id = ?"
+        )
+        missing = "DELETE FROM judge_jev_result_sessions WHERE run_id = ?"
+        for change in (extra, missing):
+            with (
+                self.subTest(change=change),
+                Loopback(served({"*": tree_answers("quality-adr.json")})),
+            ):
+                run_id = self.quality()[1]["data"]["run_id"]
+                database = jev_gate.jev_store.open_tables().value
+                self.assertTrue(database.execute(change, [run_id])["ok"])
+                error = self.failed("INPUT.RUN_MISMATCH", run_id)
+                self.assertIn(run_id, error["message"])
+
     def test_only_a_complete_quality_run_is_gated(self):
         good = served({"*": tree_answers("quality-adr.json")})
         reply = good

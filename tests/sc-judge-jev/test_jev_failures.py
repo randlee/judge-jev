@@ -48,6 +48,68 @@ class Interrupts(unittest.TestCase):
             refused = jev_store.complete_run(run_id, mode)
         self.assertEqual(refused.error.code, "INPUT.RUN_FAILED")
 
+    def late_failures(self, argv, reply):
+        """The command when neither its run row nor the end of its Run can be written:
+        (exit code, stdout, stderr)."""
+        close = jj.decidr_client.close_run
+
+        def refuse_close(run):
+            close(run)
+            return {"ok": False, "error": jj.ClientError("DECIDR.ERROR", "not closed")}
+
+        refused = jj.Err(jj.ClientError("DECIDR.STORAGE", "not recorded"))
+        out, err = io.StringIO(), io.StringIO()
+        with (
+            Loopback(reply),
+            mock.patch.object(jj.decidr_client, "close_run", refuse_close),
+            mock.patch.object(jev_store, "insert_run", return_value=refused),
+            contextlib.redirect_stdout(out),
+            contextlib.redirect_stderr(err),
+        ):
+            code = jj.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    LATE = ["DECIDR.STORAGE: not recorded", "DECIDR.ERROR: not closed"]
+
+    def test_a_failure_to_end_a_failed_run_is_a_cause_of_the_first_error(self):
+        argv = ["quality", "--adr", "ADR-T-0001", "--index", self.index]
+        code, out, err = self.late_failures(argv, lambda _body: (401, {"error": "no"}))
+        envelope = json.loads(out)
+        self.assertEqual(
+            (code, envelope["error"]["code"], err), (2, "AUTH.CREDENTIALS", "")
+        )
+        self.assertEqual(envelope["data"]["causes"], self.LATE)
+
+    def test_a_failure_to_end_an_interrupted_run_leaves_it_canceled(self):
+        argv = ["quality", "--adr", "ADR-T-0001", "--index", self.index]
+        with mock.patch.object(jj, "walk_tree", side_effect=KeyboardInterrupt):
+            code, out, err = self.late_failures(argv, lambda _body: {})
+        envelope = json.loads(out)
+        self.assertEqual((code, envelope["error"]["code"], err), (130, "CANCELED", ""))
+        self.assertEqual(envelope["data"], {"causes": self.LATE})
+
+    def test_a_failure_to_end_a_batch_with_a_failed_request_keeps_its_error(self):
+        lines = batch_helpers.jsonl(batch_helpers.BatchTests.LINES[1:])
+        argv = ["batch", "--input", write(self.root, "input.jsonl", lines)]
+        code, out, err = self.late_failures(argv, lambda _body: (401, {"error": "no"}))
+        (line,) = map(json.loads, out.splitlines())
+        (envelope,) = map(json.loads, err.splitlines())
+        self.assertEqual(
+            (code, line["error"]["code"], envelope["error"]["code"]),
+            (2, "AUTH.CREDENTIALS", "AUTH.CREDENTIALS"),
+        )
+        self.assertEqual(envelope["data"], {"causes": self.LATE})
+
+    def test_a_failure_to_end_a_run_that_worked_is_the_error(self):
+        argv = ["quality", "--adr", "ADR-T-0001", "--index", self.index]
+        reply = served({"*": tree_answers("quality-adr.json")})
+        code, out, err = self.late_failures(argv, reply)
+        envelope = json.loads(out)
+        self.assertEqual(
+            (code, envelope["error"]["code"], err), (2, "DECIDR.STORAGE", "")
+        )
+        self.assertEqual(envelope["data"]["causes"], self.LATE[1:])
+
     def test_judge_input_interrupt_returns_canceled(self):
         with mock.patch.object(jj, "read_request_lines", side_effect=KeyboardInterrupt):
             self.assert_canceled(

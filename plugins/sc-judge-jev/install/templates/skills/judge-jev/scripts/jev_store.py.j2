@@ -22,7 +22,7 @@ from __future__ import annotations
 import json
 import pathlib
 import sys
-from typing import Any, Iterable, Mapping, Optional, Sequence
+from typing import Any, Callable, Iterable, Mapping, Optional, Sequence
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import decidr_client  # noqa: E402
@@ -225,7 +225,7 @@ def walk_row(result: Mapping[str, Any], record_iri: str, rule_ranks: Sequence[in
 
 def walk_result(row: Mapping[str, Any]) -> dict:
     """The ``quality`` output entry ``walk_row`` was made from; the reasons are rebuilt from the session rows, their
-    questions in the order sc-agent stores them (by id)."""
+    questions in the order sc-agent stores them (by id). Raises when the row and its sessions disagree."""
     sessions, waves = iter(row["sessions"]), []
     for stored in row["detail"]["waves"]:
         wave = {k: v for k, v in stored.items() if k not in ("routing", "rule_rank")}
@@ -237,6 +237,8 @@ def walk_result(row: Mapping[str, Any]) -> dict:
         else:
             wave["reason"], = reasons
         waves.append({**wave, "models": sorted({s["model"] for s in used if s["model"]})})
+    if next(sessions, None) is not None:
+        raise ValueError(f"{row['item_id']} has a session of no request")
     return {**row["detail"]["refs"], "verdict": row["verdict"], "path": row["path"], "waves": waves}
 
 
@@ -247,20 +249,33 @@ def crosscheck_output(summary: Mapping[str, Any], run_id: Optional[str], entries
                                                      "model": named[0] if len(named) == 1 else None, "models": named}}
 
 
-def quality_results(run_id: str) -> Result[tuple[dict, set], ClientError]:
-    """``({record id: quality output entry}, the session ids its answers are from)`` of a complete ``quality`` run."""
-    read = complete_run(run_id, "quality")
+def _read_back(run_id: str, command: str, output: Callable[[dict], Any]) -> Result[Any, ClientError]:
+    """``output(run)`` of a complete run; stored rows that do not fit their sessions are a typed error, never a crash."""
+    read = complete_run(run_id, command)
     if isinstance(read, Err):
         return read
-    rows = read.value["results"]
-    return Ok(({row["item_id"]: walk_result(row) for row in rows}, {s["session_id"] for row in rows for s in row["sessions"]}))
+    try:
+        return Ok(output(read.value))
+    except Exception as exc:
+        return Err(ClientError("INPUT.RUN_MISMATCH", f"the stored rows of run {run_id} do not match its sessions: {type(exc).__name__}: {exc}",
+                               action="Rerun the command once, then pass its new run_id."))
+
+
+def quality_results(run_id: str) -> Result[tuple[dict, set], ClientError]:
+    """``({record id: quality output entry}, the session ids its answers are from)`` of a complete ``quality`` run."""
+    return _read_back(run_id, "quality", lambda run: (
+        {row["item_id"]: walk_result(row) for row in run["results"]},
+        {s["session_id"] for row in run["results"] for s in row["sessions"]}))
 
 
 def crosscheck_result(run_id: str) -> Result[dict, ClientError]:
     """The output of a complete ``crosscheck`` run."""
-    read = complete_run(run_id, "crosscheck")
-    if isinstance(read, Err):
-        return read
-    entries = [crosscheck_entry(row["item_id"], row["detail"], row["sessions"][0]["answers"]) for row in read.value["results"]]
-    models = {session["model"] for row in read.value["results"] for session in row["sessions"] if session["model"]}
-    return Ok(crosscheck_output(read.value["summary"], run_id, entries, models))
+    def output(run: dict) -> dict:
+        entries, models = [], set()
+        for row in run["results"]:
+            session, = row["sessions"]
+            entries.append(crosscheck_entry(row["item_id"], row["detail"], session["answers"]))
+            models |= {session["model"]} if session["model"] else set()
+        return crosscheck_output(run["summary"], run_id, entries, models)
+
+    return _read_back(run_id, "crosscheck", output)

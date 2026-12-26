@@ -8,6 +8,7 @@ from html.parser import HTMLParser
 import io
 import importlib.util
 import os
+import re
 import sys
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -492,6 +493,15 @@ class CrosscheckReports(unittest.TestCase):
                 hashlib.sha256((example / "inputs" / name).read_bytes()).hexdigest(),
                 digest,
             )
+        installer = (root / "plugins/sc-judge-jev/install.py").read_text(
+            encoding="utf-8"
+        )
+        spec = re.search(r'^SC_DECIDR_SPEC = "(.+)"$', installer, re.M).group(1)
+        self.assertIn(
+            f"--with '{spec}'",
+            (example / "README.md").read_text(encoding="utf-8"),
+            "the documented command supplies the wheel the installer needs",
+        )
         environment = {
             k: v
             for k, v in os.environ.items()
@@ -601,6 +611,50 @@ class CrosscheckReports(unittest.TestCase):
             )
         self.assertEqual(code, 130)
         self.assertEqual(json.loads(out.getvalue())["error"]["code"], "CANCELED")
+
+    def test_a_run_is_rebuilt_from_its_id_and_a_damaged_one_is_a_mismatch(self):
+        argv = ["--index", str(self.index), "--out", str(self.root / "out")]
+
+        def main(*extra):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = report.main([run_id, *argv, *extra], now=NOW)
+            return code, json.loads(output.getvalue())
+
+        def bundle():
+            return {
+                path.relative_to(self.root): path.read_bytes()
+                for path in (self.root / "out").rglob("*")
+                if path.is_file()
+            }
+
+        with Loopback(lambda body: answer_maps(body["questions"])) as live:
+            self.write({**INDEX, "diagnostics": {"issues": []}})
+            code, out = run_cli(
+                ["crosscheck", "--req", A, "--against-all", "--split", *argv[:2]]
+            )
+            self.assertEqual(code, 0, out)
+            run_id = out["data"]["run_id"]
+            sent = len(live.bodies)
+            code, first = main("--overlap-cutoff", "0")
+            self.assertEqual(code, 0, first)
+            made = bundle()
+            name = Path(first["data"]["html"]).stem
+            code, rebuilt = main("--overlap-cutoff", "0", "--name", name)
+            self.assertEqual((code, rebuilt), (0, first))
+            self.assertEqual((bundle(), len(live.bodies)), (made, sent))
+            database = report.jev_store.open_tables().value
+            for change in (
+                "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, "
+                "session_id, role FROM judge_jev_result_sessions WHERE run_id = ?",
+                "DELETE FROM judge_jev_result_sessions WHERE run_id = ?",
+            ):
+                self.assertTrue(database.execute(change, [run_id])["ok"])
+                code, refused = main()
+                self.assertEqual(
+                    (code, refused["error"]["code"]), (2, "INPUT.RUN_MISMATCH"), refused
+                )
+            self.assertEqual(bundle(), made)
 
     def test_a_stored_run_is_reported_and_an_unknown_run_is_refused(self):
         argv = ["--index", str(self.index), "--out", str(self.root / "out")]

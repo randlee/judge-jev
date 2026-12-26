@@ -261,6 +261,46 @@ class BatchTests(BatchCase):
                 (False, None, None, None),
             )
 
+    def test_a_dry_run_line_shows_the_exact_request_redacted(self):
+        text = "Send Authorization: Bearer abc.def with each call."
+        lines = [
+            request_line("s1", text, ("cur", PLAN_QS["questions"]), ("alt", alt_set(1)))
+        ]
+        source = self.put("in.jsonl", jsonl(lines))
+        proc = self.subprocess_batch("--input", source, "--dry-run")
+        self.assertEqual((proc.returncode, proc.stderr), (0, b""))
+        shown = {x["request_id"]: x["request"] for x in self.parsed(proc.stdout)}
+
+        def composed(questions, item_text):
+            anchor = {k: ANCHOR_STATE[k] for k in ("id", "statement", "scope")}
+            return {
+                "model": jj.DEFAULT_MODEL,
+                "state": {
+                    "anchor": anchor,
+                    "item": {"id": "s1", "title": "", "text": item_text},
+                },
+                "questions": questions,
+            }
+
+        redacted = "Send Authorization: Bearer <redacted> with each call."
+        sets = {"cur": PLAN_QS["questions"], "alt": alt_set(1)}
+        self.assertEqual(
+            shown,
+            {
+                f"run-7/s1/ANC-001/{name}/r{n}": composed(questions, redacted)
+                for name, questions in sets.items()
+                for n in (1, 2)
+            },
+        )
+        _code, _lines, _summary, live = self.batch(
+            answering(plan_answers()), [request_line("s1", text, ("cur", sets["cur"]))]
+        )
+        (sent,) = live.bodies
+        self.assertEqual(
+            (sent["state"], sent["questions"]),
+            (composed({}, text)["state"], sets["cur"]),
+        )
+
     def test_stdout_lines_end_in_lf_where_text_stdout_writes_crlf(self):
         """On Windows a text-mode stdout turns "\n" into "\r\n"; the result lines must still end in LF.
         The child gets the same CRLF-translating stdout on every OS, so this check does not depend on the runner OS."""
@@ -437,15 +477,19 @@ class BatchTests(BatchCase):
             (code, line["error"]["code"], summary["error"]["code"]),
             (2, "AUTH.CREDENTIALS", "AUTH.CREDENTIALS"),
         )
+        self.assertIsNone(summary["data"])
 
     def test_batch_summary_keeps_auth_cause_after_other_requests_are_canceled(self):
         """An authentication failure cancels the request in flight and the one still queued; it is the cause, not a
-        user's cancel."""
-        released = threading.Event()
+        user's cancel. s2 is refused only once s1 has arrived, so both are always sent."""
+        first_arrived, released = threading.Event(), threading.Event()
 
         def reply(body):
             if body["state"]["item"]["id"] == "s1":
+                first_arrived.set()
                 released.wait(60)
+            else:
+                self.assertTrue(first_arrived.wait(60), "s1 never arrived")
             return (401, {"error": "no"})
 
         three = [

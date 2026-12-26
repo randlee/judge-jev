@@ -91,7 +91,7 @@ and exact result/index sources with index identity and digest. `--name` rebuilds
 an existing bundle. The `{success,data,error}` envelope names the paths, totals,
 cutoffs and template-rendered `index_entry`; add that link to a manual index,
 leaving generated indexes to their builder. Errors exit 2 (`VALIDATION.INPUT`,
-`INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`,
+`INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`, `INPUT.RUN_MISMATCH`,
 `REPORT.INPUT`, `REPORT.OUTPUT_CONFLICT`, `SETTINGS.*`, `DEPENDENCY.*`,
 `RENDER.FAILED`, `SCRIPT.IO`, `SCRIPT.INTERNAL`); Ctrl-C exits 130 (`CANCELED`).
 Details: the installed `references/crosscheck-report.md`.

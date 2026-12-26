@@ -81,8 +81,9 @@ Leave a deploy-built index to its builder. Commit the page, sidecar and bundle
 together. Send the owner the page path and the sidecar/sources locations.
 
 Exit 0 means the bundle was written. Exit 2 carries a typed error:
-`VALIDATION.INPUT` (flags), `INPUT.RUN_MISSING` / `INPUT.RUN_COMMAND` / `INPUT.RUN_FAILED` (no such run,
-not a crosscheck run, or a failed or incomplete one), `REPORT.INPUT` (malformed values,
+`VALIDATION.INPUT` (flags), `INPUT.RUN_MISSING` / `INPUT.RUN_COMMAND` / `INPUT.RUN_FAILED` /
+`INPUT.RUN_MISMATCH` (no such run, not a crosscheck run, a failed or incomplete one, or one whose stored rows and
+sessions disagree), `REPORT.INPUT` (malformed values,
 missing record or a B statement that differs from the saved index),
 `REPORT.OUTPUT_CONFLICT` (the chosen name would replace unrelated files),
 `SETTINGS.*` / `DEPENDENCY.PYYAML` (settings), `DEPENDENCY.SC_DECIDR`, `DEPENDENCY.SC_COMPOSE`,

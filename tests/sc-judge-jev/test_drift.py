@@ -178,6 +178,18 @@ class LiveDrift(DriftCase):
             ("complete", True, out["data"]["counts"]),
         )
 
+    def test_a_dry_run_shows_each_request_as_it_is_sent(self):
+        argv = ["--controls", "0"]
+        _code, out, _run, _live = self.live(served({}), *argv, "--dry-run")
+        (shown,) = out["data"]["requests"]
+        *_, live = self.live(served({"*": answers(2, keep=[1])}), *argv)
+        (sent,) = live.bodies
+        self.assertEqual(shown["request"]["model"], "loopback")
+        self.assertEqual(
+            (shown["request"]["state"], shown["request"]["questions"]),
+            (sent["state"], sent["questions"]),
+        )
+
     def test_a_record_named_twice_is_asked_twice(self):
         twice = ["--req", "REQ-T-0001", "--controls", "0"]
         code, out, _run, live = self.live(served({"*": answers(2, keep=[1])}), *twice)
@@ -230,6 +242,16 @@ class LiveDrift(DriftCase):
                 ("REQ-T-0001.ctl-drop-1", "drift", {"expect": "drift", "ok": True}),
             ],
         )
+
+    def test_a_refused_key_is_reported_on_the_record_not_as_a_cancel(self):
+        """The refusal cancels the Run; closing a canceled Run is not an error of the command."""
+        code, out, run, _live = self.live(
+            lambda _body: (401, {"error": "no"}), "--controls", "0"
+        )
+        self.assertEqual((code, out["success"], out["data"]["valid"]), (0, True, False))
+        ((_item, error),) = [r.values() for r in out["data"]["failed_requests"]]
+        self.assertEqual(error["code"], "AUTH.CREDENTIALS")
+        self.assertEqual(run["status"], "complete")
 
     def test_consent_is_asked_before_any_call(self):
         (self.d / ".git").mkdir()

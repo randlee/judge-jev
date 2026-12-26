@@ -96,6 +96,7 @@ import os
 import pathlib
 import re
 import sys
+import threading
 from typing import Annotated, Any, Literal, NamedTuple, Optional, Union
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
@@ -905,41 +906,56 @@ class Live(NamedTuple):
         return jev_store.insert_run(self.database, self.run_id, self.identity, status, summary)
 
 
+def with_causes(error: ClientError, later: list) -> ClientError:
+    """``error``, with the failures that came after it in its data, under the key the wheel uses."""
+    if later:
+        data = error.data or {}
+        error.data = {**data, "causes": [*data.get("causes", ()), *(f"{e.code}: {e.message}" for e in later)]}
+    return error
+
+
+def first_failure(failed: list) -> dict:
+    """The failed result line that explains a batch: one that is not merely canceled, if there is any."""
+    return next((line for line in failed if (line["error"] or {}).get("code") != "CANCELED"), failed[0])
+
+
 def on_run(args, what: str, work, *, model: str = "", timeout: float = 30.0, workers: int = 1,
            cache: Optional[bool] = None) -> Result[Any, ClientError]:
     """``work(live)`` on one Run opened (with consent) for the command. ``work`` returns ``Ok((value, summary))``; the summary,
-    or the error of a failed run, goes on the run's row. An interrupt cancels the Run, records it and goes on up."""
+    or the error of a failed run, goes on the run's row. An interrupt cancels the Run, records it and goes on up. A
+    failure to record or close a run that already failed is a cause of the first error; an interrupt carries it as its arguments."""
     opened = decidr_client.open_run(args.cmd, model=model or DEFAULT_MODEL, project=args.project, timeout_secs=timeout, workers=workers,
                                     cache=cache, repository_root=args.repository_root or ".", consent_what=what)
     if not opened["ok"]:
-        return Err(opened["error"])
+        return Err(with_causes(project_error(opened["error"]), [opened["close_error"]] if "close_error" in opened else []))
     run = opened["value"]
-    identity = run.identity  # its project is checked here, before anything is sent
-    if not identity["ok"]:
-        decidr_client.close_run(run)
-        return Err(project_error(decidr_client.wheel_error(identity["error"])))
+
+    def close() -> list:
+        closed = decidr_client.close_run(run)  # a Run that was canceled reports CANCELED here: no failure to close it
+        return [] if closed["ok"] or closed["error"].code == "CANCELED" else [closed["error"]]
+
     tables = jev_store.open_tables()
     if isinstance(tables, Err):
-        decidr_client.close_run(run)
-        return tables
-    live = Live(run, run.run_id["value"], identity["value"], tables.value)
+        return Err(with_causes(tables.error, close()))
+    live = Live(run, run.run_id["value"], run.identity["value"], tables.value)
+
+    def end(status: str, summary: dict) -> list:
+        ended = live.ended(status, summary)
+        return ([ended.error] if isinstance(ended, Err) else []) + close()
+
     try:
         outcome = work(live)
     except KeyboardInterrupt:
         run.cancel()
-        live.ended("canceled", {})
-        decidr_client.close_run(run)
-        raise
+        raise KeyboardInterrupt(*end("canceled", {})) from None
     if isinstance(outcome, Err):
-        live.ended("failed", {"error": outcome.error.to_json()["error"]})
-        decidr_client.close_run(run)
-        return outcome
+        return Err(with_causes(outcome.error, end("failed", {"error": outcome.error.to_json()["error"]})))
     value, summary = outcome.value
-    ended = live.ended("complete", summary)
-    closed = decidr_client.close_run(run)
-    if isinstance(ended, Err):
-        return ended
-    return Ok(value) if closed["ok"] else Err(closed["error"])
+    failures = end("complete", summary)
+    if failures and isinstance(value, StreamedResult) and value.failed:  # the first failed request stays the error of the batch
+        first_failure(value.failed)["data"] = with_causes(ClientError("", ""), failures).data
+        return Ok(value)
+    return Err(with_causes(failures[0], failures[1:])) if failures else Ok(value)
 
 
 def offline_outcome(job: BatchJob, settings: BatchSettings, fixture) -> Outcome:
@@ -989,11 +1005,6 @@ def project_error(error: ClientError) -> ClientError:
     return error
 
 
-def canceled(errors: list) -> bool:
-    """Canceled by the user: a CANCELED error that no authentication failure (which cancels the rest of a batch) explains."""
-    return any(e.code == "CANCELED" for e in errors) and not any((e.data or {}).get("category") == "auth" for e in errors)
-
-
 def judge_batch(lines: list, settings: BatchSettings, fixture, live: Optional[Live], on_outcome=None) -> Result[list, ClientError]:
     """The Outcome of every request, in request order: from the answers file, or sent on ``live``. ``on_outcome(position,
     outcome)`` sees each as it finishes; an Err it returns stops the batch. Without it, a terminal shows the progress. An interrupt is raised, so nothing partial
@@ -1022,21 +1033,24 @@ def judge_batch(lines: list, settings: BatchSettings, fixture, live: Optional[Li
                 return refused[0]
         return Ok([outcomes[position] for position in range(len(jobs))])
 
+    one_at_a_time = threading.Lock()  # the workers of the batch report their results at the same time
+
     def received(record: dict) -> None:
-        if refused:
-            return
-        job = jobs[record["position"]]
-        line = decidr_client.result_line(job, settings, record, project=live.identity["project"], result_fields=batch_verdict_fields)
-        finished(record["position"], Outcome(job, line, record.get("value"), record.get("model_answered"), record["attempts"]))
-        if refused:
-            live.run.cancel()
-        elif on_outcome is None and sys.stderr.isatty():  # a pipe gets only the error envelope
-            print(f"{len(outcomes)} of {len(jobs)} done", file=sys.stderr, flush=True)
+        with one_at_a_time:
+            if refused:
+                return
+            job = jobs[record["position"]]
+            line = decidr_client.result_line(job, settings, record, project=live.identity["project"], result_fields=batch_verdict_fields)
+            finished(record["position"], Outcome(job, line, record.get("value"), record.get("model_answered"), record["attempts"]))
+            if refused:
+                live.run.cancel()
+            elif on_outcome is None and sys.stderr.isatty():  # a pipe gets only the error envelope
+                print(f"{len(outcomes)} of {len(jobs)} done", file=sys.stderr, flush=True)
 
     batch = decidr_client.call_batch_results(live.run, [job.body for job in jobs], abort_on=frozenset({"auth"}), on_result=received)
     if refused:
         return refused[0]
-    if canceled([batch["error"]] if not batch["ok"] else [r["error"] for r in batch["value"] if not r["ok"]]):
+    if decidr_client.canceled([batch["error"]] if not batch["ok"] else [r["error"] for r in batch["value"] if not r["ok"]]):
         raise KeyboardInterrupt
     if not batch["ok"]:
         return Err(batch["error"])
@@ -2136,16 +2150,16 @@ def cmd_drift(args) -> Result[Any, ClientError]:
             lines.append(drift_line(f"{rid}.ctl-drop-{k}", "", m["original"], cand, questions, args.form))
             controls.append({"item": f"{rid}.ctl-drop-{k}", "record": rid, "expect": "drift", "drops": k, "obligations": m["obligations"]})
     settings = BatchSettings("plan", DEFAULT_MODEL, 1, DRIFT_PREFIX, threshold, 60.0, BATCH_MAX_WORKERS, args.dry_run)
-    total = 0
+    composed = []
     for number, line in enumerate(lines, 1):
         jobs = batch_jobs(line, number, settings, {})
         if isinstance(jobs, Err):
             return jobs
-        total += len(jobs.value)
+        composed += [{**line, "request": job.body} for job in jobs.value]
     head = {"form": args.form, "question_set": args.question_set, "threshold": threshold, "compared": len(meta), "unchanged": unchanged, "deleted": deleted, "added": added,
             "controls_requested": len(controls)}
     if args.dry_run:
-        return Ok({"success": True, "error": None, "data": {"dry_run": True, **head, "requests": lines}})
+        return Ok({"success": True, "error": None, "data": {"dry_run": True, **head, "requests": composed}})
     loaded = decidr_client.load_answers_fixture(args.answers_file, "'<record>/drift', '<record>.ctl-same/drift', '*'", load_json,
                                                 validate_envelope=answers_envelope_error)
     if not loaded["ok"]:
@@ -2326,7 +2340,7 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
                 got = decidr_client.call_result(live.run, job.body, abort_on=frozenset({"auth"}))
                 answers, model = got.get("value"), got.get("model_answered")
             if not got["ok"]:
-                if canceled([got["error"]]):
+                if decidr_client.canceled([got["error"]]):
                     raise KeyboardInterrupt
                 return Err(got["error"])
             models |= {model} if model else set()
@@ -2713,12 +2727,11 @@ def implements_provider(live: Optional[Live], fixture: Optional[dict], sessions:
             if request_id not in fixture:
                 return fail("FIXTURE.MISSING", f"answers fixture has no entry for {request_id}",
                             action=f"Add an entry for {request_id} (keyed <item>/r<run>) to the answers file.")
-            job = BatchJob(item, None, IMPLEMENTS_PREFIX, int(run), request_id, body, body["questions"], {}, "directive")
-            got = decidr_client.fixture_attempt(job, {"*": fixture[request_id]}, 1)
-            return Ok(got["value"]["answers"]) if got["ok"] else Err(got["error"])
+            checked = decidr_client.check_answers(body["questions"], fixture[request_id])
+            return Ok(checked["value"]) if checked["ok"] else Err(checked["error"])
         got = decidr_client.call_result(live.run, body, cache=False, abort_on=frozenset({"auth"}))
         if not got["ok"]:
-            if canceled([got["error"]]):
+            if decidr_client.canceled([got["error"]]):
                 raise KeyboardInterrupt
             return Err(got["error"])
         sessions.setdefault(item, []).append((got["session_id"], f"r{run}"))
@@ -3186,8 +3199,9 @@ def main(argv=None) -> int:
     """0 when the command ran (its outcome, negative or not, is in data); 2 when it could not; 130 on interrupt."""
     try:
         return _main(argv)
-    except KeyboardInterrupt:
-        emit(canceled_envelope())
+    except KeyboardInterrupt as stop:
+        late = with_causes(ClientError("CANCELED", ""), list(stop.args))  # what failed after the interrupt (on_run)
+        emit({**canceled_envelope(), "data": late.data})
         return CANCELED_EXIT
 
 
@@ -3219,9 +3233,9 @@ def _main(argv=None) -> int:
         failed = outcome.value.failed
         if not failed:
             return 0
-        cause = next((line for line in failed if (line["error"] or {}).get("code") != "CANCELED"), failed[0])
+        cause = first_failure(failed)
         error = cause["error"]
-        summary = {"success": False, "data": None, "error": {
+        summary = {"success": False, "data": cause.get("data"), "error": {
             "code": error["code"], "message": error["message"], "recoverable": error["recoverable"], "suggested_action": error["action"]},
                    "unanswered": len(failed), "request_id": cause["request_id"]}
         sys.stderr.write(json.dumps(redact_sensitive(summary), sort_keys=True) + "\n")  # stdout stays pure result lines

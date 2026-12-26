@@ -2,12 +2,12 @@
 
 ## 0.13.0 — 2026-12-26
 
-- Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.5.2, <0.6). Every command needs the wheel, except for `--help`.
+- Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.2, <0.7). Every command needs the wheel, except for `--help`.
 - Store results in three append-only tables of sc-agent's session database (`sessions.sqlite3` in `$SC_AGENT_HOME`) instead of the judge-jev log. `jev_gate.py` and `crosscheck_report.py` take run ids instead of files.
 - `quality`, `drift`, `compare-definition`, `crosscheck` and a `batch` without repeats may be answered from sc-agent's reply cache; `quality --no-cache` asks again. A request made more than once in one command is always sent. `jev_gate.py` refuses runs that share an answer (`INPUT.RUN_REPEATED`).
 - A missing project stops a live command before its first request.
 - `quality`, `drift` and `compare-definition` show progress on stderr when it is a terminal.
-- `drift --dry-run` shows the full composed request of each entry, with its model and state.
+- `drift --dry-run` shows the full composed request of each entry, with its model and state (it showed only the batch line the request is made from).
 - A run whose stored rows and sessions disagree is refused with `INPUT.RUN_MISMATCH`. When ending a run fails after another error, the first error is reported and the later one is in its `data.causes`.
 - Remove `--run-name`, `--max-request-bytes`, the request size limit (`JEV.CONTEXT_EXCEEDED`), the committed client and the batch result schema.
 
@@ -19,7 +19,11 @@
 
 - Run CI's unit suites through an early offline bootstrap. Reject non-loopback TCP, datagrams and DNS before access, carry the guard into ordinary and isolated Python children, and fail closed when child startup cannot install it. Loopback and Unix sockets remain usable for local fixtures.
 - Guard the pinned native sc-agent `send` and `send_batch` entry points as well: require an explicit loopback base URL before native dispatch, including refusal of malformed or ambiguous URLs. Network failures escape broad provider exception handlers so accidental real requests fail the suite.
-- Add deterministic enforcement tests, a CI guard-proof step and contributor instructions. Tests cover blocked operations without external probes, native dispatch sentinels, child environments, isolated interpreters and missing bootstrap failures.ire sc-compose >=1.10.1 without an upper bound, remove legacy 1.9 exception handling, pin the Python wheel and CI CLI to 1.10.1, and verify that 2.0.0 is accepted. The quality-panel renderer reports a clear error for an older wheel or CLI.
+- Add deterministic enforcement tests, a CI guard-proof step and contributor instructions. Tests cover blocked operations without external probes, native dispatch sentinels, child environments, isolated interpreters and missing bootstrap failures.
+
+## 0.12.15 — 2026-12-25
+
+- Require sc-compose >=1.10.1 without an upper bound, remove legacy 1.9 exception handling, pin the Python wheel and CI CLI to 1.10.1, and verify that 2.0.0 is accepted. The quality-panel renderer reports a clear error for an older wheel or CLI.
 
 ## 0.12.14 — 2026-12-21
 

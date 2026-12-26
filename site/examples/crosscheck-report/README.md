@@ -29,12 +29,12 @@ and index identity into [report/sources/](report/sources/).
 
 ## Rebuild offline
 
-Requires Python 3.11+, PyYAML, the sc-compose Python package and the sc-compose
-CLI 1.7.0+ on PATH. From the repository root, one command rebuilds with the
+Requires Python 3.11+, PyYAML, the sc-decidr and sc-compose Python packages and
+the sc-compose CLI 1.7.0+ on PATH. From the repository root, one command rebuilds with the
 current installed renderer:
 
 ```bash
-uv run --python 3.11 --with 'sc-compose>=1.7.0,<2' --with pyyaml python site/examples/crosscheck-report/run.py
+uv run --python 3.11 --with 'sc-decidr>=0.5.2,<0.6' --with 'sc-compose>=1.7.0,<2' --with pyyaml python site/examples/crosscheck-report/run.py
 ```
 
 This makes a temporary judge-jev install, renders the saved data with
