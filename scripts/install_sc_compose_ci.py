@@ -16,29 +16,29 @@ import tempfile
 import zipfile
 
 
-VERSION = "1.9.0"
+VERSION = "1.10.1"
 DOWNLOAD_TIMEOUT_SECONDS = 300
 VERSION_TIMEOUT_SECONDS = 30
 ASSETS = {
     ("linux", "x86_64"): (
         f"sc-compose_{VERSION}_x86_64-unknown-linux-gnu.tar.gz",
-        "0f98747d9c1cba60a60f6e37d3eca2ccd2aa2f733348883b57705fe6a8d1b108",
+        "7767fea02cab3c7b4f3ef79bc074ae494d1aefd42e7a80630fbd7034a967f316",
     ),
     ("linux", "aarch64"): (
         f"sc-compose_{VERSION}_aarch64-unknown-linux-gnu.tar.gz",
-        "a19525c38cbd12eb6e6521d087b7944901aca5e9707bbb71b671ea264df44330",
+        "d6cf6f9e57c1ffea2d855aecd8c0d48a7a4e5fb5559f7038778acafcafd64bb2",
     ),
     ("darwin", "x86_64"): (
         f"sc-compose_{VERSION}_x86_64-apple-darwin.tar.gz",
-        "df494af114a94d5d5d38b4f1a2018dd2f08b14b1d1b21dd9a2bff6d320d1e8f8",
+        "64671548bfaae8558f3de71997ba237f4bf95764be15c4cd41b10469a42e85e5",
     ),
     ("darwin", "aarch64"): (
         f"sc-compose_{VERSION}_aarch64-apple-darwin.tar.gz",
-        "10b2d5f43ce6f2df847c31ba9763f4e66fdeae8262e0375784d79460564ddfef",
+        "ea58b868ec699313121a10ac2bbd2be53c02e07bf47b038e1cf8f687476de0dd",
     ),
     ("win32", "x86_64"): (
         f"sc-compose_{VERSION}_x86_64-pc-windows-msvc.zip",
-        "20349bd3a0618f14601586261fe1b09c05d82642dfb3104bfcca5e51534a8bdd",
+        "cef4896433fe352a8348f4c220968f9feb2d4595bc83be1d6054d45d6fabd718",
     ),
 }
 

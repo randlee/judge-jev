@@ -5,7 +5,7 @@ independent walk of the tree file: every combination of answers is run through t
 exactly one drawn path with the same verdict. A panel rendered from another tree, or edited by hand, fails.
 """
 
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 import hashlib
 import io
 import itertools
@@ -16,7 +16,6 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
-from types import SimpleNamespace
 from unittest import mock
 
 from sc_compose_110_stub import sc_compose_110
@@ -335,6 +334,21 @@ class ChangesInput(unittest.TestCase):
 
 
 class ScCompose110RenderingTests(unittest.TestCase):
+    def test_main_rejects_an_old_sc_compose_wheel_with_an_actionable_error(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(panels.shutil, "which", return_value=None),
+            mock.patch.object(panels.metadata, "version", return_value="1.9.0"),
+            redirect_stderr(io.StringIO()) as stderr,
+        ):
+            result = panels.main([tmp])
+
+        self.assertEqual(result, 2)
+        self.assertIn(
+            "sc-compose >=1.10.1 is required; found 1.9.0 (Python wheel)",
+            stderr.getvalue(),
+        )
+
     def test_render_uses_create_and_accepts_rendered_text(self):
         sc_compose = sc_compose_110(rendered_text="<html/>\n")
         with tempfile.TemporaryDirectory() as tmp:
@@ -364,7 +378,7 @@ class ScCompose110RenderingTests(unittest.TestCase):
                         panels.render("quality-tree-panel.xhtml.j2", {}, output)
                     self.assertFalse(output.exists())
 
-    def test_installer_and_panel_compat_helpers_stay_in_parity(self):
+    def test_installer_and_panel_110_helpers_stay_in_parity(self):
         from test_install import inst
 
         def outcome(adapter, module, call, *args):
@@ -377,20 +391,9 @@ class ScCompose110RenderingTests(unittest.TestCase):
         success = (module, module.ComposeMode.file, "same-template")
         module = sc_compose_110(fail_at="compose")
         sc_error = (module, module.compose_file, None)
-
-        class LegacyComposeError(Exception):
-            pass
-
-        legacy = SimpleNamespace(ScComposeError=LegacyComposeError)
-
-        def legacy_error():
-            raise LegacyComposeError("legacy compose failure")
-
-        legacy_error_case = (legacy, legacy_error)
         for label, case in (
             ("success", success),
             ("ScError", sc_error),
-            ("legacy exception", legacy_error_case),
         ):
             with self.subTest(label=label):
                 module, call, *args = case
