@@ -54,7 +54,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: python scripts/install_sc_decidr_ci.py
-      - run: python -m unittest discover -v -s tests/sc-judge-jev
+      - name: prove the offline network guard is active
+        run: python tests/run.py discover -v -s tests/sc-judge-jev -p test_network_guard.py
+      - run: python tests/run.py discover -v -s tests/sc-judge-jev
       - run: python scripts/check_version_sync.py
 
   dependency-floor:
@@ -75,10 +77,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       - run: python scripts/install_sc_decidr_ci.py
       - name: suite without PyYAML
-        run: python -m unittest discover -v -s tests/sc-judge-jev
+        run: python tests/run.py discover -v -s tests/sc-judge-jev
       - run: python -m pip install "pyyaml==5.1"
       - name: suite on the PyYAML floor
-        run: python -m unittest discover -v -s tests/sc-judge-jev
+        run: python tests/run.py discover -v -s tests/sc-judge-jev
 
   installer:
     # sc-compose 1.10.1 publishes CPython 3.11 wheels; the rendering and install
@@ -104,5 +106,5 @@ jobs:
       - run: python scripts/install_sc_decidr_ci.py
       - run: python scripts/gen_install_data.py --check
       - name: crosscheck public example with required rendering dependencies
-        run: python -m unittest discover -v -s tests/sc-judge-jev -p test_crosscheck_report.py
-      - run: python -m unittest discover -v -s tests/sc-judge-jev
+        run: python tests/run.py discover -v -s tests/sc-judge-jev -p test_crosscheck_report.py
+      - run: python tests/run.py discover -v -s tests/sc-judge-jev

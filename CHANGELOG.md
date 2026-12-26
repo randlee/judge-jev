@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.12.16 — 2026-12-25
+
+- Run CI's unit suites through an early offline bootstrap. Reject non-loopback TCP, datagrams and DNS before access, carry the guard into ordinary and isolated Python children, and fail closed when child startup cannot install it. Loopback and Unix sockets remain usable for local fixtures.
+- Guard the pinned native sc-agent `send` and `send_batch` entry points as well: require an explicit loopback base URL before native dispatch, including refusal of malformed or ambiguous URLs. Network failures escape broad provider exception handlers so accidental real requests fail the suite.
+- Add deterministic enforcement tests, a CI guard-proof step and contributor instructions. Tests cover blocked operations without external probes, native dispatch sentinels, child environments, isolated interpreters and missing bootstrap failures.
+
 ## 0.12.15 — 2026-12-25
 
 - Require sc-compose >=1.10.1 without an upper bound, remove legacy 1.9 exception handling, pin the Python wheel and CI CLI to 1.10.1, and verify that 2.0.0 is accepted. The quality-panel renderer reports a clear error for an older wheel or CLI.
