@@ -8,13 +8,13 @@ flowchart LR
     A -- yes --> X["Arm with: record's definitions, candidates kept"]
     W --> D{"--dry-run?"}
     X --> D
-    D -- yes --> P["Both composed requests; nothing sent or logged"]
+    D -- yes --> P["Both composed requests; nothing sent or stored"]
     D -- no --> K["Each arm walks the tree<br/>(live, or --answers-file: with/ and without/ keys)"]
-    K --> LW["Logged as run.without and run.with"]
+    K --> LW["Live run: both arms are rows of one run"]
     K --> C["Per answer: choice flipped?<br/>confidence crosses the threshold?"]
     C --> MAT{"Any answer flipped<br/>or crossed?"}
     MAT -- yes --> Y["material: true"]
     MAT -- no --> N["material: false<br/>(a move on one side is not material)"]
-    Y --> O["Output + compare event record the threshold applied"]
+    Y --> O["Output and stored run record the threshold applied"]
     N --> O
 ```

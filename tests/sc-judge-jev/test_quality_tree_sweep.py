@@ -155,21 +155,9 @@ def tree_cases(base):
 
 class TreeSweep(unittest.TestCase):
     def setUp(self):
-        log_dir = tempfile.TemporaryDirectory()
-        self.addCleanup(log_dir.cleanup)
-        environment = mock.patch.dict(os.environ, {"JUDGE_JEV_LOG_ROOT": log_dir.name})
-        environment.start()
-        self.addCleanup(environment.stop)
-        self.enterContext(mock.patch.object(jj.decidr_client, "_logger_handle", None))
-        logger = jj.open_run_log()
-        self.assertIsInstance(logger, jj.Ok)
-        self.logger = logger.value
-        self.enterContext(
-            mock.patch.object(
-                jj, "open_run_log", side_effect=lambda: jj.Ok(self.logger)
-            )
-        )
-        self.addCleanup(setattr, self, "logger", None)
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        self.enterContext(mock.patch.dict(os.environ, {"SC_AGENT_HOME": home.name}))
 
     def sweep(self, base, flag, record_id):
         with tempfile.TemporaryDirectory() as td:
@@ -209,8 +197,6 @@ class TreeSweep(unittest.TestCase):
                                 index,
                                 "--questions",
                                 tree_file,
-                                "--run-name",
-                                "sweep",
                                 *mode,
                             ]
                         )
@@ -275,7 +261,7 @@ class TreeSweep(unittest.TestCase):
             ),
             mock.patch.object(jj, "judge_batch", counting),
         ):
-            code, out = run_cli([*argv, "--run-name", "sweep"])
+            code, out = run_cli(argv)
         self.assertIsInstance(out, dict, argv)
         error = out.get("error") or {}
         self.assertNotEqual(error.get("code"), "SCRIPT.INTERNAL", f"{argv}: {error}")

@@ -12,13 +12,13 @@ import json
 import unittest
 from unittest import mock
 
-from jev_support import SCRIPTS  # noqa: F401 - renders the scripts and puts them on sys.path
+from jev_support import Loopback  # noqa: F401 - renders the scripts and puts them on sys.path
 import jev_judge as jj  # noqa: E402
 import judge_jev_settings as settings_mod  # noqa: E402
 import result  # noqa: E402
 from result import Err, Ok, ToolError, err  # noqa: E402
 
-from test_jev_judge import STATEMENT, plan_answers, wheel_record  # noqa: E402
+from test_jev_judge import STATEMENT, plan_answers  # noqa: E402
 
 
 class ResultHelperTests(unittest.TestCase):
@@ -96,81 +96,74 @@ class ScriptErrValueTests(unittest.TestCase):
 
 
 class JevPropagationTests(unittest.TestCase):
-    """A single client result travels into the batch line with retry counts from typed wheel detail."""
+    """A single client result travels into the batch line, with the attempt count of the wheel's record."""
 
-    def job(self):
-        settings = jj.BatchSettings("plan", "m", 1, "p", 0.6, 1.0, 1, 24000, False)
+    LINE = {
+        "item": {
+            "id": "ex-42",
+            "title": "",
+            "text": "Sprint 2 copies the legacy runtime crates.",
+        },
+        "anchor": {"id": "ANC-001", "statement": STATEMENT},
+    }
+
+    def lines(self):
         base = jj.load_question_set("plan").value
-        line = {
-            "item": {
-                "id": "ex-42",
-                "title": "",
-                "text": "Sprint 2 copies the legacy runtime crates.",
-            },
-            "anchor": {"id": "ANC-001", "statement": STATEMENT},
-            "questions": [{"candidate_id": "cur", "questions": base.questions}],
+        questions = [{"candidate_id": "cur", "questions": base.questions}]
+        return [{**self.LINE, "questions": questions}]
+
+    settings = jj.BatchSettings("plan", "m", 1, "p", 0.6, 1.0, 1, False)
+
+    def run_job(self, error):
+        """The one Outcome of a live batch whose wheel record is ``error``, and how many batches were sent."""
+        record = {
+            "ok": False,
+            "error": error,
+            "attempts": error.attempts,
+            "position": 0,
+            "line": None,
         }
-        return jj.batch_jobs(line, 1, settings, base.roles).value[0], settings
 
-    def run_job(self, transport_result):
-        job, settings = self.job()
-        record = (
-            {
-                "ok": False,
-                "error": transport_result.error,
-                "attempts": transport_result.error.attempts,
-                "position": 0,
-                "line": None,
-            }
-            if isinstance(transport_result, Err)
-            else wheel_record((json.dumps({"response": transport_result.value}), None))
-        )
-
-        def send(_requests, **kwargs):
+        def send(_run, _requests, **kwargs):
             kwargs["on_result"](record)
             return {"ok": True, "value": [record]}
 
-        with (
-            mock.patch.object(jj, "batch_jobs", return_value=jj.Ok([job])),
-            mock.patch.object(jj, "log_result_line", return_value=jj.Ok(None)),
-            mock.patch.object(
-                jj.decidr_client, "call_batch_results", side_effect=send
-            ) as called,
-        ):
-            log = mock.Mock()
-            log.event.return_value = jj.Ok(None)
-            line = jj._live_batch_results([{}], settings, log, False).value[0]
-        return line, called.call_count
+        with mock.patch.object(
+            jj.decidr_client, "call_batch_results", side_effect=send
+        ) as called:
+            live = jj.Live(mock.Mock(), "r", {"repo": "r", "project": "p"}, None)
+            (outcome,) = jj.judge_batch(self.lines(), self.settings, None, live).value
+        return outcome, called.call_count
+
+    def fixture_job(self, *attempts):
+        (outcome,) = jj.judge_batch(
+            self.lines(), self.settings, {"cur": list(attempts)}, None
+        ).value
+        return outcome
 
     def test_non_transient_err_is_recorded_once(self):
-        line, calls = self.run_job(
-            Err(jj.ClientError("DECIDR.VALIDATION", "typed validation error"))
+        got, calls = self.run_job(
+            jj.ClientError("DECIDR.VALIDATION", "typed validation error", attempts=1)
         )
         self.assertEqual(
-            (
-                line["ok"],
-                line["error"]["code"],
-                line["retry_count"],
-                line["attempts"],
-                calls,
-            ),
-            (False, "DECIDR.VALIDATION", 0, [], 1),
+            (got.line["ok"], got.line["error"]["code"], got.attempts, calls),
+            (False, "DECIDR.VALIDATION", 1, 1),
         )
 
-    def test_abort_code_stops_the_batch(self):
+    def test_auth_failure_is_the_lines_error(self):
         refused = jj.ClientError("AUTH.CREDENTIALS", "Jev HTTP 401", status=401)
-        line, calls = self.run_job(Err(refused))
-        self.assertEqual((line["error"]["code"], calls), ("AUTH.CREDENTIALS", 1))
+        got, calls = self.run_job(refused)
+        self.assertEqual((got.line["error"]["code"], calls), ("AUTH.CREDENTIALS", 1))
 
     def test_batch_preserves_wheel_message_and_action(self):
         message = "Rust error " + "x" * 5000
-        error = jj.ClientError(
-            "DECIDR.NETWORK", message, action="Rust recovery", attempts=2
+        got, _calls = self.run_job(
+            jj.ClientError(
+                "DECIDR.NETWORK", message, action="Rust recovery", attempts=2
+            )
         )
-        line, calls = self.run_job(Err(error))
-        self.assertEqual(calls, 1)
-        self.assertEqual(line["error"]["message"], message)
-        self.assertEqual(line["error"]["suggested_action"], "Rust recovery")
+        self.assertEqual(got.line["error"]["message"], message)
+        self.assertEqual(got.line["error"]["action"], "Rust recovery")
 
     def test_stream_summary_preserves_wheel_message_and_action(self):
         failed = [
@@ -179,13 +172,14 @@ class JevPropagationTests(unittest.TestCase):
                 "error": {
                     "code": "DECIDR.NETWORK",
                     "message": "Rust failure",
+                    "category": "network",
                     "recoverable": True,
-                    "suggested_action": "Rust recovery",
+                    "action": "Rust recovery",
                 },
             }
         ]
         args = mock.Mock(format="json")
-        args.func.return_value = jj.Ok(jj.StreamedResult(failed, 0))
+        args.func.return_value = jj.Ok(jj.StreamedResult(failed))
         parser = mock.Mock()
         parser.parse_args.return_value = args
         stderr = io.StringIO()
@@ -198,118 +192,80 @@ class JevPropagationTests(unittest.TestCase):
         self.assertIn("Rust failure", error["message"])
         self.assertEqual(error["suggested_action"], "Rust recovery")
 
-    def test_retry_count_comes_from_the_wheel_error_detail(self):
-        down = jj.ClientError("DECIDR.NETWORK", "down", retryable=True)
-        down.attempts = 4
-        line, calls = self.run_job(Err(down))
+    def test_attempts_come_from_the_wheel_record(self):
+        down = jj.ClientError("DECIDR.NETWORK", "down", retryable=True, attempts=4)
+        got, calls = self.run_job(down)
         self.assertEqual(
-            (
-                line["ok"],
-                line["error"]["code"],
-                calls,
-                line["retry_count"],
-                line["attempts"],
-            ),
-            (False, "DECIDR.NETWORK", 1, 3, []),
+            (got.line["ok"], got.line["error"]["code"], calls, got.attempts),
+            (False, "DECIDR.NETWORK", 1, 4),
         )
+        self.assertEqual(got.line["error"]["attempts"], 4)
 
-    def test_controlled_fixture_sequence_records_failure_then_fallback(self):
-        job, settings = self.job()
-        line = jj.run_batch_job(
-            job, settings, {"cur": [{"__error__": "DECIDR.NETWORK"}, plan_answers()]}
-        )
+    def test_controlled_fixture_sequence_falls_back_after_a_transient_failure(self):
+        for code in ("DECIDR.NETWORK", "DECIDR.OVERLOADED"):
+            with self.subTest(code=code):
+                got = self.fixture_job({"__error__": code}, plan_answers())
+                self.assertEqual(
+                    (got.line["ok"], got.line["error"], got.attempts), (True, None, 2)
+                )
+        got = self.fixture_job({"__error__": "DECIDR.VALIDATION"}, plan_answers())
         self.assertEqual(
-            (line["ok"], line["retry_count"], line["attempts"]),
-            (
-                True,
-                1,
-                [
-                    {
-                        "attempt": 1,
-                        "ok": False,
-                        "error": {
-                            "code": "DECIDR.NETWORK",
-                            "message": "fixture failure DECIDR.NETWORK",
-                            "recoverable": True,
-                        },
-                    },
-                    {"attempt": 2, "ok": True},
-                ],
-            ),
+            (got.line["ok"], got.line["error"]["code"], got.attempts),
+            (False, "DECIDR.VALIDATION", 1),
         )
-
-    def test_controlled_fixture_accepts_shared_transient_codes(self):
-        job, settings = self.job()
-        line = jj.run_batch_job(
-            job, settings, {"cur": [{"__error__": "DECIDR.OVERLOADED"}, plan_answers()]}
-        )
-        self.assertTrue(line["ok"])
-        self.assertEqual(line["retry_count"], 1)
-        self.assertEqual(line["attempts"][0]["error"]["code"], "DECIDR.OVERLOADED")
 
     def test_context_error_metadata_reaches_the_batch_result(self):
-        error = jj.ClientError(
-            "DECIDR.CONTEXT_EXCEEDED",
-            "context exceeded",
-            True,
-            "Shorten the evidence.",
-            retry_after_ms=1200,
-            attempts=3,
-        )
-        line, calls = self.run_job(Err(error))
-        self.assertEqual(
-            (
-                line["error"]["code"],
-                line["error"]["recoverable"],
-                line["retry_count"],
-                calls,
-            ),
-            ("DECIDR.CONTEXT_EXCEEDED", True, 2, 1),
-        )
-        self.assertEqual(line["error"]["suggested_action"], "Shorten the evidence.")
-
-    def test_auth_error_redaction_applies_to_batch_result(self):
-        error = jj.ClientError(
-            "AUTH.CREDENTIALS",
-            "Bearer secret-token",
-            action="Check credentials.",
-            attempts=1,
-        )
-        line, calls = self.run_job(Err(error))
-        self.assertEqual((line["error"]["code"], calls), ("AUTH.CREDENTIALS", 1))
-        self.assertNotIn("secret-token", json.dumps(jj.redact_sensitive(line)))
-
-    def test_invalid_result_remains_typed_in_batch(self):
-        line, calls = self.run_job(
-            Err(jj.ClientError("DECIDR.INVALID_RESULT", "invalid JSON"))
-        )
-        self.assertEqual((line["error"]["code"], calls), ("DECIDR.INVALID_RESULT", 1))
-
-    def test_shared_invalid_response_record_is_preserved(self):
-        line, calls = self.run_job(
-            Err(
-                jj.ClientError(
-                    "DECIDR.RESPONSE_INVALID", "Rust rejected the response", True
-                )
+        got, calls = self.run_job(
+            jj.ClientError(
+                "DECIDR.CONTEXT_EXCEEDED",
+                "context exceeded",
+                True,
+                "Shorten the evidence.",
+                retry_after_ms=1200,
+                attempts=3,
             )
         )
+        error = got.line["error"]
         self.assertEqual(
-            (line["ok"], line["error"]["code"], calls),
-            (False, "DECIDR.RESPONSE_INVALID", 1),
+            (error["code"], error["recoverable"], got.attempts, calls),
+            ("DECIDR.CONTEXT_EXCEEDED", True, 3, 1),
         )
+        self.assertEqual(error["action"], "Shorten the evidence.")
 
-    def test_valid_ok_response_is_the_line_answer(self):
-        line, calls = self.run_job(Ok({"model": "jev-x", "answers": plan_answers()}))
-        self.assertEqual(
-            (
-                line["ok"],
-                line["verdict"],
-                line["leaning"],
-                line["model_answered"],
-                calls,
-            ),
-            (True, "satisfied", "satisfied", "jev-x", 1),
+    def test_auth_error_redaction_applies_to_batch_result(self):
+        got, calls = self.run_job(
+            jj.ClientError(
+                "AUTH.CREDENTIALS",
+                "Bearer secret-token",
+                action="Check credentials.",
+                attempts=1,
+            )
         )
+        self.assertEqual((got.line["error"]["code"], calls), ("AUTH.CREDENTIALS", 1))
+        self.assertNotIn("secret-token", json.dumps(jj.redact_sensitive(got.line)))
+
+    def test_a_result_the_wheel_refused_remains_typed_in_batch(self):
+        for code in ("DECIDR.INVALID_RESULT", "DECIDR.RESPONSE_INVALID"):
+            got, calls = self.run_job(jj.ClientError(code, "refused", True))
+            self.assertEqual(
+                (got.line["ok"], got.line["error"]["code"], calls), (False, code, 1)
+            )
+
+    def test_valid_ok_response_is_the_outcomes_answer(self):
+        with Loopback(lambda _body: plan_answers()):
+
+            def judge(live):
+                return jj.Ok(
+                    (jj.judge_batch(self.lines(), self.settings, None, live), {})
+                )
+
+            args = mock.Mock(cmd="batch", project=None, repository_root=".")
+            (got,) = jj.on_run(args, "the item", judge).value.value
+        self.assertEqual(
+            (got.line["ok"], got.line["verdict"], got.line["leaning"], got.model),
+            (True, "satisfied", "satisfied", Loopback.model),
+        )
+        self.assertEqual(jj.decidr_client.json_answers(got.answers), plan_answers())
 
     def run_main(self, argv):
         buf = io.StringIO()

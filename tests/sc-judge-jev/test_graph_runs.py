@@ -1,7 +1,6 @@
 """A quality run as triples (ADR-JEV-0006 run vocabulary) and the Transport / GraphStore ports (ADR-JEV-0007).
 
-Jev is never called: the client calls are replaced with stubs that fail the test and every answer comes from an answers
-fixture. The tree graph comes from the shipped JSON tree through ``tree_fixture`` (its triples minted with
+Jev is never called: every answer comes from a loopback provider that serves an answers fixture. The tree graph comes from the shipped JSON tree through ``tree_fixture`` (its triples minted with
 ``jev_runs.JsonIris``); once ``jev_graph.load_tree`` and the shipped TTL tree exist it loads that instead.
 """
 
@@ -12,14 +11,16 @@ from unittest import mock
 
 import pyoxigraph as ox
 
-from jev_support import SKILL, read_log
+from jev_support import SKILL, Loopback, served
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
 import jev_ports  # noqa: E402
 import jev_runs  # noqa: E402
+import jev_store  # noqa: E402
 
-from test_jev_judge import answer, run_cli, write  # noqa: E402
-from test_quality import INDEX, QualityCase, never_called, tree_answers  # noqa: E402
+from test_jev_judge import answer, run_cli  # noqa: E402
+from test_jev_judge import write as write_index  # noqa: E402
+from test_quality import INDEX, QualityCase, tree_answers  # noqa: E402
 from test_graph_tree import ADR_JSON, ADR_TTL, BRANCH_TTL, write  # noqa: E402
 
 QUESTIONS = SKILL / "assets" / "questions"
@@ -96,22 +97,29 @@ def tree_fixture(kind):
 
 
 class RunCase(QualityCase):
-    def run_quality(self, flag, record_id, answers):
-        """Run ``quality`` once; (the results[] entry, the result lines pump_batch returned, the run dict)."""
+    def run_quality(self, flag, record_id, answers, *argv):
+        """Run ``quality`` once, live; (the results[] entry, each request's id and answers as judge_batch returned them,
+        the run dict). The tables stay open for the test."""
         pumped = []
         real = jj.judge_batch
 
         def spy(*args, **kwargs):
             got = real(*args, **kwargs)
-            pumped.extend(got.value)
+            pumped.extend(
+                {"request_id": o.line["request_id"], "answers": o.answers}
+                for o in got.value
+            )
             return got
 
+        self.enterContext(Loopback(served(answers)))
         with mock.patch.object(jj, "judge_batch", spy):
-            code, out = self.quality(flag, record_id, answers=answers)
+            code, out = run_cli(
+                ["quality", flag, record_id, "--index", self.index, *argv]
+            )
         self.assertEqual(code, 0, out)
         (result,) = out["data"]["results"]
         run = {
-            "name": "q1",
+            "name": out["data"]["run_id"],
             "tree_sha256": result["tree"]["sha256"],
             "record_id": record_id,
             "repository": REPOSITORY,
@@ -119,19 +127,12 @@ class RunCase(QualityCase):
         return result, pumped, run
 
     def check_projection(self, kind, flag, record_id, answers):
-        """run_triples from the in-memory results equals the triples rebuilt from the log alone; returns (run IRI, store)."""
+        """run_triples from the in-memory results equals the triples rebuilt from the tables alone; returns (run IRI, store)."""
         result, lines, run = self.run_quality(flag, record_id, answers)
         tree, tree_quads = tree_fixture(kind)
         built = jev_runs.run_triples(tree, run, lines, result)
-        rebuilt = jev_runs.rebuild_from_log(
-            "q1",
-            tree,
-            repository=REPOSITORY,
-            log_file=self.d / "logs/logs/judge-jev.log.jsonl",
-        )
-        self.assertIsInstance(rebuilt, jj.Ok, rebuilt)
         self.assertTrue(built)
-        self.assertEqual(built, rebuilt.value)
+        self.assertEqual(jev_runs.rebuild_run(run["name"], tree), jj.Ok(built))
         store = ox.Store()
         store.extend(tree_quads + built)
         return jev_runs.run_iri(run), store, result
@@ -213,7 +214,7 @@ class AdrRun(RunCase):
         quads = jev_runs.run_triples(tree, run, lines, result)
         store = ox.Store()
         store.extend(quads)
-        run_node = ox.NamedNode("urn:judge-jev:run:q1:ADR-T-0001")
+        run_node = ox.NamedNode(f"urn:judge-jev:run:{run['name']}:ADR-T-0001")
         one = lambda s, p: [q.object for q in store.quads_for_pattern(s, jn(p), None)]  # noqa: E731
         self.assertEqual(
             one(run_node, "record"), [ox.NamedNode("urn:raptor:repo:test#ADR-T-0001")]
@@ -245,16 +246,14 @@ class AdrRun(RunCase):
         self.assertAlmostEqual(total, 3.0, places=3)
 
     def test_a_rebuild_without_the_repository_uses_the_unknown_repository(self):
-        _iri, _store, _result = self.check_projection(
-            "adr",
+        self.index = write_index(self.d, "bare.json", {**INDEX, "metadata": {}})
+        _result, _lines, run = self.run_quality(
             "--adr",
             "ADR-T-0001",
             {"ADR-T-0001/wave-1": tree_answers("quality-adr.json")},
         )
         tree, _ = tree_fixture("adr")
-        rebuilt = jev_runs.rebuild_from_log(
-            "q1", tree, log_file=self.d / "logs/logs/judge-jev.log.jsonl"
-        )
+        rebuilt = jev_runs.rebuild_run(run["name"], tree)
         records = [q.object.value for q in rebuilt.value if q.predicate == jn("record")]
         self.assertEqual(records, ["urn:raptor:repo:unknown#ADR-T-0001"])
 
@@ -353,7 +352,7 @@ def loaded(text, directory):
 
 
 def choice(label, confidence=0.9):
-    return {"type": "choice", "choice": label, "confidence": confidence}
+    return jj.decidr_client.ChoiceAnswer(label, confidence, {})
 
 
 BRANCH_RUN = {
@@ -582,7 +581,7 @@ o:b.other:huge a jj:Option ; jj:rank 2 ; jj:label "huge" ; jj:criterion "Other h
 
 
 class RenamedAdrRun(RunCase):
-    def test_a_renamed_adr_tree_traces_and_rebuilds_from_the_log(self):
+    def test_a_renamed_adr_tree_traces_and_rebuilds_from_the_tables(self):
         import tempfile
 
         renamed = (
@@ -611,13 +610,7 @@ class RenamedAdrRun(RunCase):
             },
         )
         built = jev_runs.run_triples(tree, run, lines, result)
-        rebuilt = jev_runs.rebuild_from_log(
-            "q1",
-            tree,
-            repository=REPOSITORY,
-            log_file=self.d / "logs/logs/judge-jev.log.jsonl",
-        )
-        self.assertEqual(rebuilt.value, built)
+        self.assertEqual(jev_runs.rebuild_run(run["name"], tree), jj.Ok(built))
         store = ox.Store()
         store.extend(list(tree.store) + built)
         rows = self.trace(store, jev_runs.run_iri(run), "ADR-T-0001")
@@ -629,146 +622,88 @@ class RenamedAdrRun(RunCase):
         self.assertIn("alternatives", {r[2].rsplit(".", 1)[1] for r in rows})
 
 
-class RebuildMismatch(unittest.TestCase):
-    """F5: a log that does not fit the tree, or lacks a field, is LOG.READ, never a KeyError."""
+class RebuildMismatch(RunCase):
+    """F5: a stored run that does not fit the tree, or lacks a field, is INPUT.RUN_MISMATCH, never a KeyError."""
 
     def setUp(self):
-        import tempfile
+        super().setUp()
+        self.tree = loaded(BRANCH_TTL, self.d)
+        options = ["small", "big", "huge"]
+        _result, _lines, run = self.run_quality(
+            "--req",
+            "REQ-T-0001",
+            {"*": {"size": answer("big", options=options)}},
+            "--questions",
+            write(self.d, BRANCH_TTL),
+        )
+        self.run_id = run["name"]
+        self.stored = jev_store.read_run(self.run_id).value
 
-        scratch = tempfile.TemporaryDirectory()
-        self.addCleanup(scratch.cleanup)
-        self.tree = loaded(BRANCH_TTL, scratch.name)
-
-    @staticmethod
-    def events(**overrides):
-        base = {
-            "result": [
-                {
-                    "record_id": "R1",
-                    "request_id": "rq1",
-                    "candidate_id": "wave-1",
-                    "tree_sha256": "-",
-                    "answers": {"size": choice("big")},
-                }
-            ],
-            "statement": [],
-            "wave": [{"record_id": "R1", "node": "wave-1", "request_id": "rq1"}],
-            "verdict": [{"record_id": "R1", "verdict": "yes"}],
-        }
-        base.update(overrides)
-        return base
-
-    def rebuild(self, events, tree=None):
-        with mock.patch.object(jev_runs, "read_run_events", return_value=jj.Ok(events)):
-            return jev_runs.rebuild_from_log(
-                "q1", tree if tree is not None else self.tree, repository=REPOSITORY
+    def rebuild(self, change=None, tree=None):
+        """``rebuild_run`` of the stored run, its one row changed by ``change``."""
+        read = jev_store.read_run(self.run_id).value
+        if change is not None:
+            change(read["results"][0])
+        with mock.patch.object(jev_store, "read_run", return_value=jj.Ok(read)):
+            return jev_runs.rebuild_run(
+                self.run_id, tree if tree is not None else self.tree
             )
 
-    def test_matching_events_rebuild(self):
-        self.assertIsInstance(self.rebuild(self.events()), jj.Ok)
+    def test_the_unchanged_rows_rebuild(self):
+        self.assertEqual(
+            [w["node"] for w in self.stored["results"][0]["detail"]["waves"]],
+            ["wave-1", "wave-2"],
+        )
+        self.assertIsInstance(self.rebuild(), jj.Ok)
 
-    def test_a_log_that_does_not_match_the_tree_is_log_read(self):
-        ev = self.events
-        cases = {
-            "unknown node": ev(
-                wave=[{"record_id": "R1", "node": "nope", "request_id": "rq1"}]
-            ),
-            "unknown question": ev(
-                result=[
-                    {
-                        "record_id": "R1",
-                        "request_id": "rq1",
-                        "answers": {"zzz": choice("big")},
-                    }
-                ]
-            ),
-            "unknown choice": ev(
-                result=[
-                    {
-                        "record_id": "R1",
-                        "request_id": "rq1",
-                        "answers": {"size": choice("bogus")},
-                    }
-                ]
-            ),
-            "unlogged request": ev(
-                wave=[{"record_id": "R1", "node": "wave-1", "request_id": "rq9"}]
-            ),
-            "choice not a string": ev(
-                result=[
-                    {
-                        "record_id": "R1",
-                        "request_id": "rq1",
-                        "answers": {"size": {"choice": ["big"]}},
-                    }
-                ]
-            ),
-            "answers not an object": ev(
-                result=[{"record_id": "R1", "request_id": "rq1", "answers": []}]
-            ),
-        }
-        for name, events in cases.items():
-            with self.subTest(name):
-                got = self.rebuild(events)
-                self.assertEqual(got.error.code, "LOG.READ", got)
-                self.assertIn("R1", got.error.message)
+    def test_rows_that_do_not_match_the_tree_are_a_run_mismatch(self):
+        def waves(row):
+            return row["detail"]["waves"]
 
-    def test_a_log_line_missing_a_field_is_log_read(self):
-        ev = self.events()
+        def answers(row):
+            return row["sessions"][0]["answers"]
+
+        bogus = jj.decidr_client.ChoiceAnswer("bogus", 0.9, {"bogus": 0.9})
         cases = {
-            "result without answers": {
-                "result": [{"record_id": "R1", "request_id": "rq1"}]
-            },
-            "result without request_id": {
-                "result": [{"record_id": "R1", "answers": {"size": choice("big")}}]
-            },
-            "wave without request_id": {
-                "wave": [{"record_id": "R1", "node": "wave-1"}]
-            },
-            "wave without node": {"wave": [{"record_id": "R1", "request_id": "rq1"}]},
-            "verdict event without verdict": {"verdict": [{"record_id": "R1"}]},
-            "statement without request_id": {
-                "statement": [{"record_id": "R1", "statement": {"text": "x"}}]
-            },
-            "per-statement wave without request_ids": {
-                "wave": [{"record_id": "R1", "node": "wave-2", "per": "statement"}]
-            },
-            "per-statement wave with an unlogged statement": {
-                "wave": [
-                    {
-                        "record_id": "R1",
-                        "node": "wave-2",
-                        "per": "statement",
-                        "request_ids": ["s1"],
-                    }
-                ]
-            },
+            "unknown node": lambda row: waves(row)[0].update(node="nope"),
+            "unknown question": lambda row: answers(row).update(
+                zzz=answers(row).pop("size")
+            ),
+            "unknown choice": lambda row: answers(row).update(size=bogus),
+            "a request with no session": lambda row: row["sessions"].pop(),
+            "a session of no request": lambda row: row["sessions"].append(
+                row["sessions"][0]
+            ),
+            "wave without request_id": lambda row: waves(row)[0].pop("request_id"),
+            "wave without node": lambda row: waves(row)[0].pop("node"),
+            "wave without routing": lambda row: waves(row)[0].pop("routing"),
+            "per-statement wave without request_ids": lambda row: waves(row)[1].pop(
+                "request_ids"
+            ),
+            "no record IRI": lambda row: row["detail"].pop("record_iri"),
+            "no verdict": lambda row: row.update(verdict=None),
         }
         for name, change in cases.items():
             with self.subTest(name):
-                got = self.rebuild({**ev, **change})
-                self.assertEqual(got.error.code, "LOG.READ", got)
+                got = self.rebuild(change)
+                self.assertIsInstance(got, jj.Err)
+                self.assertEqual(got.error.code, "INPUT.RUN_MISMATCH", got)
+                self.assertIn(self.run_id, got.error.message)
 
-    def test_a_json_tree_with_a_different_node_is_log_read(self):
+    def test_a_json_tree_with_a_different_node_is_a_run_mismatch(self):
         other = dict(ADR_JSON, nodes={"zzz": ADR_JSON["nodes"]["wave-1"]})
-        events = self.events(
-            result=[
-                {
-                    "record_id": "R1",
-                    "request_id": "rq1",
-                    "tree_sha256": "-",
-                    "answers": {"context": choice("missing")},
-                }
-            ]
-        )
-        self.assertEqual(self.rebuild(events, other).error.code, "LOG.READ")
+        self.assertEqual(self.rebuild(tree=other).error.code, "INPUT.RUN_MISMATCH")
 
     def test_a_tree_that_does_not_validate_is_its_own_error_not_a_crash(self):
         store = ox.Store()
         store.load(input=BRANCH_TTL + "<urn:a> jj:x 1 .\n", format=ox.RdfFormat.TURTLE)
-        got = self.rebuild(self.events(), jev_graph.TreeGraph(store, "memory"))
-        self.assertEqual(got.error.code, "LOG.READ")
+        got = self.rebuild(tree=jev_graph.TreeGraph(store, "memory"))
+        self.assertEqual(got.error.code, "INPUT.RUN_MISMATCH")
         self.assertIn("AllSubjectsShaped", got.error.message)
+
+    def test_an_unknown_run_is_a_typed_error(self):
+        got = jev_runs.rebuild_run("run-of-nobody", self.tree)
+        self.assertEqual(got.error.code, "INPUT.RUN_MISSING")
 
 
 class Ports(unittest.TestCase):
@@ -803,15 +738,11 @@ class Ports(unittest.TestCase):
 
         def pump(*args):
             seen.append(args)
-            return jj.Ok(["line"])
+            return jj.Ok([jj.Outcome("job", "line", {}, None, 1)])
 
-        transport = jev_ports.PythonCoreTransport(
-            pump, "settings", "fixture", "log", True, {"f": 1}
-        )
+        transport = jev_ports.PythonCoreTransport(pump, "settings", "fixture", "live")
         self.assertEqual(transport.send([{"a": 1}]).value, ["line"])
-        self.assertEqual(
-            seen, [([{"a": 1}], "settings", "fixture", "log", True, {"f": 1})]
-        )
+        self.assertEqual(seen, [([{"a": 1}], "settings", "fixture", "live")])
 
     def test_oxigraph_store_round_trips_record_run_and_query(self):
         store = jev_ports.OxigraphGraphStore()

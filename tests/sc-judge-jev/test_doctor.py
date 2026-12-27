@@ -37,11 +37,11 @@ class DoctorCase(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
         self.root = self.d / "repo"
         (self.root / "docs").mkdir(parents=True)
         (self.root / "docs" / "r.md").write_text(

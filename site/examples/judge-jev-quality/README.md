@@ -61,7 +61,7 @@ The actual quality invocation uses the standard installed-script form:
 
 ```bash
 SC_PROJECT=decidr-question-tree uv run --python 3.11 --script "$judge_script" quality \
-  --index /path/to/index.json --repository-root . --run-name quality-example-live \
+  --index /path/to/index.json --repository-root . \
   --req REQ-JEV-0001 --adr ADR-JEV-0001 --nfr NFR-JEV-0001
 ```
 

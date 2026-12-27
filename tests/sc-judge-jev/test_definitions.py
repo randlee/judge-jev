@@ -1,6 +1,6 @@
 """Definitions (ADR-JEV-0008; REQ-JEV-0212, REQ-JEV-0213): a definition is data attached to a record, or to a record and a
 location, carried in the request state of every request it reaches. Jev is never called (the client calls fail the test); answers
-come from fixture files; the run log is read back through sc-observability.
+come from fixture files or a loopback provider; a stored run is read back through ``jev_store``.
 """
 
 import hashlib
@@ -12,12 +12,13 @@ from unittest import mock
 
 import pyoxigraph as ox
 
-from jev_support import SKILL, read_log
+from jev_support import SKILL, Loopback, served
 import jev_definitions  # noqa: E402
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
 import jev_ports  # noqa: E402
 import jev_runs  # noqa: E402
+import jev_store  # noqa: E402
 from result import Err, Ok  # noqa: E402
 
 from test_graph_tree import ADR_TTL, BRANCH_TTL  # noqa: E402
@@ -169,7 +170,7 @@ class HostileFiles(DefinitionCase):
                 out["error"]["message"] and out["error"]["suggested_action"], out
             )
         self.assertFalse(
-            (self.d / "logs").exists()
+            (self.d / "sc-agent").exists()
         )  # refused before the first request: nothing was logged
         return out["error"]["message"]
 
@@ -376,119 +377,86 @@ class Composition(DefinitionCase):
                 r["request"]["state"]["definitions"], [{"term": "fast", "text": "t"}]
             )
 
-    def test_definitions_are_never_truncated_and_count_toward_the_size_limit(self):
+    def test_definitions_are_never_truncated(self):
         text = "w" * 1900
         many = [
             definition(f"d{i:02d}", f"term{i:02d}", text, "docs/r.md", (ADR, None))
             for i in range(12)
         ]
         path = self.definitions(*many)
-        for flags in (("--dry-run",), ()):
-            code, out = self.quality(
-                "--adr",
-                "ADR-T-0001",
-                "--definitions",
-                path,
-                *flags,
-                answers=None if flags else {"*": tree_answers("quality-adr.json")},
-            )
-            self.assertEqual(
-                (code, out["error"]["code"]), (2, "JEV.CONTEXT_EXCEEDED"), out
-            )
-        self.assertFalse((self.d / "logs").exists())
-        # under the limit every definition is whole in the request
-        path = self.definitions(*many[:3])
         request, _ = self.adr_state("--definitions", path)
         self.assertEqual(
-            [d["text"] for d in request["state"]["definitions"]], [text] * 3
+            [d["text"] for d in request["state"]["definitions"]], [text] * 12
         )
 
-    def test_the_request_events_hold_each_definitions_digest(self):
+    def test_the_stored_run_holds_each_definitions_digest(self):
         path = self.definitions(
             definition("b", "beta", "Second.", "docs/b.md", (ADR, None)),
             definition("a", "alpha", "First.", "docs/a.md", (ADR, None)),
         )
-        code, out = self.quality(
+        out, run = self.live(
             "--adr",
             "ADR-T-0001",
             "--definitions",
             path,
             answers={"*": tree_answers("quality-adr.json")},
         )
-        self.assertEqual(code, 0, out)
         expected = [
             ref("a", "alpha", "First.", "docs/a.md"),
             ref("b", "beta", "Second.", "docs/b.md"),
         ]
         self.assertEqual(out["data"]["results"][0]["definitions"], expected)
-        events = read_log(self.d / "logs")
-        for action in ("request", "answer", "result", "wave", "verdict"):
-            (event,) = [e for e in events if e["action"] == action]
-            self.assertEqual(event["fields"]["definitions"], expected, action)
-        sent = [e for e in events if e["action"] == "request"][0]["fields"]["request"]
+        (row,) = run["results"]
+        self.assertEqual(row["detail"]["refs"]["definitions"], expected)
         self.assertEqual(
-            sent["state"]["definitions"],
+            row["sessions"][0]["request"]["state"]["definitions"],
             [{"term": "alpha", "text": "First."}, {"term": "beta", "text": "Second."}],
         )
 
-    def test_a_run_without_definitions_logs_none(self):
-        code, out = self.quality(
+    def test_a_run_without_definitions_stores_none(self):
+        _out, run = self.live(
             "--adr", "ADR-T-0001", answers={"*": tree_answers("quality-adr.json")}
         )
-        self.assertEqual(code, 0, out)
-        for e in read_log(self.d / "logs"):
-            self.assertNotIn("definitions", e["fields"], e["action"])
+        (row,) = run["results"]
+        self.assertNotIn("definitions", row["detail"]["refs"])
+        self.assertNotIn("definitions", row["sessions"][0]["request"]["state"])
+
+    def rebuilt(self, *argv):
+        """The triples of a live run on the ADR record, rebuilt from the tables."""
+        with Loopback(served({"*": tree_answers("quality-adr.json")})):
+            code, out = run_cli(
+                ["quality", "--adr", "ADR-T-0001", "--index", self.index, *argv]
+            )
+            self.assertEqual(code, 0, out)
+            tree, _quads = tree_fixture("adr")
+            rebuilt = jev_runs.rebuild_run(out["data"]["run_id"], tree)
+        self.assertIsInstance(rebuilt, Ok, rebuilt)
+        return rebuilt.value
 
     def test_the_run_triples_link_the_run_to_each_definition(self):
         path = self.definitions(
             definition("b", "beta", "Second.", "docs/b.md", (ADR, None)),
             definition("a", "alpha", "First.", "docs/a.md", (ADR, None)),
         )
-        code, out = self.quality(
-            "--adr",
-            "ADR-T-0001",
-            "--definitions",
-            path,
-            answers={"*": tree_answers("quality-adr.json")},
-        )
-        self.assertEqual(code, 0, out)
-        tree, _quads = tree_fixture("adr")
-        rebuilt = jev_runs.rebuild_from_log(
-            "q1",
-            tree,
-            repository="urn:raptor:repo:test",
-            log_file=self.d / "logs/logs/judge-jev.log.jsonl",
-        )
-        self.assertIsInstance(rebuilt, Ok, rebuilt)
+        rebuilt = self.rebuilt("--definitions", path)
         linked = sorted(
             q.object.value
-            for q in rebuilt.value
+            for q in rebuilt
             if q.predicate.value.endswith("#carriedDefinition")
         )
         self.assertEqual(linked, [iri("a"), iri("b")])
         run_subjects = {
             q.subject.value
-            for q in rebuilt.value
+            for q in rebuilt
             if q.predicate.value.endswith("#carriedDefinition")
         }
         self.assertEqual(len(run_subjects), 1)
 
     def test_a_run_without_definitions_has_no_carried_definition_triple(self):
-        code, out = self.quality(
-            "--adr", "ADR-T-0001", answers={"*": tree_answers("quality-adr.json")}
-        )
-        self.assertEqual(code, 0, out)
-        tree, _quads = tree_fixture("adr")
-        rebuilt = jev_runs.rebuild_from_log(
-            "q1",
-            tree,
-            repository="urn:raptor:repo:test",
-            log_file=self.d / "logs/logs/judge-jev.log.jsonl",
-        )
         self.assertFalse(
             [
                 q
-                for q in rebuilt.value
+                for q in self.rebuilt()
                 if q.predicate.value.endswith("#carriedDefinition")
             ]
         )
@@ -537,7 +505,7 @@ class Compare(DefinitionCase):
             out,
         )
 
-    def compare(self, *argv, answers=None, run="c1"):
+    def compare(self, *argv, answers=None):
         extra = (
             ["--answers-file", write(self.d, "answers.json", answers)]
             if answers is not None
@@ -551,17 +519,34 @@ class Compare(DefinitionCase):
                 call_batch_results=never_called,
             ),
         ):  # no real key, no real settings, no live Jev
-            return run_cli(
+            return run_cli(["compare-definition", "--index", self.index, *argv, *extra])
+
+    def live_adr(self, candidate, *argv, answers):
+        """``compare-definition`` on a loopback provider that answers each arm by the definitions its request carries:
+        its output, and the run read back from the tables."""
+
+        def reply(body):
+            terms = {d["term"] for d in body["state"].get("definitions", ())}
+            arm = "with" if candidate in terms else "without"
+            return answers[f"{arm}/ADR-T-0001/wave-1"]
+
+        with Loopback(reply):
+            code, out = run_cli(
                 [
                     "compare-definition",
                     "--index",
                     self.index,
-                    "--run-name",
-                    run,
+                    "--adr",
+                    "ADR-T-0001",
+                    "--definitions",
+                    self.defs,
                     *argv,
-                    *extra,
                 ]
             )
+            self.assertEqual(code, 0, out)
+            run = jev_store.read_run(out["data"]["run_id"])
+        self.assertIsInstance(run, Ok, run)
+        return out["data"], run.value
 
     def adr(self, *argv, **kw):
         return self.compare("--adr", "ADR-T-0001", *argv, **kw)
@@ -680,26 +665,26 @@ class Compare(DefinitionCase):
             "--threshold",
             "0.4",
             answers=answers,
-            run="c2",
         )
         self.assertEqual(
             (code, out["data"]["threshold"], out["data"]["material"]),
             (0, 0.4, False),
             out,
         )
-        (event,) = [
-            e
-            for e in read_log(self.d / "logs", action="compare")
-            if e["fields"]["threshold"] == 0.4
-        ]
-        self.assertEqual(event["fields"]["material"], False)
+        data, run = self.live_adr(
+            "fast", "--definition", iri("fast"), "--threshold", "0.4", answers=answers
+        )
+        self.assertFalse(data["material"])
+        self.assertEqual(
+            (run["summary"]["threshold"], run["summary"]["material"]), (0.4, False)
+        )
+        self.assertEqual([row["threshold"] for row in run["results"]], [0.4, 0.4])
         code, out = self.adr(
             "--definitions",
             self.defs,
             "--definition",
             iri("fast"),
             answers=answers,
-            run="c3",
         )
         self.assertEqual(out["data"]["threshold"], jj.DEFAULT_THRESHOLD)
 
@@ -737,7 +722,6 @@ class Compare(DefinitionCase):
                     path,
                     *flags,
                     answers=self.fixture(without_p=0.70, with_p=p_with),
-                    run=name.replace(" ", ""),
                 )
                 self.assertEqual((code, out["data"]["material"]), (0, material), out)
                 self.assertEqual(out["data"]["threshold"], 0.6)
@@ -746,16 +730,11 @@ class Compare(DefinitionCase):
             [d["iri"] for d in out["data"]["definitions"]], [iri("fast"), iri("other")]
         )
 
-    def test_the_arms_drop_only_the_candidates_and_run_under_their_own_names(self):
-        code, out = self.adr(
-            "--definitions",
-            self.defs,
-            "--definition",
-            iri("fast"),
-            answers=self.fixture(),
+    def test_the_arms_drop_only_the_candidates_and_are_one_row_each(self):
+        data, run = self.live_adr(
+            "fast", "--definition", iri("fast"), answers=self.fixture()
         )
-        self.assertEqual(code, 0, out)
-        arms = out["data"]["arms"]
+        arms = data["arms"]
         self.assertEqual(
             arms["without"]["definitions"],
             [ref("other", "other", "Kept in both arms.")],
@@ -768,19 +747,19 @@ class Compare(DefinitionCase):
             ],
         )
         self.assertEqual(
-            (arms["without"]["run"], arms["with"]["run"]), ("c1.without", "c1.with")
+            [
+                (row["candidate_id"], row["detail"]["refs"]["definitions"])
+                for row in run["results"]
+            ],
+            [(arm, arms[arm]["definitions"]) for arm in ("without", "with")],
         )
-        for arm in ("without", "with"):
-            requests = [
-                e["fields"]
-                for e in read_log(self.d / "logs", action="request")
-                if e["fields"]["run"] == f"c1.{arm}"
-            ]
-            self.assertEqual(len(requests), 1)
-            self.assertEqual(requests[0]["definitions"], arms[arm]["definitions"])
-        (summary,) = read_log(self.d / "logs", action="compare")
+        self.assertEqual([len(row["sessions"]) for row in run["results"]], [1, 1])
         self.assertEqual(
-            summary["fields"]["runs"], {"without": "c1.without", "with": "c1.with"}
+            (run["command"], run["status"]), ("compare-definition", "complete")
+        )
+        self.assertEqual(
+            (run["summary"]["record_id"], run["summary"]["definitions"]),
+            ("ADR-T-0001", [ref("fast", "fast", "Under 5 s.")]),
         )
 
     def test_fixture_keys_tell_the_arms_apart(self):
@@ -802,7 +781,6 @@ class Compare(DefinitionCase):
             "--definition",
             iri("fast"),
             answers=only_with,
-            run="c4",
         )
         self.assertEqual((code, out["data"]["material"]), (0, True), out)
         wildcard = {
@@ -815,7 +793,6 @@ class Compare(DefinitionCase):
             "--definition",
             iri("fast"),
             answers=wildcard,
-            run="c5",
         )
         self.assertEqual((code, out["data"]["material"]), (0, True), out)
 
@@ -837,7 +814,7 @@ class Compare(DefinitionCase):
             ],
         )
         self.assertEqual(out["data"]["threshold"], jj.DEFAULT_THRESHOLD)
-        self.assertFalse((self.d / "logs").exists())
+        self.assertFalse(self.home.exists())
 
     def test_a_dry_run_without_other_definitions_has_no_key_in_the_without_arm(self):
         only = self.definitions(
@@ -890,19 +867,19 @@ class Compare(DefinitionCase):
         without = out["data"]["arms"]["without"]["wave"]["request"]["state"]
         self.assertEqual([d["term"] for d in without["definitions"]], ["fast", "other"])
 
-    def test_a_location_run_logs_the_location(self):
-        code, out = self.adr(
-            "--definitions",
-            self.defs,
+    def test_a_location_run_stores_the_location(self):
+        data, run = self.live_adr(
+            "alpha",
             "--definition",
             iri("loc"),
             "--location",
             "docs/r.md#H",
             answers=self.fixture(),
         )
-        self.assertEqual(code, 0, out)
-        (summary,) = read_log(self.d / "logs", action="compare")
-        self.assertEqual(summary["fields"]["location"], "docs/r.md#H")
+        self.assertEqual(data["location"], "docs/r.md#H")
+        self.assertEqual(run["summary"]["location"], "docs/r.md#H")
+        for row in run["results"]:
+            self.assertEqual(row["detail"]["refs"]["location"], "docs/r.md#H")
 
     def test_typed_errors(self):
         cases = [
@@ -937,19 +914,27 @@ class Compare(DefinitionCase):
         self,
     ):
         (self.d / ".git").mkdir()
-        got, out = self.adr(
-            "--definitions",
-            self.defs,
-            "--definition",
-            iri("fast"),
-            "--repository-root",
-            str(self.d),
-        )
+        with Loopback(served({}), typesafe=True) as live:
+            got, out = run_cli(
+                [
+                    "compare-definition",
+                    "--index",
+                    self.index,
+                    "--adr",
+                    "ADR-T-0001",
+                    "--definitions",
+                    self.defs,
+                    "--definition",
+                    iri("fast"),
+                    "--repository-root",
+                    str(self.d),
+                ]
+            )
         self.assertEqual(
-            (got, out["success"], out["error"]["code"]),
-            (2, False, "POLICY.REMOTE_JUDGE_DISABLED"),
+            (got, out["success"], out["error"]["code"], live.bodies),
+            (2, False, "POLICY.REMOTE_JUDGE_DISABLED", []),
             out,
-        )  # consent is checked before sc-agent resolves credentials
+        )
 
 
 if __name__ == "__main__":

@@ -318,8 +318,6 @@ def quality_views(selected, index_path, judge, output, repo):
         str(index_path),
         "--repository-root",
         str(repo),
-        "--run-name",
-        "quality-example-live",
     ]
     for kind, record in selected:
         command.extend(["--" + kind, record["id"]])

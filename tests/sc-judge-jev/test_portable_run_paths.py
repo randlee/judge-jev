@@ -16,12 +16,13 @@ import unittest
 from pathlib import Path
 
 import test_remote_judge_setting  # noqa: F401  (puts scripts/ on sys.path)
+import jev_store  # noqa: E402
 import judge_jev_paths as paths  # noqa: E402
 import test_drift
 import test_quality
-from jev_support import read_log
+from jev_support import Loopback, served
 from layout_support import PLUGIN
-from test_jev_judge import answer, write
+from test_jev_judge import answer, run_cli, write
 
 REPO = PLUGIN.parents[1]
 SCANNED = (".sc", "site/examples")
@@ -111,14 +112,14 @@ def _assert_portable(case, text, root):
 
 
 class QualityWriterEndToEnd(test_quality.QualityCase):
-    """``quality --answers-file`` with an absolute index and tree inside the repository root."""
+    """A stored ``quality`` run with an absolute index and tree inside the repository root."""
 
     TREE = test_quality.TreeOverride.TREE
 
-    def test_logged_events_and_result_hold_only_relative_paths(self):
+    def test_the_stored_run_and_result_hold_only_relative_paths(self):
         tree = write(self.d, "variant.json", self.TREE)
         self.assertTrue(Path(tree).is_absolute() and Path(self.index).is_absolute())
-        code, out = self.quality(
+        out, run = self.live(
             "--req",
             "REQ-T-0001",
             "--questions",
@@ -127,42 +128,36 @@ class QualityWriterEndToEnd(test_quality.QualityCase):
             str(self.d),
             answers={"w1": {"q1": answer("no")}},
         )
-        self.assertEqual(code, 0, out)
         (data,) = out["data"]["results"]
         self.assertEqual(data["tree"]["path"], "variant.json")
         self.assertEqual(data["record"]["source"], {"raptor_index": "index.json"})
-        events = read_log(self.d / "logs")
-        self.assertTrue(events, "quality wrote no log events")
-        _assert_portable(self, json.dumps(events) + json.dumps(data), self.d)
+        (row,) = run["results"]
+        self.assertEqual(row["detail"]["refs"]["tree"]["path"], "variant.json")
+        for session in row["sessions"]:
+            session["answers"] = None  # typed objects, not text
+        _assert_portable(self, json.dumps(run) + json.dumps(data), self.d)
 
 
 class DriftWriterEndToEnd(test_drift.DriftCase):
-    """``drift --answers-file`` with absolute old and new indexes inside the repository root."""
+    """A stored ``drift`` run with absolute old and new indexes inside the repository root."""
 
-    def test_logged_events_hold_only_relative_paths(self):
+    def test_the_stored_run_holds_only_relative_paths(self):
         self.assertTrue(Path(self.old).is_absolute())
-        code, out = self.drift(
-            "--req",
-            "REQ-T-0001",
-            "--controls",
-            "0",
-            "--repository-root",
-            str(self.d),
-            answers={"REQ-T-0001/drift": test_drift.answers(2, keep=[1])},
+        with Loopback(served({"*": test_drift.answers(2, keep=[1])})):
+            code, out = run_cli(
+                ["drift", "--old-index", self.old, "--new-index", self.new]
+                + ["--req", "REQ-T-0001", "--controls", "0"]
+                + ["--question-set", "brief", "--repository-root", str(self.d)]
+            )
+            self.assertEqual(code, 0, out)
+            run = jev_store.read_run(out["data"]["run_id"]).value
+        self.assertEqual(
+            (run["summary"]["old_index"], run["summary"]["new_index"]),
+            ("old.json", "new.json"),
         )
-        self.assertEqual(code, 0, out)
-        events = read_log(self.d / "logs")
-        indexed = [e for e in events if "old_index" in json.dumps(e)]
-        self.assertTrue(indexed, "drift logged no event naming its indexes")
-        fields = [e.get("fields", {}) for e in indexed]
-        self.assertTrue(
-            any(
-                f.get("old_index") == "old.json" and f.get("new_index") == "new.json"
-                for f in fields
-            ),
-            fields[:1],
-        )
-        _assert_portable(self, json.dumps(events), self.d)
+        for session in run["results"][0]["sessions"]:
+            session["answers"] = None  # typed objects, not text
+        _assert_portable(self, json.dumps(run) + json.dumps(out), self.d)
 
 
 if __name__ == "__main__":

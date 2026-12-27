@@ -15,9 +15,10 @@ class PortableRecordings(unittest.TestCase):
         self,
     ):
         answers = {
+            "type": "choice",
             "choice": "Cancel",
             "confidence": 0.17,
-            "probabilities": {"Cancel": 0.22, "none": 0.22},
+            "probabilities": {"Cancel": 0.5, "none": 0.5},
         }
         value = {
             "argv": [
