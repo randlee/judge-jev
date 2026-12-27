@@ -14,7 +14,6 @@ flowchart LR
     S --> J[Jev]
     Q --> J
     J --> L["Store each result with definitions: iri, term, digest"]
-    L --> T["Run triples: run jj:carriedDefinition definition"]
 ```
 
 A record-only attachment puts the definition in every request about the

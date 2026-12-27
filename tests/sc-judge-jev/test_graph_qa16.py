@@ -19,9 +19,8 @@ import pyoxigraph as ox
 
 from jev_support import SKILL  # noqa: F401,E402
 import jev_graph  # noqa: E402
-import jev_ports  # noqa: E402
-import jev_runs  # noqa: E402
 from result import Err, Ok  # noqa: E402
+from ports_removal_support import canonical_digest
 
 from test_graph_tree import ADR_JSON, ADR_TTL, BRANCH_TTL, GraphCase, write  # noqa: E402
 
@@ -43,21 +42,16 @@ class ClosedGraphTests(GraphCase):
         result = jev_graph.validate_tree(tree)
         self.assertEqual(result.error.code, "QUALITY.TREE")
         self.assertIn("jjs:AllSubjectsShaped", result.error.message)
-        self.assertEqual(jev_graph.tree_digest(tree).error.code, "QUALITY.TREE")
 
-    def test_the_digest_of_a_20000_deep_chain_in_memory_is_a_typed_error_not_a_segfault(
+    def test_a_20000_deep_chain_in_memory_is_refused_before_conversion(
         self,
     ):
         store = ox.Store()
         store.load(input=ADR_TTL + chain(20000), format=ox.RdfFormat.TURTLE)
         tree = jev_graph.TreeGraph(store, "memory")
-        self.assertEqual(jev_graph.tree_digest(tree).error.code, "QUALITY.TREE")
+        self.assertEqual(jev_graph.validate_tree(tree).error.code, "QUALITY.TREE")
         with self.assertRaises(jev_graph.TreeInvalid):
             jev_graph.tree_to_quality_json(tree)
-        with self.assertRaises(jev_graph.TreeInvalid):
-            jev_graph.compile_wave(tree, "wave-1")
-        with self.assertRaises(jev_graph.TreeInvalid):
-            jev_graph.iri_index(tree)
 
     def test_the_reviewers_20000_deep_file_is_refused_by_the_size_limit_before_it_is_parsed(
         self,
@@ -117,7 +111,6 @@ class ClosedGraphTests(GraphCase):
                     else "rdf:type object",
                     result.error.message,
                 )
-                self.assertEqual(jev_graph.tree_digest(tree).error.code, "QUALITY.TREE")
 
     def test_a_subject_outside_the_shaped_classes_is_refused(self):
         for name, extra in (
@@ -218,7 +211,7 @@ class ClosedGraphTests(GraphCase):
         for text in (ADR_TTL, BRANCH_TTL):
             tree = self.load(text)
             self.assertEqual(jev_graph.validate_tree(tree), Ok(None))
-            self.assertRegex(jev_graph.tree_digest(tree).value, r"^[0-9a-f]{64}$")
+            self.assertRegex(canonical_digest(tree), r"^[0-9a-f]{64}$")
 
     def test_duplicate_conditions_digest_without_blowing_up(self):
         same = "[ a jj:Condition ; jj:question q:adr.context ; jj:choice o:adr.context:missing ]"
@@ -227,9 +220,7 @@ class ClosedGraphTests(GraphCase):
             "jj:whenAny\n        " + " ,\n        ".join([same] * 40) + " ,\n",
             1,
         )
-        self.assertRegex(
-            jev_graph.tree_digest(self.load(text)).value, r"^[0-9a-f]{64}$"
-        )
+        self.assertRegex(canonical_digest(self.load(text)), r"^[0-9a-f]{64}$")
 
 
 class DatatypeTests(GraphCase):
@@ -446,62 +437,6 @@ class LoadArgumentTests(GraphCase):
 
     def test_a_pathlib_path_loads(self):
         self.assertIsInstance(jev_graph.load_tree(Path(write(self.dir, ADR_TTL))), Ok)
-
-
-class PortTests(unittest.TestCase):
-    """F4: compile_wave and query return typed results for every input."""
-
-    def setUp(self):
-        self.store = jev_ports.OxigraphGraphStore()
-        self.tree = self.store.load_tree(
-            str(
-                Path(jev_graph.SHAPES_PATH).parent.parent
-                / "questions"
-                / "quality-adr.ttl"
-            )
-        ).value
-
-    def test_compile_wave_is_a_result(self):
-        got = self.store.compile_wave(self.tree, "wave-1")
-        self.assertIsInstance(got, Ok)
-        self.assertEqual(list(got.value), ["context", "alternatives", "consequences"])
-
-    def test_an_unknown_wave_is_a_typed_err(self):
-        for node_id in ("nope", "", None, 5):
-            with self.subTest(node_id):
-                got = self.store.compile_wave(self.tree, node_id)
-                self.assertEqual(got.error.code, "VALIDATION.INPUT")
-
-    def test_compile_wave_of_an_invalid_tree_is_the_trees_error(self):
-        store = ox.Store()
-        store.load(input=ADR_TTL + chain(100), format=ox.RdfFormat.TURTLE)
-        self.assertEqual(
-            self.store.compile_wave(
-                jev_graph.TreeGraph(store, "memory"), "wave-1"
-            ).error.code,
-            "QUALITY.TREE",
-        )
-
-    def test_query_answers_select_and_refuses_everything_else_as_a_typed_err(self):
-        self.assertEqual(self.store.query("SELECT ?s WHERE { ?s ?p ?o }").value, [])
-        for name, query in (
-            ("ASK", "ASK { ?s ?p ?o }"),
-            ("CONSTRUCT", "CONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }"),
-            ("DESCRIBE", "DESCRIBE <urn:a>"),
-            ("syntax", "SELEKT"),
-            ("empty", ""),
-            ("None", None),
-            ("int", 5),
-            ("update", "INSERT DATA { <urn:a> <urn:b> <urn:c> }"),
-        ):
-            with self.subTest(name):
-                got = self.store.query(query)
-                self.assertIsInstance(got, Err)
-                self.assertEqual(got.error.code, "VALIDATION.INPUT")
-
-    def test_record_run_refuses_what_is_not_a_quad(self):
-        self.assertEqual(self.store.record_run([1]).error.code, "VALIDATION.INPUT")
-        self.assertEqual(self.store.record_run(None).error.code, "VALIDATION.INPUT")
 
 
 if __name__ == "__main__":

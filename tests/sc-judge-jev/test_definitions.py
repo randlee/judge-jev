@@ -16,13 +16,11 @@ from jev_support import SKILL, Loopback, served
 import jev_definitions  # noqa: E402
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
-import jev_ports  # noqa: E402
-import jev_runs  # noqa: E402
 import jev_store  # noqa: E402
 from result import Err, Ok  # noqa: E402
 
 from test_graph_tree import ADR_TTL, BRANCH_TTL  # noqa: E402
-from test_graph_runs import tree_fixture  # noqa: E402
+from ports_removal_support import canonical_digest
 from test_jev_judge import answer, env, run_cli, write  # noqa: E402
 from test_quality import INDEX, QualityCase, never_called, tree_answers  # noqa: E402
 
@@ -264,19 +262,25 @@ class Digest(unittest.TestCase):
                 )
             )
             loaded = jev_graph.load_tree(str(tree)).value
-            before = jev_graph.tree_digest(loaded)
-            store = jev_ports.OxigraphGraphStore()
-            self.assertGreater(store.load_definitions([str(defs)]).value, 0)
-            self.assertEqual(
-                jev_graph.tree_digest(jev_graph.load_tree(str(tree)).value), before
-            )
+            before = canonical_digest(loaded)
+            compiled = jev_graph.tree_to_quality_json(loaded)
+            content_digest = jj.load_quality_tree("adr", str(tree)).value.sha256
+            definitions = jev_graph.load_definitions(defs)
+            self.assertTrue(definitions.ok, definitions)
+            self.assertTrue(jev_graph.validate_definitions(definitions.value).ok)
+            self.assertTrue(jev_graph.definition_rows(definitions.value))
+            self.assertEqual(canonical_digest(jev_graph.load_tree(tree).value), before)
             # and the same store holding both: definitions sit in a named graph, outside the tree's default graph
             loaded.store.load(
                 defs.read_bytes(),
                 format=ox.RdfFormat.TURTLE,
                 to_graph=ox.NamedNode("urn:judge-jev:definitions:x"),
             )
-            self.assertEqual(jev_graph.tree_digest(loaded), before)
+            self.assertEqual(canonical_digest(loaded), before)
+            self.assertEqual(jev_graph.tree_to_quality_json(loaded), compiled)
+            self.assertEqual(
+                jj.load_quality_tree("adr", str(tree)).value.sha256, content_digest
+            )
 
     def test_a_definitions_digest_is_its_term_text_and_source_only(self):
         d = jev_definitions.digest("fast", "Under 5 s.", "docs/r.md")
@@ -420,46 +424,6 @@ class Composition(DefinitionCase):
         (row,) = run["results"]
         self.assertNotIn("definitions", row["detail"]["refs"])
         self.assertNotIn("definitions", row["sessions"][0]["request"]["state"])
-
-    def rebuilt(self, *argv):
-        """The triples of a live run on the ADR record, rebuilt from the tables."""
-        with Loopback(served({"*": tree_answers("quality-adr.json")})):
-            code, out = run_cli(
-                ["quality", "--adr", "ADR-T-0001", "--index", self.index, *argv]
-            )
-            self.assertEqual(code, 0, out)
-            tree, _quads = tree_fixture("adr")
-            rebuilt = jev_runs.rebuild_run(out["data"]["run_id"], tree)
-        self.assertIsInstance(rebuilt, Ok, rebuilt)
-        return rebuilt.value
-
-    def test_the_run_triples_link_the_run_to_each_definition(self):
-        path = self.definitions(
-            definition("b", "beta", "Second.", "docs/b.md", (ADR, None)),
-            definition("a", "alpha", "First.", "docs/a.md", (ADR, None)),
-        )
-        rebuilt = self.rebuilt("--definitions", path)
-        linked = sorted(
-            q.object.value
-            for q in rebuilt
-            if q.predicate.value.endswith("#carriedDefinition")
-        )
-        self.assertEqual(linked, [iri("a"), iri("b")])
-        run_subjects = {
-            q.subject.value
-            for q in rebuilt
-            if q.predicate.value.endswith("#carriedDefinition")
-        }
-        self.assertEqual(len(run_subjects), 1)
-
-    def test_a_run_without_definitions_has_no_carried_definition_triple(self):
-        self.assertFalse(
-            [
-                q
-                for q in self.rebuilt()
-                if q.predicate.value.endswith("#carriedDefinition")
-            ]
-        )
 
     def test_the_shipped_question_wording_is_unchanged(self):
         path = self.definitions(definition("x", "fast", "t", "docs/r.md", (ADR, None)))

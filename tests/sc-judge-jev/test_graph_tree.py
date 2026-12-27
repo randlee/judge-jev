@@ -125,28 +125,12 @@ class ShippedTreeTests(GraphCase):
                 self.assertEqual(converted, expected)
                 self.assertEqual(
                     json.dumps(
-                        jev_graph.compile_wave(loaded.value, "wave-1"), sort_keys=False
+                        converted["nodes"]["wave-1"]["questions"], sort_keys=False
                     ),
                     json.dumps(
                         expected["nodes"]["wave-1"]["questions"], sort_keys=False
                     ),
                 )
-
-    def test_compile_wave_is_the_json_waves_questions_object_in_order(self):
-        tree = jev_graph.load_tree(str(QUESTIONS / "quality-adr.ttl")).value
-        compiled = jev_graph.compile_wave(tree, "wave-1")
-        expected = ADR_JSON["nodes"]["wave-1"]["questions"]
-        self.assertEqual(
-            json.dumps(compiled, sort_keys=False), json.dumps(expected, sort_keys=False)
-        )
-        self.assertEqual(list(compiled), ["context", "alternatives", "consequences"])
-
-    def test_compile_wave_refuses_an_unknown_node(self):
-        tree = self.load(BRANCH_TTL)
-        with self.assertRaises(KeyError):
-            jev_graph.compile_wave(tree, "nope")
-        with self.assertRaises(KeyError):
-            jev_graph.compile_wave(tree, "done")  # a leaf asks nothing
 
     def test_the_converted_json_runs_through_the_existing_tree_loader(self):
         for name, text in (("adr", ADR_TTL), ("branch", BRANCH_TTL)):
@@ -487,63 +471,6 @@ class MalformedTests(GraphCase):
         path = Path(self.dir) / "bad.ttl"
         path.write_bytes(b"\xff\xfe\x00")
         self.assertEqual(jev_graph.load_tree(str(path)).error.code, "INPUT.MALFORMED")
-
-
-class DigestTests(GraphCase):
-    def digest(self, text: str) -> str:
-        return jev_graph.tree_digest(self.load(text)).value
-
-    def test_digest_is_a_sha256_hex(self):
-        d = self.digest(ADR_TTL)
-        self.assertRegex(d, r"^[0-9a-f]{64}$")
-        self.assertEqual(d, self.digest(ADR_TTL))
-
-    def test_digest_ignores_triple_order_blank_node_names_prefixes_and_whitespace(self):
-        base = self.digest(ADR_TTL)
-        store = self.load(ADR_TTL).store
-        lines = (
-            store.dump(format=ox.RdfFormat.N_TRIPLES, from_graph=ox.DefaultGraph())
-            .decode("utf-8")
-            .splitlines()
-        )
-        reordered = "\n".join(reversed(lines)) + "\n"
-        self.assertEqual(self.digest(reordered), base)
-        renamed = reordered.replace("_:", "_:renamed")
-        self.assertNotEqual(renamed, reordered)
-        self.assertEqual(self.digest(renamed), base)
-        prefixes = (
-            ADR_TTL.replace("jj:", "jx:")
-            .replace("q:", "qq:")
-            .replace("\n    ", "\n\n\t   ")
-            + "\n\n# trailing comment\n"
-        )
-        self.assertEqual(self.digest(prefixes), base)
-
-    def test_digest_changes_when_a_question_text_changes(self):
-        base = self.digest(ADR_TTL)
-        self.assertNotEqual(
-            self.digest(
-                ADR_TTL.replace(
-                    "Does it name the alternatives considered?",
-                    "Does it list the alternatives considered?",
-                )
-            ),
-            base,
-        )
-        self.assertNotEqual(
-            self.digest(
-                ADR_TTL.replace(
-                    "Names benefits and costs.", "Names benefits and costs, both."
-                )
-            ),
-            base,
-        )
-        self.assertNotEqual(
-            self.digest(ADR_TTL.replace('jj:verdict "no"', 'jj:verdict "fail"')), base
-        )
-
-    def test_digest_differs_between_trees(self):
-        self.assertNotEqual(self.digest(ADR_TTL), self.digest(BRANCH_TTL))
 
 
 if __name__ == "__main__":

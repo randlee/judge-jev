@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.13.2
+version: 0.13.3
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -117,7 +117,6 @@ except ImportError as _exc:
     BATCH_MAX_WORKERS, REPO_ROOT_HELP = "the limit of the sc-decidr client", "any directory inside the repository"
 from jev_errors import redact_sensitive  # noqa: E402
 import jev_definitions  # noqa: E402  (standard library only)
-import jev_runs  # noqa: E402  (standard library at import)
 import judge_jev_paths  # noqa: E402  (standard library only)
 
 try:
@@ -516,7 +515,7 @@ def _source_text(value: str) -> str:
 
 def _record_iri_text(value: str) -> str:
     if not RECORD_IRI.fullmatch(value):
-        raise ValueError("must be a Raptor record IRI, <repository URN>#<record id> (see jev_runs.record_iri)")
+        raise ValueError("must be a Raptor record IRI, <repository URN>#<record id>")
     return value
 
 
@@ -1129,6 +1128,7 @@ def cmd_batch(args) -> Result[Any, ClientError]:
 # --------------------------------------------------------------------------- #
 QUALITY_TABLES = {"req": "requirements", "nfr": "requirements", "adr": "decisions"}  # Raptor import index tables
 QUALITY_PREFIX = "quality"
+UNKNOWN_REPOSITORY = "urn:raptor:repo:unknown"
 
 
 class QualityTree(NamedTuple):
@@ -1272,8 +1272,8 @@ def index_repository(index_path: str) -> Optional[str]:
 
 
 def index_record_iri(index_path: str, record_id: str) -> str:
-    """The Raptor record IRI ``<repository URN>#<record id>`` that definitions attach to (as ``jev_runs.record_iri``)."""
-    return jev_runs.record_iri({"repository": index_repository(index_path), "record_id": record_id})
+    """The Raptor record IRI ``<repository URN>#<record id>`` that definitions attach to."""
+    return f"{index_repository(index_path) or UNKNOWN_REPOSITORY}#{record_id}"
 
 
 def _graph_module() -> Result[Any, ClientError]:
