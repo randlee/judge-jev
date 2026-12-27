@@ -389,7 +389,8 @@ class WheelRangeTests(unittest.TestCase):
         for version, accepted in (
             ("0.5.99", False),
             ("0.6.1", False),
-            ("0.6.2", True),
+            ("0.6.2", False),
+            ("0.6.3", True),
             ("0.6.99", True),
             ("0.7.0", False),
             ("unknown", False),

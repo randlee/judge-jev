@@ -2,7 +2,7 @@
 
 ## 0.13.0 — 2026-12-26
 
-- Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.2, <0.7). Every command needs the wheel, except for `--help`.
+- Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.3, <0.7). Every command needs the wheel, except for `--help`.
 - Store results in three append-only tables of sc-agent's session database (`sessions.sqlite3` in `$SC_AGENT_HOME`) instead of the judge-jev log. `jev_gate.py` and `crosscheck_report.py` take run ids instead of files.
 - `quality`, `drift`, `compare-definition`, `crosscheck` and a `batch` without repeats may be answered from sc-agent's reply cache; `quality --no-cache` asks again. A request made more than once in one command is always sent. `jev_gate.py` refuses runs that share an answer (`INPUT.RUN_REPEATED`).
 - A missing project stops a live command before its first request.
