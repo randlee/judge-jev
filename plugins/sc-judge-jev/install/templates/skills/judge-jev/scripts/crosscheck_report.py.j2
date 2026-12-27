@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-crosscheck-report
-version: 0.13.3
+version: 0.14.0
 format: python
 description: Assemble crosscheck runs into strict sc-compose reports without model calls.
 required_variables:
@@ -94,7 +94,7 @@ def record_text(table, record):
     statements = section.get("statements")
     require(isinstance(context, str) and isinstance(statements, list) and statements, f"{rid}: missing requirement text")
     require(all(isinstance(x, dict) and isinstance(x.get("text"), str) and x["text"].strip() for x in statements), f"{rid}: invalid statements")
-    return jev_store.crosscheck_text(table, record)
+    return jev_store.crosscheck_text(record)
 
 
 def stored(run_ids) -> Result[list, ToolError]:

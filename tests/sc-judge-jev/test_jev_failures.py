@@ -125,12 +125,10 @@ class Interrupts(unittest.TestCase):
             live.release_mock_calls(jj.walk_tree, jj.judge_batch, jj.compare_summary)
             self.assert_canceled(run_cli(argv))
             self.assertEqual(
-                live.rows("SELECT status, summary_json FROM judge_jev_runs"),
+                live.rows("SELECT status, summary_json FROM result_runs"),
                 [["canceled", "{}"]],
             )
-            self.assertEqual(
-                live.rows("SELECT count(*) FROM judge_jev_results"), [[verdicts]]
-            )
+            self.assertEqual(live.rows("SELECT count(*) FROM results"), [[verdicts]])
             ((run_id, mode),) = live.rows("SELECT run_id, mode FROM runs")
             refused = jev_store.complete_run(run_id, mode)
         self.assertEqual(refused.error.code, "INPUT.RUN_FAILED")

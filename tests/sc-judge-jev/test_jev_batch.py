@@ -68,7 +68,7 @@ def jsonl(lines):
 
 ROWS = (
     "SELECT seq, item_id, anchor_id, candidate_id, repeat, verdict, min_confidence, leaning, threshold, attempts, "
-    "error_json, session_id, role FROM judge_jev_results LEFT JOIN judge_jev_result_sessions USING (run_id, seq) ORDER BY seq"
+    "error_json, session_id, role FROM results LEFT JOIN result_sessions USING (run_id, seq) ORDER BY seq"
 )
 
 
@@ -97,7 +97,7 @@ class BatchCase(unittest.TestCase):
         ):
             code = jj.main(["batch", "--input", source, *extra])
             self.rows = live.rows(ROWS)
-            self.ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
+            self.ended = live.rows("SELECT status, summary_json FROM result_runs")
         lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
         summary = json.loads(stderr.getvalue()) if stderr.getvalue() else None
         return code, lines, summary, live
@@ -394,9 +394,7 @@ class BatchTests(BatchCase):
 
         def written(text):
             write_line(text)
-            stored.append(
-                Loopback.active.rows("SELECT count(*) FROM judge_jev_results")[0][0]
-            )
+            stored.append(Loopback.active.rows("SELECT count(*) FROM results")[0][0])
 
         def reply(body):
             first = "(1)" not in json.dumps(body)
@@ -433,7 +431,7 @@ class BatchTests(BatchCase):
         ):
             code, envelope = run_cli(["batch", "--input", source, "--max-workers", "1"])
             rows = live.rows(ROWS)
-            ended = live.rows("SELECT status FROM judge_jev_runs")
+            ended = live.rows("SELECT status FROM result_runs")
         self.assertEqual((code, ended, len(live.bodies)), (130, [["canceled"]], 1))
         self.assertEqual(envelope["error"]["code"], "CANCELED")
         self.assertEqual(rows, [])

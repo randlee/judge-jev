@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0 — 2026-12-27
+
+- Move result storage to sc-agent's common result tables and adopt its shared judging, JSON and redaction helpers. Existing 0.13.0 installs do not see runs written by this version.
+- Require sc-decidr >=0.6.4 for common-table writes; the new run records are not readable by older installs.
+
 ## 0.13.3 — 2026-12-27
 
 - Retire the unused Transport/GraphStore adapters, run-triple projection/rebuild modules and their exclusive graph helpers. Keep stored rule ranks, record IRIs and definition/session references unchanged.
