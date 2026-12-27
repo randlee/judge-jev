@@ -338,8 +338,9 @@ questions that judges whether a record is well written: waves of questions
 
 **MUST statements:**
 - `judge-jev quality` MUST accept `--dry-run`.
-- `judge-jev batch`, `judge-jev compare-definition` and `judge-jev drift`
-  MUST accept `--dry-run`.
+- `judge-jev batch` MUST accept `--dry-run`.
+- `judge-jev compare-definition` MUST accept `--dry-run`.
+- `judge-jev drift` MUST accept `--dry-run`.
 - A dry run MUST compose every request.
 - A dry run MUST make no Jev call.
 - Each dry-run entry MUST report the record id.
@@ -362,8 +363,7 @@ questions that judges whether a record is well written: waves of questions
 - A dry run MUST report its entries only in the result it prints on stdout.
 
 **MUST NOT statements:**
-- A dry run MUST NOT send a request through sc-agent's client, so it
-  writes no session-log row.
+- A dry run MUST NOT send a request through sc-agent's client.
 - A dry run MUST NOT write a result envelope.
 - A dry run MUST NOT write a row to judge-jev's tables in the session
   database.
@@ -379,6 +379,9 @@ leaves the machine. Owner ruling (2026-11-24, phase j): a dry run only
 checks that its input composes into a valid request and shows that
 request; it is never recorded as if it were a run. A `quality` dry run
 stops at wave 1 because later waves depend on live answers.
+
+A dry run sends no request through sc-agent's client, so it writes no
+session-log row.
 
 ### Success Criteria
 
