@@ -366,8 +366,7 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
   blank-node attachment identities stay local to each file.
 - Definitions are never truncated.
 - Each record's result, printed and stored, carries `definitions: [{iri, term, digest}]` (the digest is the
-  SHA-256 of term, text and source); the run's triples link the run to each
-  definition IRI with `jj:carriedDefinition`.
+  SHA-256 of term, text and source).
 - A bad file is a typed error before the first request, never a traceback:
   `INPUT.MISSING`, `INPUT.MALFORMED` (not Turtle, not UTF-8), or
   `DEFINITIONS.INVALID` (oversize, a blank-node definition, a literal
