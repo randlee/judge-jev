@@ -117,7 +117,13 @@ class ValidateKinds(unittest.TestCase):
         self.refused("--tree", write(self.d, "t.json", tree), "QUALITY.TREE")
         plan = json.loads((tq.QUESTIONS / "plan.json").read_text(encoding="utf-8"))
         plan["roles"]["conflict"] = "nope"
-        self.refused("--questions", write(self.d, "q.json", plan), "QUESTIONS.ROLES")
+        path = write(self.d, "q.json", plan)
+        self.refused("--questions", path, "QUESTIONS.ROLES")
+        code, out = validate("--questions", path)
+        self.assertEqual(
+            (code, out["error"]["code"], out["error"]["suggested_action"]),
+            (2, "QUESTIONS.ROLES", "See assets/questions/plan.json for the shape."),
+        )
         self.refused(
             "--index", write(self.d, "i.json", {"requirements": []}), "INPUT.MALFORMED"
         )

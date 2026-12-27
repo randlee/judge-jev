@@ -5,6 +5,7 @@
 - Share record selection, replay/live dispatch, crosscheck text and relation names, CLI usage parsing, and model/threshold defaults across judge-jev's scripts. Keep `--anchors` accepted.
 - Share diagram list/condition helpers, pin example/runtime rule-selection equivalence, and drive batch ordering and auth-cancellation tests with explicit completions instead of clocks. Retain boundary checks where injected or legacy error contracts differ.
 - Point the `QUESTIONS.ROLES` and `SCRIPT.INTERNAL` recovery actions to shipped input documentation; retain their error codes, messages and exit codes.
+- Correct the command help to state that every subcommand prints JSON to stdout.
 
 ## 0.13.1 — 2026-12-27
 
