@@ -5,6 +5,9 @@
 - Remove unused installer legacy ownership data and migration history; retain current-render matching for unlocked installs.
 - Load installer settings rules from the packaged settings script and reject reports paths with `..` segments.
 - Bound Git discovery and ignore checks, reject pre-release dependency wheels below the floor, and enforce version bumps for shipped pull-request changes.
+- Share record selection, replay/live dispatch, crosscheck text and relation names, CLI usage parsing, and model/threshold defaults across judge-jev's scripts. Keep `--anchors` accepted.
+- Share diagram list/condition helpers, pin example/runtime rule-selection equivalence, and drive batch ordering and auth-cancellation tests with explicit completions instead of clocks. Retain boundary checks where injected or legacy error contracts differ.
+- Point the `QUESTIONS.ROLES` and `SCRIPT.INTERNAL` recovery actions to shipped input documentation; retain their error codes, messages and exit codes.
 
 ## 0.13.0 — 2026-12-26
 
