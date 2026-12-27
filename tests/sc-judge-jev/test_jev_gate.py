@@ -501,6 +501,32 @@ class ErrorTests(GateCase):
             self.assertEqual(code, 0)
             self.failed("INPUT.RUN_COMMAND", out["run_id"])
 
+    def test_another_tools_run_is_read_as_incomplete_and_checked_by_command(self):
+        run_id = "plan-anchor-run"
+        with Loopback(served({"*": tree_answers("quality-adr.json")})):
+            store = jev_gate.jev_store
+            database = store.open_tables().value
+            inserted = database.execute(
+                "INSERT INTO runs (run_id, tool, mode) VALUES (?, ?, ?)",
+                [run_id, "plan-anchor", "quality"],
+            )
+            self.assertTrue(inserted["ok"], inserted)
+            del database
+
+            read = store.read_run(run_id)
+            self.assertIsInstance(read, store.Ok)
+            self.assertEqual(
+                read.value,
+                {"command": "quality", "status": None, "summary": None, "results": []},
+            )
+            same_command = store.complete_run(run_id, "quality")
+            different_command = store.complete_run(run_id, "batch")
+
+        self.assertIsInstance(same_command, store.Err)
+        self.assertEqual(same_command.error.code, "INPUT.RUN_FAILED")
+        self.assertIsInstance(different_command, store.Err)
+        self.assertEqual(different_command.error.code, "INPUT.RUN_COMMAND")
+
     def test_013_jev_rows_migrate_to_common_tables_and_read_back_unchanged(self):
         with Loopback(served({"*": tree_answers("quality-adr.json")})):
             run_id = self.quality()[1]["data"]["run_id"]
