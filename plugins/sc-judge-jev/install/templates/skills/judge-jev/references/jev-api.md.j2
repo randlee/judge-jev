@@ -112,6 +112,14 @@ A result stream whose live lines are also stored. Nothing in them writes to the 
 
 Every line of a live run is a row in `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`) (`judge_jev_results`, keyed by `run_id` and line number, with `attempts` and the `session_id` of the request) before it is printed; a row that cannot be written is an error of the run. `judge_jev_runs` records the repository and the project of the run and how it ended: `complete`, `failed` or `canceled`; a run without that row is incomplete. Identical repeats are never answered from the cache. A missing wheel is `DEPENDENCY.SC_DECIDR`. At most 4 calls run at once (`--max-workers`, 1 to 4). judge-jev validates every request line before the first call. Request retry policy belongs to sc-agent; judge-jev never resends a failed call. Authentication errors and `POLICY.*` stop remaining requests. A live run needs sc-agent credentials and `allow_remote_judge: true` (`--repository-root`); `--dry-run` and `--answers-file` (keys `<item>/<candidate>/r<n>`, `<item>/<candidate>`, `<candidate>`, `*`; a list gives successive fixture attempts; `{"__error__": "<code>"}` simulates a controlled fixture failure) never contact Jev. The answer fixture envelope is checked before the first request; the shared client checks fixture answers with the wheel's own rules and rejects malformed answers as `DECIDR.RESPONSE_INVALID`.
 
+The `/2` live and fixture line has exactly 14 fields: `schema`, `tool`,
+`tool_version`, `run_id`, `session_id`, `request_id`, `project`, `agent_role`,
+`threshold`, `verdict`, `min_confidence`, `leaning`, `ok`, and `error`. Only a
+dry-run line adds a fifteenth field, `request`, containing the redacted full
+request. Dry-run and fixture lines have null `run_id` and `session_id` and
+write no rows. Attempts and question digests belong to judge-jev's stored
+result rows; they are not fields on a `/2` stdout line.
+
 ## Record quality
 
 Where records come from: Markdown in `docs/` today, which Raptor imports into a SQLite DB; the JSON `--index` is that import's output. Later the records live in Dolt, checked out to a local SQLite DB with the same schema. judge-jev reads only Raptor's output (index or DB), never `docs/`, so the Dolt move does not change it. The index and DB are derived: when records change, delete and regenerate them (today Raptor's `scripts/extract.py`, then `scripts/load_sqlite.py`), never edit them, and do not judge a stale one. Sitr code pointers are Raptor data keyed by record ID (`.raptor/` now, the DB later); judge-jev only consumes them.

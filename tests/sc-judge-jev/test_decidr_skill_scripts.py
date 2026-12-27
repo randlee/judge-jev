@@ -47,6 +47,9 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
         stub.chmod(0o755)
         self.env = dict(
             os.environ,
+            HOME=str(self.root),
+            USERPROFILE=str(self.root),
+            SC_AGENT_HOME=str(self.root / "sc-agent"),
             PATH=str(self.root) + os.pathsep + os.environ["PATH"],
             CALL_LOG=str(self.log),
             STUB_PYTHON=Path(sys.executable).as_posix(),
@@ -170,11 +173,15 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
                 "type": "choice",
                 "choice": choice,
                 "confidence": confidence,
-                "probabilities": {choice: 0.9, other: 0.1},
+                "probabilities": {
+                    choice: 0.9,
+                    other: 0.1,
+                    **dict.fromkeys(missing, 0.0),
+                },
             }
-            for key, choice, confidence, other in (
-                ("obligations", "1", 0.9, "2"),
-                ("checkable", "yes", 0.7, "needs a measure"),
+            for key, choice, confidence, other, missing in (
+                ("obligations", "1", 0.9, "2", ("3", "4+")),
+                ("checkable", "yes", 0.7, "needs a measure", ("no",)),
             )
         }
         self.env["STUB_GATES"] = json.dumps({"ok": True, "value": {"answers": gates}})
@@ -211,6 +218,10 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
         self.assertEqual(views[0]["raw"]["boundaries"]["verdict"]["which_part"], "none")
         calls = self.calls()
         self.assertEqual(len(calls), 2)
+        from sc_agent.decidr import check_answers
+
+        checked = check_answers(calls[0]["request"]["questions"], gates)
+        self.assertTrue(checked["ok"], checked)
         self.assertEqual(
             [call["argv"][call["argv"].index("--model") + 1] for call in calls],
             ["haiku", "jev"],

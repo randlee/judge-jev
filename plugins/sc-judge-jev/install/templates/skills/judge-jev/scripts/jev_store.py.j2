@@ -114,9 +114,21 @@ def insert_run(database: Any, run_id: str, identity: Mapping[str, str], status: 
 # --------------------------------------------------------------------------- #
 # reading
 # --------------------------------------------------------------------------- #
+def _mismatch(run_id: str, exc: Exception) -> Result[Any, ClientError]:
+    return Err(ClientError("INPUT.RUN_MISMATCH", f"the stored rows of run {run_id} do not match its sessions: {type(exc).__name__}: {exc}",
+                           action="Rerun the command once, then pass its new run_id."))
+
+
 def read_run(run_id: str) -> Result[dict, ClientError]:
     """``{command, status, summary, results}`` of a run. ``status`` is None for an incomplete run. Each result is its row,
     decoded, with ``sessions``: [{role, session_id, request, answers (typed), model}] in the order the requests were asked."""
+    try:
+        return _read_run(run_id)
+    except (KeyError, TypeError, ValueError) as exc:
+        return _mismatch(run_id, exc)
+
+
+def _read_run(run_id: str) -> Result[dict, ClientError]:
     opened = open_tables()
     if isinstance(opened, Err):
         return opened
@@ -251,14 +263,13 @@ def crosscheck_output(summary: Mapping[str, Any], run_id: Optional[str], entries
 
 def _read_back(run_id: str, command: str, output: Callable[[dict], Any]) -> Result[Any, ClientError]:
     """``output(run)`` of a complete run; stored rows that do not fit their sessions are a typed error, never a crash."""
-    read = complete_run(run_id, command)
-    if isinstance(read, Err):
-        return read
     try:
+        read = complete_run(run_id, command)
+        if isinstance(read, Err):
+            return read
         return Ok(output(read.value))
     except Exception as exc:
-        return Err(ClientError("INPUT.RUN_MISMATCH", f"the stored rows of run {run_id} do not match its sessions: {type(exc).__name__}: {exc}",
-                               action="Rerun the command once, then pass its new run_id."))
+        return _mismatch(run_id, exc)
 
 
 def quality_results(run_id: str) -> Result[tuple[dict, set], ClientError]:

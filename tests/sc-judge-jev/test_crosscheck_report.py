@@ -644,16 +644,21 @@ class CrosscheckReports(unittest.TestCase):
             self.assertEqual((code, rebuilt), (0, first))
             self.assertEqual((bundle(), len(live.bodies)), (made, sent))
             database = report.jev_store.open_tables().value
-            for change in (
-                "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, "
-                "session_id, role FROM judge_jev_result_sessions WHERE run_id = ?",
-                "DELETE FROM judge_jev_result_sessions WHERE run_id = ?",
-            ):
-                self.assertTrue(database.execute(change, [run_id])["ok"])
-                code, refused = main()
-                self.assertEqual(
-                    (code, refused["error"]["code"]), (2, "INPUT.RUN_MISMATCH"), refused
-                )
+            try:
+                for change in (
+                    "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, "
+                    "session_id, role FROM judge_jev_result_sessions WHERE run_id = ?",
+                    "DELETE FROM judge_jev_result_sessions WHERE run_id = ?",
+                ):
+                    self.assertTrue(database.execute(change, [run_id])["ok"])
+                    code, refused = main()
+                    self.assertEqual(
+                        (code, refused["error"]["code"]),
+                        (2, "INPUT.RUN_MISMATCH"),
+                        refused,
+                    )
+            finally:
+                del database
             self.assertEqual(bundle(), made)
 
     def test_a_stored_run_is_reported_and_an_unknown_run_is_refused(self):

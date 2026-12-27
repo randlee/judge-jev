@@ -460,16 +460,25 @@ class ErrorTests(GateCase):
             "role FROM judge_jev_result_sessions WHERE run_id = ?"
         )
         missing = "DELETE FROM judge_jev_result_sessions WHERE run_id = ?"
-        for change in (extra, missing):
+        for change in (
+            extra,
+            missing,
+            "UPDATE judge_jev_results SET detail_json = '{' WHERE run_id = ?",
+            "UPDATE judge_jev_runs SET summary_json = '{' WHERE run_id = ?",
+            "UPDATE judge_jev_runs SET status = 'failed', summary_json = '[1]' WHERE run_id = ?",
+        ):
             with (
                 self.subTest(change=change),
                 Loopback(served({"*": tree_answers("quality-adr.json")})),
             ):
                 run_id = self.quality()[1]["data"]["run_id"]
                 database = jev_gate.jev_store.open_tables().value
-                self.assertTrue(database.execute(change, [run_id])["ok"])
-                error = self.failed("INPUT.RUN_MISMATCH", run_id)
-                self.assertIn(run_id, error["message"])
+                try:
+                    self.assertTrue(database.execute(change, [run_id])["ok"])
+                    error = self.failed("INPUT.RUN_MISMATCH", run_id)
+                    self.assertIn(run_id, error["message"])
+                finally:
+                    del database
 
     def test_only_a_complete_quality_run_is_gated(self):
         good = served({"*": tree_answers("quality-adr.json")})
