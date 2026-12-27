@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.13.1
+version: 0.13.2
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -63,8 +63,7 @@ Subcommands
   doctor          checks every tree, question set and definitions file of the repository scope, calls nothing
                   (REQ-JEV-0214, REQ-JEV-0215)
 
-Every subcommand prints JSON to stdout (or markdown with --format md where
-supported).
+Every subcommand prints JSON to stdout.
 
 Exit codes
   A tool failure is an exit code; a negative answer from a command that ran
@@ -100,7 +99,7 @@ import threading
 from typing import Annotated, Any, Literal, NamedTuple, Optional, Union
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
-from result import Err, Ok, Result, dependency_exit, utf8_stdio  # noqa: E402
+from result import DEFAULT_MODEL, DEFAULT_THRESHOLD, Err, Ok, Parser, Result, Usage, dependency_exit, utf8_stdio  # noqa: E402
 _no_client = None
 try:
     import decidr_client
@@ -109,7 +108,7 @@ try:
                                BATCH_RETRIES as BATCH_FIXTURE_RETRY_LIMIT,
                                REPO_ROOT_HELP, CANCELED_EXIT, canceled_envelope, batch_request_id)
     import jev_store
-    from jev_store import answer_choice, answer_reason, crosscheck_entry
+    from jev_store import CROSSCHECK_RELATIONS, answer_choice, answer_reason, crosscheck_entry
     import jev_implements
 except ImportError as _exc:
     if __name__ != "__main__":
@@ -135,8 +134,6 @@ except ImportError as _exc:  # before any model exists: print the typed error by
     sys.exit(2)
 
 
-DEFAULT_MODEL = "jev-latest"
-DEFAULT_THRESHOLD = 0.6
 PROBABILITY_ROUNDING = 0.01        # Jev rounds each probability; the sum may be off by this per option
 HERE = pathlib.Path(__file__).resolve().parent
 QUESTIONS_DIR = HERE.parent / "assets" / "questions"
@@ -224,17 +221,14 @@ def utf8_text(text: str) -> str:
         return text.encode("utf-8", "backslashreplace").decode("utf-8")
 
 
-def emit(obj, fmt: str = "json") -> None:
+def emit(obj) -> None:
     obj = redact_sensitive(decidr_client.json_answers(bound_depth(obj)))  # always printable: nesting beyond EMIT_MAX_DEPTH is marked, never a traceback
-    if fmt == "json":
-        text = json.dumps(obj, indent=2, ensure_ascii=False)
-        try:
-            text.encode("utf-8")
-        except UnicodeEncodeError:
-            text = json.dumps(obj, indent=2, ensure_ascii=True)
-        print(text)
-    else:
-        print(utf8_text(str(obj)))
+    text = json.dumps(obj, indent=2, ensure_ascii=False)
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        text = json.dumps(obj, indent=2, ensure_ascii=True)
+    print(text)
 
 
 def read_source(path: str, what: str, action: str = "") -> Result[str, ClientError]:
@@ -320,9 +314,6 @@ class ChoiceQuestion(Closed):
     type: Literal["choice"]
     instructions: NonBlank
     criteria: Annotated[dict[NonBlank, NonBlank], Field(min_length=2, max_length=255)]  # option name -> description
-
-
-CROSSCHECK_RELATIONS = ("unrelated", "compatible", "A restricts B", "B restricts A", "both")
 
 
 class CrosscheckQuestions(Closed):
@@ -717,7 +708,7 @@ def question_set_error(refused: Refused, where: str) -> ClientError:
     """A question-set refusal: QUESTIONS.ROLES when a role is the problem, else INPUT.MALFORMED."""
     roles = refused.first_type == "roles" or refused.first_loc[:1] == ("roles",)
     return ClientError("QUESTIONS.ROLES" if roles else "INPUT.MALFORMED", f"{where}: {refused.text}",
-                      action="See references/verdict-gating.md for the role contract." if roles else "See assets/questions/plan.json for the shape.")
+                      action="See assets/questions/plan.json for the shape.")
 
 
 def parse_question_set(data, where: str) -> Result[QuestionSet, ClientError]:
@@ -762,8 +753,7 @@ def role_answers(answers: dict, roles: dict) -> dict:
 def decide(answers: dict, roles: dict, threshold: float, kind: str = "directive") -> tuple:
     """Turn independent Jev answers into one verdict, gating in code (Jev cannot see its own answers).
 
-    directive (and structural at the dev gate): relevance, compliance and conflict all gate, as in the table in
-    references/verdict-gating.md. prohibition: the compliance role is ignored, because the default `addressed`
+    directive (and structural at the dev gate): relevance, compliance and conflict all gate. prohibition: the compliance role is ignored, because the default `addressed`
     question answers no for every bead that simply refrains (10 of 10 beads in the measured experiments): not_applicable
     when relevance is no, contradicted when conflict is yes, underspecified when relevance is unclear/low or the
     conflict answer is not a confident no, else satisfied (the dev gate's evidence role still yields asserted_only).
@@ -970,6 +960,18 @@ def on_run(args, what: str, work, *, model: str = "", timeout: float = 30.0, wor
     return Err(with_causes(failures[0], failures[1:])) if failures else Ok(value)
 
 
+def named_records(args) -> list:
+    """REQs, ADRs, then NFRs, preserving repeated ids and their order."""
+    return [(kind, rid) for kind in ("req", "adr", "nfr") for rid in (getattr(args, kind) or [])]
+
+
+def run_or_replay(args, what: str, work, replay: bool, **run_options) -> Result[Any, ClientError]:
+    if not replay:
+        return on_run(args, what, work, **run_options)
+    outcome = work(None)
+    return outcome if isinstance(outcome, Err) else Ok(outcome.value[0])
+
+
 def offline_outcome(job: BatchJob, settings: BatchSettings, fixture) -> Outcome:
     """A dry-run line, or the job's answers from an answers file with the retries a live call would make."""
     if settings.dry_run:
@@ -1070,7 +1072,7 @@ def judge_batch(lines: list, settings: BatchSettings, fixture, live: Optional[Li
 
 
 def run_low_layer(args, lines: list) -> Result[Any, ClientError]:
-    """The shared CLI path for `batch` and `bead-batch`: validate, consent, stream, store. Stdout carries only result lines."""
+    """The CLI path for `batch`: validate, consent, stream, store. Stdout carries only result lines."""
     checked = decidr_client.batch_settings(args, args.request_prefix, check_threshold=check_threshold)
     if not checked["ok"]:
         return Err(checked["error"])
@@ -1109,10 +1111,8 @@ def run_low_layer(args, lines: list) -> Result[Any, ClientError]:
         result = decidr_client.streamed_result([outcome.line for outcome in pumped.value])
         return Ok((result, {"lines": len(pumped.value), "failed": len(result.failed)}))
 
-    if settings.dry_run or fixture is not None:
-        streamed = stream(None)
-        return streamed if isinstance(streamed, Err) else Ok(streamed.value[0])
-    return on_run(args, "The anchor statements, scopes and item texts in the request stream", stream, model=settings.model,
+    return run_or_replay(args, "The anchor statements, scopes and item texts in the request stream", stream,
+                         settings.dry_run or fixture is not None, model=settings.model,
                   timeout=settings.timeout, workers=settings.max_workers, cache=False if settings.repeat > 1 else None)
 
 
@@ -1122,18 +1122,6 @@ def cmd_batch(args) -> Result[Any, ClientError]:
         return lines
     return run_low_layer(args, lines.value)
 
-
-def add_stream_options(parser) -> None:
-    """Options shared by `batch` and `bead-batch`: both run the same low layer."""
-    parser.add_argument("--repeat", type=int, default=1, help="identical requests per (item, candidate), each asked of Jev and never answered from the cache; default 1")
-    parser.add_argument("--request-prefix", default="batch", help="request ids are <prefix>/<item>/<anchor>/<candidate>/r<n>")
-    parser.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="confidence threshold of each line's verdict")
-    parser.add_argument("--max-workers", type=int, default=BATCH_MAX_WORKERS, help=f"parallel Jev calls, 1 to {BATCH_MAX_WORKERS}")
-    parser.add_argument("--model", default=DEFAULT_MODEL)
-    parser.add_argument("--timeout", type=float, default=30.0)
-    parser.add_argument("--dry-run", action="store_true", help="emit one result line per request without a verdict; call nothing")
-    parser.add_argument("--answers-file", default="", help="fixture answers keyed '<item>/<candidate>/r<n>', '<item>/<candidate>', '<candidate>' or '*'; no network")
-    parser.add_argument("--repository-root", default=".", help=REPO_ROOT_HELP)
 
 
 # --------------------------------------------------------------------------- #
@@ -1494,7 +1482,7 @@ def trusted_install_error(args) -> Optional[ClientError]:
 def cmd_quality(args) -> Result[Any, ClientError]:
     """Every record named by a repeated --req/--adr/--nfr (REQs, then ADRs, then NFRs, each in the order given), on one
     Run. Every record is loaded and checked before the first call; a wave without an answer stops the run with the results so far."""
-    wanted = [(kind, rid) for kind in ("req", "adr", "nfr") for rid in (getattr(args, kind) or [])]
+    wanted = named_records(args)
     if not wanted or any(not rid for _, rid in wanted):
         return fail("VALIDATION.INPUT", "a record id is missing or empty: pass one or more non-empty --req, --adr or --nfr ids")
     path_error = trusted_install_error(args)
@@ -1534,12 +1522,9 @@ def cmd_quality(args) -> Result[Any, ClientError]:
         return Ok(({"success": True, "error": None, "data": {"dry_run": False, "run_id": live and live.run_id, "results": results}},
                    {"records": len(results)}))
 
-    if fixture is not None:
-        judged = judge(None)
-        return judged if isinstance(judged, Err) else Ok(judged.value[0])
     fresh = args.no_cache or len(set(wanted)) < len(wanted)  # a record named twice is asked twice
-    ran = on_run(args, "The record text", judge, cache=False if fresh else None)
-    return _with_refs(ran, run_refs) if isinstance(ran, Err) and "results" not in (ran.error.data or {}) else ran
+    ran = run_or_replay(args, "The record text", judge, fixture is not None, cache=False if fresh else None)
+    return _with_refs(ran, run_refs) if fixture is None and isinstance(ran, Err) and "results" not in (ran.error.data or {}) else ran
 
 
 def answering_models(outcomes: list) -> list:
@@ -1761,7 +1746,7 @@ def cmd_compare_definition(args) -> Result[Any, ClientError]:
     if isinstance(threshold, Err):
         return threshold
     threshold = threshold.value
-    wanted = [(kind, rid) for kind in ("req", "adr", "nfr") for rid in (getattr(args, kind) or [])]
+    wanted = named_records(args)
     if len(wanted) != 1 or not wanted[0][1]:
         return fail("VALIDATION.INPUT", "pass exactly one non-empty --req, --adr or --nfr id to compare definitions on")
     kind, rid = wanted[0]
@@ -1833,11 +1818,8 @@ def cmd_compare_definition(args) -> Result[Any, ClientError]:
                            "definitions": jev_definitions.log_entries(prepared[arm][4])} for arm in COMPARE_ARMS}}},
             compare_summary(rid, candidates, location, threshold, answers)))
 
-    if fixture is not None:
-        compared = compare(None)
-        return compared if isinstance(compared, Err) else Ok(compared.value[0])
-    ran = on_run(args, "The record text and the definitions", compare)
-    return _with_refs(ran, head) if isinstance(ran, Err) else ran
+    ran = run_or_replay(args, "The record text and the definitions", compare, fixture is not None)
+    return _with_refs(ran, head) if fixture is None and isinstance(ran, Err) else ran
 
 
 # --------------------------------------------------------------------------- #
@@ -2121,7 +2103,7 @@ def cmd_drift(args) -> Result[Any, ClientError]:
         if isinstance(got, Err):
             return got
     old, new = old.value, new.value
-    named = [rid for kind in ("req", "adr", "nfr") for rid in (getattr(args, kind) or [])]
+    named = [rid for _kind, rid in named_records(args)]
     if bool(named) == bool(args.changed):
         return fail("VALIDATION.INPUT", "pass record ids (--req/--adr/--nfr) or --changed, not both and not neither")
     deleted = sorted(r for r in old if r not in new) if args.changed else [r for r in named if r in old and r not in new]
@@ -2189,10 +2171,8 @@ def cmd_drift(args) -> Result[Any, ClientError]:
             return pumped
         return drift_report(live, pumped.value, head, indexes, meta, controls, threshold, args.question_set)
 
-    if fixture is not None or not lines:
-        compared = compare(None)
-        return compared if isinstance(compared, Err) else Ok(compared.value[0])
-    return on_run(args, "The normative text of each compared record, old and new", compare, timeout=settings.timeout, workers=settings.max_workers,
+    return run_or_replay(args, "The normative text of each compared record, old and new", compare,
+                         fixture is not None or not lines, timeout=settings.timeout, workers=settings.max_workers,
                   cache=False if len(set(named)) < len(named) else None)  # a record named twice is asked twice
 
 
@@ -2226,23 +2206,20 @@ def crosscheck_text(table: str, record: dict) -> Result[tuple, ClientError]:
     statements = section.get("statements")
     if not isinstance(statements, list) or not statements:
         return fail("RECORD.STATEMENTS", f"{rid}: requirement_statement.statements must be a non-empty list")
-    parts, split = [], []
+    split = []
     context = section.get("text", "")
     if not isinstance(context, str):
         return fail("RECORD.TEXT", f"{rid}: requirement_statement.text must be text")
-    if context.strip():
-        parts.append(context)
     for index, statement in enumerate(statements, 1):
         text = statement.get("text") if isinstance(statement, dict) else None
         if not isinstance(text, str) or not text.strip():
             return fail("RECORD.STATEMENTS", f"{rid}: statement {index} has no text")
-        parts.append("- " + text)
         split.append(CrosscheckPartner(rid, text, index, context))
-    return Ok(("\n".join(parts), split))
+    return Ok((jev_store.crosscheck_text(table, record), split))
 
 
 def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
-    wanted = [(kind, rid) for kind in ("req", "adr", "nfr") for rid in getattr(args, kind)]
+    wanted = named_records(args)
     if len(wanted) != 1 or not wanted[0][1]:
         return fail("VALIDATION.INPUT", "crosscheck needs exactly one non-empty --req, --adr or --nfr id for A")
     kind, aid = wanted[0]
@@ -2369,10 +2346,7 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
                     return stored
         return Ok((jev_store.crosscheck_output(data, live and live.run_id, entries, models), data))
 
-    if fixture["value"] is not None or not jobs:
-        compared = compare(None)
-        return compared if isinstance(compared, Err) else Ok(compared.value[0])
-    return on_run(args, "The records selected for crosscheck", compare)
+    return run_or_replay(args, "The records selected for crosscheck", compare, fixture["value"] is not None or not jobs)
 
 
 # --------------------------------------------------------------------------- #
@@ -2758,7 +2732,7 @@ def cmd_implements(args) -> Result[Any, ClientError]:
     path_error = trusted_install_error(args)
     if path_error is not None:
         return Err(path_error)
-    wanted = [(kind, rid) for kind in ("req", "adr", "nfr") for rid in (getattr(args, kind) or [])]
+    wanted = named_records(args)
     if not wanted or any(not rid for _, rid in wanted):
         return fail("VALIDATION.INPUT", "a record id is missing or empty: pass one or more non-empty --req, --adr or --nfr ids")
     threshold = check_threshold(args.threshold)
@@ -2837,10 +2811,7 @@ def cmd_implements(args) -> Result[Any, ClientError]:
         summary = {k: v for k, v in outcome.value.items() if k not in ("items", "failed")}
         return Ok(({"success": True, "error": None, "data": {"dry_run": False, "run_id": live and live.run_id, **outcome.value}}, summary))
 
-    if fixture["value"] is not None:
-        judged = judge(None)
-        return judged if isinstance(judged, Err) else Ok(judged.value[0])
-    return on_run(args, "The selected records and their code", judge, cache=False)
+    return run_or_replay(args, "The selected records and their code", judge, fixture["value"] is not None, cache=False)
 
 
 # --------------------------------------------------------------------------- #
@@ -3094,15 +3065,8 @@ def cmd_doctor(args) -> Result[Any, ClientError]:
     return Ok({"success": True, "error": None, "data": data})
 
 
-class _UsageError(Exception):
-    pass
-
-
-class _JsonArgumentParser(argparse.ArgumentParser):
-    """Usage errors become a VALIDATION.INPUT envelope (exit 2) instead of argparse's text on stderr."""
-
-    def error(self, message):  # argparse hook; never returns
-        raise _UsageError(f"{self.prog}: {message}")
+class _JsonArgumentParser(Parser):
+    prefix_usage = True
 
 
 DEFINITIONS_HELP = ("a definitions file (Turtle, ADR-JEV-0008); repeat it for several. Default: every definitions.ttl and "
@@ -3115,7 +3079,15 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="cmd", required=True, parser_class=_JsonArgumentParser)
     bt = sub.add_parser("batch", help="low layer: JSONL request lines in (stdin or --input), one JSONL result line per (item, candidate, repeat) out")
     bt.add_argument("--input", default="-", help="request stream, one JSON object per line (assets/schemas/jev-batch-request.schema.json); - or omitted reads stdin")
-    add_stream_options(bt)
+    bt.add_argument("--repeat", type=int, default=1, help="identical requests per (item, candidate), each asked of Jev and never answered from the cache; default 1")
+    bt.add_argument("--request-prefix", default="batch", help="request ids are <prefix>/<item>/<anchor>/<candidate>/r<n>")
+    bt.add_argument("--threshold", type=float, default=DEFAULT_THRESHOLD, help="confidence threshold of each line's verdict")
+    bt.add_argument("--max-workers", type=int, default=BATCH_MAX_WORKERS, help=f"parallel Jev calls, 1 to {BATCH_MAX_WORKERS}")
+    bt.add_argument("--model", default=DEFAULT_MODEL)
+    bt.add_argument("--timeout", type=float, default=30.0)
+    bt.add_argument("--dry-run", action="store_true", help="emit one result line per request without a verdict; call nothing")
+    bt.add_argument("--answers-file", default="", help="fixture answers keyed '<item>/<candidate>/r<n>', '<item>/<candidate>', '<candidate>' or '*'; no network")
+    bt.add_argument("--repository-root", default=".", help=REPO_ROOT_HELP)
     bt.add_argument("--anchors", default="", help="anchors.json")
     bt.add_argument("--gate", choices=("plan", "dev"), default="plan", help="default roles when a candidate carries no roles")
     bt.set_defaults(func=cmd_batch)
@@ -3225,10 +3197,9 @@ def _main(argv=None) -> int:
         return 2
     try:
         args = build_parser().parse_args(argv)
-    except _UsageError as exc:
+    except Usage as exc:
         emit(ClientError("VALIDATION.INPUT", str(exc), action="Run 'jev_judge.py <subcommand> --help' for the accepted arguments.").to_json())
         return 2
-    fmt = getattr(args, "format", "json")
     try:
         outcome = args.func(args)
     except ClientError as exc:
@@ -3236,7 +3207,7 @@ def _main(argv=None) -> int:
         return 2
     except Exception as exc:  # noqa: BLE001 - a JSON error object beats a traceback for the calling agent
         emit(ClientError("SCRIPT.INTERNAL", f"{type(exc).__name__}: {exc}",
-                        action="Report this with the command line; check the JSON inputs against references/anchor-document.md.").to_json())
+                        action="Report this with the command line; check the JSON inputs against references/jev-api.md.").to_json())
         return 2
     if isinstance(outcome, Err):
         emit(outcome.error.to_json())
@@ -3252,7 +3223,7 @@ def _main(argv=None) -> int:
                    "unanswered": len(failed), "request_id": cause["request_id"]}
         sys.stderr.write(json.dumps(redact_sensitive(summary), sort_keys=True) + "\n")  # stdout stays pure result lines
         return 2
-    emit(outcome.value, fmt)
+    emit(outcome.value)
     return 0
 
 
@@ -3260,7 +3231,7 @@ if __name__ == "__main__":
     if _no_client is not None:
         if {"-h", "--help"} & set(sys.argv):
             utf8_stdio()
-            with contextlib.suppress(_UsageError):
+            with contextlib.suppress(Usage):
                 build_parser().parse_args()  # prints the help and exits 0
         dependency_exit("DEPENDENCY.SC_DECIDR", _no_client, "sc-decidr=={{ sc_decidr_version }}")
     try:

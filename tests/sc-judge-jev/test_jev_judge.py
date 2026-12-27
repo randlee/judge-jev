@@ -398,6 +398,10 @@ class ErrorHandlingTests(unittest.TestCase):
             (code, out["error"]["code"], out["error"]["message"]),
             (2, "SCRIPT.INTERNAL", "RuntimeError: boom"),
         )
+        self.assertEqual(
+            out["error"]["suggested_action"],
+            "Report this with the command line; check the JSON inputs against references/jev-api.md.",
+        )
         with mock.patch.object(jj, "cmd_batch", side_effect=KeyboardInterrupt):
             code, out = run_cli(["batch", "--input", "x"])
         self.assertEqual((code, out["canceled"]), (130, True))
