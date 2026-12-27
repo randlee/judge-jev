@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.2 — 2026-12-27
+
+- Record that installer dependency errors now use the settings script's shared message.
+
 ## 0.14.1 — 2026-12-27
 
 - Send quality and definition-comparison waves with four workers, and batch crosscheck packs and implementation checks while preserving request bodies, ordered results and session references. Up to three requests already in flight may finish after a failure; crosscheck and implements cancel queued work after any failure.

@@ -388,6 +388,7 @@ class WheelRangeTests(unittest.TestCase):
             ("0.6.1", False),
             ("0.6.2", False),
             ("0.6.3", False),
+            ("0.6.3.dev1", False),
             ("0.6.3rc1", False),
             ("0.6.3.post1", False),
             ("0.6.4rc1", False),
