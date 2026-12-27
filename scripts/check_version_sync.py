@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Version discipline for the sc-judge-jev plugin: VERSION is the single source of truth.
 
-Consistency:
+Default consistency check:
   VERSION holds X.Y.Z. Every version declared in shipped metadata equals it
   exactly: plugin manifests, marketplace manifests, the installer skill's
   SKILL.md, every harness agent header and registry.yaml entry under
@@ -15,10 +15,10 @@ Consistency:
   paths, manifest identities and marketplace sources are checked too, and the
   plugin must expose exactly the installer and decidr tree-walking skills.
 
-Every PR raises VERSION by at least a patch and changes every declaration with
-it (CONTRIBUTING.md). This script checks that the declarations agree and that
-CHANGELOG.md has a "## <VERSION>" entry (or "## Unreleased"); it does not yet
-compare VERSION with the base branch.
+--base <ref> (pull-request rule): a PR that changes shipped content (plugins/
+or a marketplace manifest) must raise VERSION above the base version and
+change CHANGELOG.md. A PR that touches only tests, scripts, docs or workflows
+needs no bump. Without --base, this checks only declarations and changelog.
 
 Every other version number is locked too, with no exclusions: each template's
 own header `version:` (every *.j2) equals VERSION;
@@ -27,19 +27,23 @@ Raptor's templates, copied verbatim as assets/templates/raptor-*.md.j2, keep the
 equals 1.
 
 Exit 0 in sync; 2 when the check fails: drift (each on its own line on stdout)
-or missing files and bad input (on stderr): a manifest that is not valid JSON,
-a file that cannot be read. A check script's job is to fail
+or missing files and bad input (on stderr): a base ref that does not resolve,
+a manifest that is not valid JSON, a file that cannot be read. A check script's job is to fail
 CI, so drift is nonzero; like every judge-jev CLI it never exits 1.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import pathlib
 import re
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+GIT_TIMEOUT_SECONDS = 30
+SHIPPED_PREFIXES = ("plugins/", ".claude-plugin/", ".agents/", ".cursor-plugin/")
 PLUGIN = ROOT / "plugins" / "sc-judge-jev"
 INSTALLER_SKILL = "judge-jev-installer"
 EXPOSED_SKILLS = (INSTALLER_SKILL, "walking-decidr-trees")
@@ -331,10 +335,81 @@ def release_checks(want: str, drift: list) -> int:
     return sum(len(v) or 1 for _, v in declarations)
 
 
+def parse(version: str) -> tuple[int, int, int]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def git_run(*args: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(
+            ["git", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            timeout=GIT_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        raise CheckError(
+            f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS} seconds"
+        ) from None
+
+
+def git(*args: str) -> str:
+    return git_run(*args).stdout
+
+
+def show(ref: str, rel: str) -> str | None:
+    result = git_run("show", f"{ref}:{rel}")
+    return result.stdout if result.returncode == 0 else None
+
+
+def require_commit(ref: str) -> None:
+    if git_run("rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}").returncode != 0:
+        raise CheckError(
+            f"--base {ref!r} is not a commit in this clone; fetch it (actions/checkout with "
+            "fetch-depth: 0, or git fetch origin <branch>) so the pull-request rule can run"
+        )
+
+
+def pr_checks(base: str, want: str, drift: list) -> str:
+    require_commit(base)
+    changed = set(git("diff", "--name-only", f"{base}...HEAD").splitlines())
+    changed |= set(git("diff", "--name-only", base).splitlines())
+    changed |= set(git("ls-files", "--others", "--exclude-standard").splitlines())
+    shipped = sorted(path for path in changed if path.startswith(SHIPPED_PREFIXES))
+    base_version = (show(base, "VERSION") or "").strip()
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", base_version):
+        return f"no VERSION at {base}; consistency checks only"
+    raised = parse(want) > parse(base_version)
+    if shipped and not raised:
+        listed = ", ".join(shipped[:5]) + (
+            f" (+{len(shipped) - 5} more)" if len(shipped) > 5 else ""
+        )
+        drift.append(
+            f"shipped content changed ({listed}) but VERSION is still {want}; "
+            f"raise VERSION above {base_version} and every version with it"
+        )
+    if parse(want) < parse(base_version):
+        drift.append(f"VERSION {want} is below {base}'s {base_version}")
+    if raised and "CHANGELOG.md" not in changed:
+        drift.append(
+            f"VERSION changed {base_version} -> {want} but CHANGELOG.md did not"
+        )
+    return f"pull-request rule against {base} (VERSION {base_version} -> {want}, {len(shipped)} shipped file(s) changed)"
+
+
 def main() -> int:
-    if len(sys.argv) > 1:
-        print(__doc__)
-        return 0 if sys.argv[1] in ("-h", "--help") else 2
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--base",
+        default="",
+        help="git ref of the PR base; enables the pull-request rule",
+    )
+    args = ap.parse_args()
     vfile = ROOT / "VERSION"
     if not vfile.exists():
         print("check-version-sync: VERSION file missing", file=sys.stderr)
@@ -346,7 +421,7 @@ def main() -> int:
     drift: list = []
     try:
         checked = release_checks(want, drift)
-        mode = "consistency"
+        mode = pr_checks(args.base, want, drift) if args.base else "consistency"
     except CheckError as exc:
         print(f"check-version-sync: {exc}", file=sys.stderr)
         return 2

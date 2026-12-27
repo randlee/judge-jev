@@ -65,6 +65,27 @@ def yaml_test(fn):
 
 
 class ConsentTests(unittest.TestCase):
+    def test_git_timeouts_are_reported_without_waiting(self):
+        repo = Repo(self)
+        timeout = settings_mod.subprocess.TimeoutExpired(
+            ["git"], settings_mod.GIT_TIMEOUT_SECONDS
+        )
+        with mock.patch.object(
+            settings_mod.subprocess, "run", side_effect=timeout
+        ) as run:
+            root = settings_mod.find_repo_root(repo.root)
+            ignored = settings_mod.git_ignored(repo.root, ".sc/judge-jev/settings.yaml")
+
+        self.assertFalse(root.ok)
+        self.assertEqual(root.error.code, "REPO.NOT_FOUND")
+        self.assertIn("git rev-parse did not finish within 30 s", root.error.message)
+        self.assertFalse(ignored.ok)
+        self.assertIn("git check-ignore did not finish within 30 s", ignored.error)
+        self.assertEqual(run.call_count, 2)
+        self.assertTrue(
+            all(call.kwargs["timeout"] == 30 for call in run.call_args_list)
+        )
+
     @yaml_test
     def test_true_and_false(self):
         self.assertIs(
@@ -81,7 +102,9 @@ class ConsentTests(unittest.TestCase):
         repo = Repo(self).answer("true")
         sub = repo.root / "doc" / "plan"
         sub.mkdir(parents=True)
-        with mock.patch.object(settings_mod, "_git_toplevel", lambda start: None):
+        with mock.patch.object(
+            settings_mod, "_git_toplevel", lambda start: settings_mod.Ok(None)
+        ):
             self.assertTrue(
                 settings_mod.remote_judge_consent(
                     settings_mod.find_repo_root(sub).value
@@ -185,7 +208,9 @@ class ConsentTests(unittest.TestCase):
 
     def test_outside_a_repository_is_a_typed_error(self):
         with tempfile.TemporaryDirectory() as d:
-            with mock.patch.object(settings_mod, "_git_toplevel", lambda start: None):
+            with mock.patch.object(
+                settings_mod, "_git_toplevel", lambda start: settings_mod.Ok(None)
+            ):
                 outcome = settings_mod.find_repo_root(Path(d))
             if outcome.ok:
                 self.skipTest("the temporary directory is inside a repository here")
