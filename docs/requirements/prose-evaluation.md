@@ -365,7 +365,7 @@ questions that judges whether a record is well written: waves of questions
 **MUST NOT statements:**
 - A dry run MUST NOT send a request through sc-agent's client.
 - A dry run MUST NOT write a result envelope.
-- A dry run MUST NOT write a row to judge-jev's tables in the session
+- A dry run MUST NOT write a row to the common result tables in the session
   database.
 
 ### Rationale
@@ -389,7 +389,7 @@ session-log row.
 - [ ] A dry run makes no network call and reports one entry per request a
   live run would send.
 - [ ] A dry run writes no session-log row, no result envelope and no
-  row in judge-jev's tables.
+  row in the common result tables.
 - [ ] A dry run over a task location with a missing variable fails naming
   the variable.
 

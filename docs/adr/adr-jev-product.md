@@ -381,9 +381,7 @@ The live request transport and local tree processing are:
   `jev-batch-result/2` result line, which
   holds generic fields only: `schema`, `tool`, `tool_version`, `run_id`,
   `session_id`, `request_id`, `project`, `agent_role`, `threshold`,
-  `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's
-  record id lives in judge-jev's own record of the line, its row in the
-  `judge_jev_results` table, which references the `session_id`. The canonical
+  `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's record id lives in its row in the common `results` table, defined in `sc-agent-schema`, with its `session_id` references in `result_sessions`. The canonical
   `jev-batch-result/2` schema is
   the one the sc-decidr wheel ships as package data
   (`sc_agent/templates/jev-batch-result.schema.json`); judge-jev keeps no copy, so
@@ -395,7 +393,7 @@ The live request transport and local tree processing are:
 
 Only JSON crosses the transport. sc-agent's session log is the record of
 a run's queries: one row per Jev query, keyed by `session_id`, holding the
-request and Jev's answers. The result lines and judge-jev's own records
+request and Jev's answers. The result lines and judge-jev's rows in the common result tables
 hold only what judge-jev derived and reference those rows by `session_id`;
 they are not the record of a run's queries. A rebuild reads answers
 through the adopted client's `sessions_for`: `/2` lines give answers from
