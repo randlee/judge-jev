@@ -297,6 +297,23 @@ class CrosscheckReports(unittest.TestCase):
             ET.fromstring(data["index_entry"]).tag, "{http://www.w3.org/1999/xhtml}li"
         )
 
+    def test_panel_bytes_keep_lf_when_text_writes_translate_windows_newlines(self):
+        open_path = Path.open
+
+        def windows_open(path, mode="r", *args, **kwargs):
+            if mode == "w" and kwargs.get("newline") is None:
+                kwargs["newline"] = "\r\n"
+            return open_path(path, mode, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", windows_open):
+            outcome = report.build(self.args(), self.documents(), now=NOW)
+        self.assertTrue(outcome.ok, getattr(outcome, "error", None))
+        self.assertTrue(outcome.value["panels"])
+        for filename in outcome.value["panels"]:
+            raw = Path(filename).read_bytes()
+            self.assertIn(b"\n", raw)
+            self.assertNotIn(b"\r\n", raw)
+
     def test_stamp_collisions_and_explicit_rebuild_replace_only_the_owned_bundle(self):
         first = report.build(self.args(), self.documents(), now=NOW).value
         second = report.build(self.args(), self.documents(), now=NOW).value

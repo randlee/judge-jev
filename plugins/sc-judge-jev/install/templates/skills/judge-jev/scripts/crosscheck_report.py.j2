@@ -310,7 +310,7 @@ def build(args, documents, *, runner=subprocess.run, now=None) -> Result[dict, T
                 sections = rendered.value.removesuffix("\n</entries>").split("\n<!-- entry -->\n")[1:]
                 for (kind, rank, _values), section in zip(panels, sections):
                     target = panels_dir / f"{kind}-{rank:04d}.xhtml"
-                    target.write_text(section, encoding="utf-8")
+                    target.write_bytes(section.encode("utf-8"))
                     lists[kind].append(section)
                     panel_paths.append(name + "/" + target.name)
             model["panels"] = panel_paths

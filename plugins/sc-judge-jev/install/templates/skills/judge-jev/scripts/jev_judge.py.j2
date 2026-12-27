@@ -773,11 +773,11 @@ def with_causes(error: ClientError, later: list) -> ClientError:
     return error
 
 
-ERROR_PRIORITY = {"AUTH.CREDENTIALS": 0, "CANCELED": 2}
+ERROR_PRIORITY = {"CANCELED": 2}
 
 
 def first_failure(failed: list) -> dict:
-    """Keep an auth refusal ahead of the requests it canceled."""
+    """Keep the first real failure ahead of canceled requests."""
     return min(failed, key=lambda line: ERROR_PRIORITY.get((line["error"] or {}).get("code"), 1))
 
 

@@ -349,27 +349,32 @@ class ControlledBatches(QualityCase):
         )
 
     def test_crosscheck_refusal_stays_a_failure_when_other_inputs_are_canceled(self):
-        harness = crosscheck.Crosscheck(
-            "test_ctrl_c_during_send_exits_130_and_stops_later_packs"
-        )
-        harness.setUp()
-        self.addCleanup(harness.doCleanups)
-        for primary_code, category in (
-            ("AUTH.CREDENTIALS", "auth"),
-            ("POLICY.DENIED", "policy"),
+        harness = self.crosscheck_with_many_packs()
+        for primary_code, failures in (
+            ("AUTH.CREDENTIALS", {1: ("AUTH.CREDENTIALS", "auth")}),
+            ("POLICY.DENIED", {1: ("POLICY.DENIED", "policy")}),
+            (
+                "DECIDR.NETWORK",
+                {1: ("DECIDR.NETWORK", "network"), 3: ("AUTH.CREDENTIALS", "auth")},
+            ),
         ):
 
             def send(_run, requests, *, abort_on, **_options):
                 self.assertEqual(abort_on, frozenset({"auth"}))
+                self.assertGreaterEqual(len(requests), 4)
                 return {
                     "ok": True,
                     "value": [
                         {
                             "ok": False,
                             "error": jj.ClientError(
-                                primary_code if n == 1 else "CANCELED",
+                                failures.get(n, ("CANCELED", "cancelled"))[0],
                                 "controlled refusal",
-                                data={"category": category if n == 1 else "cancelled"},
+                                data={
+                                    "category": failures.get(
+                                        n, ("CANCELED", "cancelled")
+                                    )[1]
+                                },
                             ),
                         }
                         for n in range(len(requests))
@@ -488,6 +493,15 @@ class ControlledBatches(QualityCase):
         self.assertEqual(self.completed, [(0, 0), (1, 0)])
 
     def test_quality_auth_error_wins_over_an_earlier_canceled_input(self):
+        self.quality_failure({1: ("AUTH.CREDENTIALS", "auth")}, "AUTH.CREDENTIALS")
+
+    def test_quality_network_error_precedes_a_later_auth_failure(self):
+        self.quality_failure(
+            {1: ("DECIDR.NETWORK", "network"), 3: ("AUTH.CREDENTIALS", "auth")},
+            "DECIDR.NETWORK",
+        )
+
+    def quality_failure(self, failures, expected):
         changed = copy.deepcopy(INDEX)
         changed["requirements"][0]["requirement_statement"]["statements"] = [
             {"modal": "Must", "text": f"The CLI MUST preserve item {n}."}
@@ -501,8 +515,7 @@ class ControlledBatches(QualityCase):
             self.assertEqual(len(requests), 6)
             replies = []
             for position in range(len(requests)):
-                code = "AUTH.CREDENTIALS" if position == 1 else "CANCELED"
-                category = "auth" if position == 1 else "cancelled"
+                code, category = failures.get(position, ("CANCELED", "cancelled"))
                 error = jj.ClientError(
                     code, "controlled refusal", data={"category": category}
                 )
@@ -526,6 +539,6 @@ class ControlledBatches(QualityCase):
             )
             self.assertEqual(opened.call_args.kwargs["workers"], 4)
             live.release_mock_calls(opened)
-        self.assertEqual((code, out["error"]["code"]), (2, "AUTH.CREDENTIALS"))
+        self.assertEqual((code, out["error"]["code"]), (2, expected))
         self.assertEqual(out["data"]["statement"]["index"], 2)
         self.assertEqual(delivered, [1, 3, 2, 0, 4, 5])
