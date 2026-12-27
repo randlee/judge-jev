@@ -33,12 +33,11 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Optional, Sequence
 
-from result import Err, Ok, Result
+from result import DEFAULT_MODEL, DEFAULT_THRESHOLD, Err, Ok, Result
 from decidr_client import ChoiceAnswer, ClientError
 import decidr_client
 import jev_gate
 
-DEFAULT_THRESHOLD = jev_gate.DEFAULT_THRESHOLD
 RUNS = 3  # the gate's run count (REQ-JEV-0230)
 QUESTION_IDS = ("meets", "implements")
 CHOICES = ("yes", "no")
@@ -587,7 +586,7 @@ def gate_items(items: Sequence[Item], runs: Sequence[Mapping[str, tuple[str, flo
 
 def check(selected: Sequence[Selected], pointers: Mapping[str, Sequence[CodePointer]],
           questions: Mapping[str, Mapping[str, Any]], provider: Provider, *, threshold: float = DEFAULT_THRESHOLD, runs: int = RUNS,
-          model: str = "jev-latest", extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
+          model: str = DEFAULT_MODEL, extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
     """Preflight, then one request per item per run through ``provider``, then the per-item gate and the report."""
     if runs != RUNS:
         return fail("VALIDATION.INPUT", f"--runs must be {RUNS}: the gate is the three-run median", f"Pass --runs {RUNS}.")
@@ -641,7 +640,7 @@ def report(prepared: Prepared, answered: Sequence[Mapping[str, tuple[str, float]
 
 
 def dry_run(selected: Sequence[Selected], pointers: Mapping[str, Sequence[CodePointer]],
-            questions: Mapping[str, Mapping[str, Any]], *, model: str = "jev-latest",
+            questions: Mapping[str, Mapping[str, Any]], *, model: str = DEFAULT_MODEL,
             extractor: Extractor = default_extractor) -> Result[dict, ClientError]:
     """Preflight and the run-1 request of every item; calls nothing."""
     prepared = preflight(selected, pointers, extractor=extractor)

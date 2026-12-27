@@ -104,6 +104,58 @@ class RecordInputs(unittest.TestCase):
             examples.selected_rule(rules, [{"term": "yes", "obligations": "1"}]), 3
         )
 
+    def test_example_and_runtime_rule_selection_agree(self):
+        from jev_support import SCRIPTS  # noqa: F401 - render the runtime
+        import jev_judge as jj
+
+        cases = [
+            ("when", [{"when": {"q": "yes"}, "goto": "yes"}], [{"q": "yes"}], 1),
+            (
+                "list",
+                [{"when": {"q": ["yes", "unclear"]}, "goto": "yes"}],
+                [{"q": "unclear"}],
+                1,
+            ),
+            (
+                "all",
+                [{"all": {"q": "yes", "r": "no"}, "verdict": "yes"}],
+                [{"q": "yes", "r": "no"}],
+                1,
+            ),
+            (
+                "any",
+                [{"any": {"q": "yes", "r": "no"}, "verdict": "yes"}],
+                [{"q": "no", "r": "no"}],
+                1,
+            ),
+            (
+                "first",
+                [{"when": {"q": "yes"}, "goto": "first"}, {"goto": "second"}],
+                [{"q": "yes"}],
+                1,
+            ),
+            ("none", [{"when": {"q": "yes"}, "goto": "yes"}], [{"q": "no"}], None),
+            (
+                "per-statement",
+                [{"when": {"q": "no"}, "goto": "no"}, {"goto": "yes"}],
+                [{"q": "yes"}, {"q": "no"}],
+                1,
+            ),
+        ]
+        for name, rules, choices, expected in cases:
+            with self.subTest(case=name):
+                branch = "goto" in rules[0]
+                model = jj.NextRule if branch else jj.VerdictRule
+                typed = [model.model_validate(rule) for rule in rules]
+                selected, _matched = jj.select_rule(
+                    typed, jj.branch_matches if branch else jj.verdict_matches, choices
+                )
+                runtime = None if selected is None else jj._position(typed, selected)
+                self.assertEqual(
+                    (examples.selected_rule(rules, choices), runtime),
+                    (expected, expected),
+                )
+
     def test_quality_diagram_refuses_a_tree_that_differs_from_the_commands_digest(self):
         with tempfile.TemporaryDirectory() as tmp:
             tree = Path(tmp) / "tree.json"

@@ -69,6 +69,16 @@ CREATE = (
 )
 COLUMNS = ("item_id", "anchor_id", "candidate_id", "repeat", "questions_id", "questions_sha256", "attempts", "path_json",
            "threshold", "verdict", "min_confidence", "leaning", "error_json", "detail_json")
+CROSSCHECK_RELATIONS = ("unrelated", "compatible", "A restricts B", "B restricts A", "both")
+
+
+def crosscheck_text(table: str, record: dict) -> str:
+    """The already-validated text shared by crosscheck requests and their reports."""
+    if table == "decisions":
+        return record["decision"]["text"]
+    section = record["requirement_statement"]
+    context = section.get("text", "")
+    return "\n".join(([context] if context.strip() else []) + ["- " + x["text"] for x in section["statements"]])
 
 
 def open_tables() -> Result[Any, ClientError]:

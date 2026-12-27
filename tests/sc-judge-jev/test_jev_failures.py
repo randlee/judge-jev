@@ -3,6 +3,8 @@
 import json
 import contextlib
 import io
+import itertools
+from types import SimpleNamespace
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +20,90 @@ import test_jev_batch as batch_helpers  # noqa: E402
 from test_quality import INDEX, tree_answers  # noqa: E402
 from test_definitions import ADR, definition, iri, ttl  # noqa: E402
 from test_drift import OLD, NEW  # noqa: E402
+
+
+class CloseCancellationShapes(unittest.TestCase):
+    def test_legacy_close_filters_and_wheel_cancellation_keep_their_distinct_contracts(
+        self,
+    ):
+        """Each legacy discriminator independently suppresses close noise, even without the wheel's code.
+
+        The wheel rejects auth cancellation; changing this filter to canceled()
+        alone would change outcomes for injected and legacy close errors.
+        """
+        run = SimpleNamespace(
+            run_id={"value": "controlled-run"},
+            identity={"value": {}},
+            cancel=lambda: None,
+        )
+        args = SimpleNamespace(cmd="quality", project="fixture", repository_root=".")
+        for code, ident, category, prefix in itertools.product(
+            ("DECIDR.ERROR", "CANCELED"),
+            (None, "decision.cancelled"),
+            (None, "cancelled", "auth"),
+            (False, True),
+        ):
+            with self.subTest(code=code, ident=ident, category=category, prefix=prefix):
+                error = jj.ClientError(
+                    code,
+                    "decision.cancelled: stopped" if prefix else "stopped",
+                    data={"id": ident, "category": category},
+                )
+                legacy = (
+                    code == "CANCELED"
+                    or ident == "decision.cancelled"
+                    or category == "cancelled"
+                    or prefix
+                )
+                self.assertEqual(
+                    jj.decidr_client.canceled([error]),
+                    code == "CANCELED" and category != "auth",
+                )
+                with (
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "open_run",
+                        return_value={"ok": True, "value": run},
+                    ),
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "close_run",
+                        return_value={"ok": False, "error": error},
+                    ),
+                    mock.patch.object(
+                        jev_store, "open_tables", return_value=jj.Ok(None)
+                    ),
+                    mock.patch.object(
+                        jev_store, "insert_run", return_value=jj.Ok(None)
+                    ),
+                ):
+                    got = jj.on_run(
+                        args, "controlled", lambda _live: jj.Ok(("value", {}))
+                    )
+                self.assertEqual(got.ok, legacy)
+                if not legacy:
+                    self.assertIs(got.error, error)
+                with (
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "open_run",
+                        return_value={"ok": True, "value": run},
+                    ),
+                    mock.patch.object(
+                        jj.decidr_client, "close_run", return_value={"ok": True}
+                    ),
+                    mock.patch.object(
+                        jev_store, "open_tables", return_value=jj.Ok(None)
+                    ),
+                    mock.patch.object(
+                        jev_store, "insert_run", return_value=jj.Err(error)
+                    ),
+                    self.assertRaises(KeyboardInterrupt) as interrupted,
+                ):
+                    jj.on_run(
+                        args, "controlled", mock.Mock(side_effect=KeyboardInterrupt)
+                    )
+                self.assertEqual(interrupted.exception.args, () if legacy else (error,))
 
 
 class Interrupts(unittest.TestCase):
