@@ -383,8 +383,8 @@ The live request transport and local tree processing are:
   `session_id`, `request_id`, `project`, `agent_role`, `threshold`,
   `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's
   record id lives in judge-jev's own record of the line, its row in the
-  `judge_jev_results` table, which references the `session_id`. The Python core implements the port now; sc-agent's Jev
-  tool implements it later. The canonical `jev-batch-result/2` schema is
+  `judge_jev_results` table, which references the `session_id`. The canonical
+  `jev-batch-result/2` schema is
   the one the sc-decidr wheel ships as package data
   (`sc_agent/templates/jev-batch-result.schema.json`); judge-jev keeps no copy, so
   `assets/schemas/jev-batch-result.schema.json` is removed and judge-jev
