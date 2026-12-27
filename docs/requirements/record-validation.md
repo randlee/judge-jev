@@ -68,8 +68,10 @@ answers.
   (REQ-JEV-0205); answers select the branch and the verdict, never a model
   choosing the next questions.
 - A failing answer MUST report the decision-tree path that failed.
-- A live run MUST store every wave as output: the `session_id` of each of
-  its requests and the branch or verdict its answers selected.
+- A live run MUST store, as output, the `session_id` of each request of
+  every wave.
+- A live run MUST store, as output, the branch or verdict that the answers
+  of each wave selected.
 - The stored result of a per-statement wave MUST reference the `session_id`
   of every statement request it covers.
 
