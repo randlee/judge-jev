@@ -34,7 +34,7 @@ Crosscheck produces raw pair probabilities, but its JSON is hard to review at au
 
 ### Decision
 
-Add `crosscheck_report.py` to the installed judge-jev skill as a local report command. It takes one or more crosscheck run_ids, reads their stored results from judge-jev's tables, and reads the Raptor index snapshot that supplied the record text. It makes no Jev calls. Follow plan-anchor's `references/html-reporting-guidelines.md`: `reports_dir` in `.sc/judge-jev/settings.yaml` (default `site/reports/judge-jev`, relative to `.sc/`'s parent); `judge_jev_settings.py set reports_dir <folder>`; `--out` only for an owner-named folder.
+Add `crosscheck_report.py` to the installed judge-jev skill as a local report command. It takes one or more crosscheck run_ids, reads their stored results from the common result tables, and reads the Raptor index snapshot that supplied the record text. It makes no Jev calls. Follow plan-anchor's `references/html-reporting-guidelines.md`: `reports_dir` in `.sc/judge-jev/settings.yaml` (default `site/reports/judge-jev`, relative to `.sc/`'s parent); `judge_jev_settings.py set reports_dir <folder>`; `--out` only for an owner-named folder.
 
 Each displayed entry gets a strict, render-checked sc-compose XHTML panel. One strict, checked render builds the HTML page from top-level arrays and rendered panels. Markup, including the reports-index link, belongs to templates; scripts assemble no HTML. No plan-anchor implementation is copied: use sc-compose for rendering and judge-jev's existing settings and envelope boundaries. Any generic renderer extraction belongs at its shared source rather than in a fork here.
 
