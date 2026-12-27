@@ -10,6 +10,8 @@ import unittest
 from unittest import mock
 
 from jev_support import Loopback, isolated_test_environment
+from jev_support import compose_jobs
+
 import jev_judge as jj
 from test_definitions import ADR, definition, iri, ttl
 from test_jev_judge import plan_answers, request_line, run_cli, write
@@ -177,7 +179,12 @@ class ProjectTests(unittest.TestCase):
         run = mock.Mock(run_id={"ok": True, "value": "r"}, send_batch=send_batch)
         live = jj.Live(run, "r", {"repo": "r", "project": "p"}, None)
         lines = [request_line(str(i)) for i in range(3)]
-        got = jj.judge_batch(lines, jj.quality_settings(False), None, live)
+        got = jj.judge_jobs(
+            compose_jobs(lines, jj.quality_settings(False)),
+            jj.quality_settings(False),
+            None,
+            live,
+        )
         self.assertEqual(
             [outcome.line["error"]["code"] for outcome in got.value],
             ["DECIDR.CONFIG"] * 3,

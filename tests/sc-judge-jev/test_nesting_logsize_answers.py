@@ -236,7 +236,7 @@ class DeepInputIsATypedError(unittest.TestCase):
 
 
 def counting_pump(sent):
-    real = jj.judge_batch
+    real = jj.judge_jobs
 
     def counting(lines, *args, **kwargs):
         sent.extend(lines)
@@ -321,7 +321,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(argv)
         return code, out, len(sent)
@@ -336,7 +336,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(
                 [
@@ -544,7 +544,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(["batch", "--input", src, "--answers-file", fixture])
         self.assertEqual(

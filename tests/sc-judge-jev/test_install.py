@@ -438,10 +438,9 @@ class HarnessTargetTests(unittest.TestCase):
         self.assertEqual(inst.status(repo.root).value["state"], "not_installed")
         lock = repo.path(inst.LOCK_RELPATH)
         lock.parent.mkdir(parents=True)
-        self.assertEqual(VERSION, "0.14.0")
         for version, state in (
             ("0.0.1", "older"),
-            ("0.14.0", "current"),
+            (VERSION, "current"),
             ("99.0.0", "newer"),
         ):
             with self.subTest(version=version):

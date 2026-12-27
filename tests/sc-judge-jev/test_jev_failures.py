@@ -122,7 +122,7 @@ class Interrupts(unittest.TestCase):
     def assert_canceled_run(self, argv, verdicts=0):
         """The command is canceled, and the tables say so: one canceled run holding ``verdicts`` rows."""
         with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
-            live.release_mock_calls(jj.walk_tree, jj.judge_batch, jj.compare_summary)
+            live.release_mock_calls(jj.walk_tree, jj.judge_jobs, jj.compare_summary)
             self.assert_canceled(run_cli(argv))
             self.assertEqual(
                 live.rows("SELECT status, summary_json FROM result_runs"),
@@ -221,13 +221,13 @@ class Interrupts(unittest.TestCase):
             "input.jsonl",
             batch_helpers.jsonl(batch_helpers.BatchTests.LINES),
         )
-        with mock.patch.object(jj, "judge_batch", side_effect=KeyboardInterrupt):
+        with mock.patch.object(jj, "judge_jobs", side_effect=KeyboardInterrupt):
             self.assert_canceled_run(["batch", "--input", source])
 
     def test_an_interrupted_drift_is_a_canceled_run(self):
         old = write(self.root, "old.json", OLD)
         new = write(self.root, "new.json", NEW)
-        with mock.patch.object(jj, "judge_batch", side_effect=KeyboardInterrupt):
+        with mock.patch.object(jj, "judge_jobs", side_effect=KeyboardInterrupt):
             self.assert_canceled_run(
                 ["drift", "--old-index", old, "--new-index", new]
                 + ["--req", "REQ-T-0001", "--controls", "0"]

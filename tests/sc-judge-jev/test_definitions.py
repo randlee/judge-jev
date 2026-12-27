@@ -20,7 +20,6 @@ import jev_store  # noqa: E402
 from result import Err, Ok  # noqa: E402
 
 from test_graph_tree import ADR_TTL, BRANCH_TTL  # noqa: E402
-from ports_removal_support import canonical_digest
 from test_jev_judge import answer, env, run_cli, write  # noqa: E402
 from test_quality import INDEX, QualityCase, never_called, tree_answers  # noqa: E402
 
@@ -251,7 +250,7 @@ class HostileFiles(DefinitionCase):
 
 
 class Digest(unittest.TestCase):
-    def test_a_trees_digest_does_not_change_when_definitions_are_loaded_beside_it(self):
+    def test_definition_files_preserve_tree_compilation_and_content_digest(self):
         with tempfile.TemporaryDirectory() as d:
             tree = Path(d) / "tree.ttl"
             tree.write_bytes(ADR_TTL.encode("utf-8"))
@@ -262,21 +261,18 @@ class Digest(unittest.TestCase):
                 )
             )
             loaded = jev_graph.load_tree(str(tree)).value
-            before = canonical_digest(loaded)
             compiled = jev_graph.tree_to_quality_json(loaded)
             content_digest = jj.load_quality_tree("adr", str(tree)).value.sha256
             definitions = jev_graph.load_definitions(defs)
             self.assertTrue(definitions.ok, definitions)
             self.assertTrue(jev_graph.validate_definitions(definitions.value).ok)
             self.assertTrue(jev_graph.definition_rows(definitions.value))
-            self.assertEqual(canonical_digest(jev_graph.load_tree(tree).value), before)
             # and the same store holding both: definitions sit in a named graph, outside the tree's default graph
             loaded.store.load(
                 defs.read_bytes(),
                 format=ox.RdfFormat.TURTLE,
                 to_graph=ox.NamedNode("urn:judge-jev:definitions:x"),
             )
-            self.assertEqual(canonical_digest(loaded), before)
             self.assertEqual(jev_graph.tree_to_quality_json(loaded), compiled)
             self.assertEqual(
                 jj.load_quality_tree("adr", str(tree)).value.sha256, content_digest

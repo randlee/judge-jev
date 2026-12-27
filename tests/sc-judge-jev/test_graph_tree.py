@@ -13,6 +13,10 @@ from pathlib import Path
 
 import pyoxigraph as ox
 
+from rdflib import Graph, Namespace
+from rdflib.collection import Collection
+from rdflib.namespace import OWL, RDF, RDFS
+
 from jev_support import SKILL
 import jev_graph  # noqa: E402
 import jev_judge as jj  # noqa: E402
@@ -471,6 +475,43 @@ class MalformedTests(GraphCase):
         path = Path(self.dir) / "bad.ttl"
         path.write_bytes(b"\xff\xfe\x00")
         self.assertEqual(jev_graph.load_tree(str(path)).error.code, "INPUT.MALFORMED")
+
+
+class OntologyDomains(unittest.TestCase):
+    def test_shared_vocabulary_domains(self):
+        graph = Graph().parse(SKILL / "assets/ontology/judge-jev.ttl", format="turtle")
+        jj_vocab = Namespace("urn:judge-jev:ontology#")
+        for name in (
+            "Tree",
+            "Node",
+            "Wave",
+            "Leaf",
+            "Question",
+            "Option",
+            "Rule",
+            "BranchRule",
+            "VerdictRule",
+            "Condition",
+            "Definition",
+            "Attachment",
+        ):
+            self.assertIn((jj_vocab[name], RDF.type, OWL.Class), graph)
+        expected = {
+            "node": {"Tree"},
+            "option": {"Question"},
+            "record": {"Attachment"},
+            "id": {"Tree", "Node", "Question"},
+            "rank": {"Question", "Rule", "Option"},
+            "verdict": {"Leaf", "VerdictRule"},
+        }
+        for name, domains in expected.items():
+            with self.subTest(property=name):
+                domain = graph.value(jj_vocab[name], RDFS.domain)
+                union = graph.value(domain, OWL.unionOf)
+                actual = (
+                    set(Collection(graph, union)) if union is not None else {domain}
+                )
+                self.assertEqual(actual, {jj_vocab[value] for value in domains})
 
 
 if __name__ == "__main__":
