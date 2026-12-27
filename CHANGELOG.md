@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.3 — 2026-12-27
+
+- Retire the unused Transport/GraphStore adapters, run-triple projection/rebuild modules and their exclusive graph helpers. Keep stored rule ranks, record IRIs and definition/session references unchanged.
+- Remove the run vocabulary from the ontology while preserving tree, question and attachment domains; remove the Run triples diagram node. Preserve all shipped tree requests and digests.
+- Keep the unknown-repository record-IRI fallback in its existing caller and remove the obsolete module hint from the invalid-record-IRI message.
+
 ## 0.13.2 — 2026-12-27
 
 - Share record selection, replay/live dispatch, crosscheck text and relation names, CLI usage parsing, and model/threshold defaults across judge-jev's scripts. Keep `--anchors` accepted.
