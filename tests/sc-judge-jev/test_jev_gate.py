@@ -585,6 +585,7 @@ class ErrorTests(GateCase):
             after = store.read_run(run_id)
             self.assertIsInstance(after, store.Ok)
             self.assertEqual(after.value, before.value)
+            del database
 
     def test_usage_errors_are_validation_input(self):
         for argv in ([], ["--threshold", "2", "x.json"], ["--no-such-flag"]):
