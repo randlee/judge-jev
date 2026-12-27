@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.13.0 — 2026-12-26
+
+- Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.2, <0.7). Every command needs the wheel, except for `--help`.
+- Store results in three append-only tables of sc-agent's session database (`sessions.sqlite3` in `$SC_AGENT_HOME`) instead of the judge-jev log. `jev_gate.py` and `crosscheck_report.py` take run ids instead of files.
+- `quality`, `drift`, `compare-definition`, `crosscheck` and a `batch` without repeats may be answered from sc-agent's reply cache; `quality --no-cache` asks again. A request made more than once in one command is always sent. `jev_gate.py` refuses runs that share an answer (`INPUT.RUN_REPEATED`).
+- A missing project stops a live command before its first request.
+- `quality`, `drift` and `compare-definition` show progress on stderr when it is a terminal.
+- `drift --dry-run` shows the full composed request of each entry, with its model and state (it showed only the batch line the request is made from).
+- A run whose stored rows and sessions disagree is refused with `INPUT.RUN_MISMATCH`. When ending a run fails after another error, the first error is reported and the later one is in its `data.causes`.
+- Remove `--run-name`, `--max-request-bytes`, the request size limit (`JEV.CONTEXT_EXCEEDED`), the committed client and the batch result schema.
+
 ## 0.12.18 — 2026-12-26
 
 - Pin the generated Decidr client and runtime launcher to sc-decidr 0.6.0.

@@ -22,7 +22,7 @@ SHIPPED_TREES = ("quality-req.json", "quality-adr.json", "quality-nfr.json")
 
 
 def validate(*argv):
-    """Run `validate` in-process with Jev, the run log and remote-consent gate all forbidden."""
+    """Run `validate` in-process with Jev, the run and remote-consent gate all forbidden."""
     with (
         env(),
         mock.patch.multiple(
@@ -31,7 +31,9 @@ def validate(*argv):
             call_batch_results=tq.never_called,
         ),
         mock.patch.object(
-            jj, "open_run_log", side_effect=AssertionError("validate wrote a log")
+            jj.decidr_client,
+            "open_run",
+            side_effect=AssertionError("validate opened a run"),
         ),
         mock.patch.object(
             jj.decidr_client,
@@ -47,11 +49,11 @@ class ValidateKinds(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
 
     def accepted(self, flag, path, kind):
         code, out = validate(flag, str(path))
@@ -150,12 +152,8 @@ class ValidateKinds(unittest.TestCase):
             out,
         )
 
-    def test_requests_use_the_gate_and_cap_batch_uses(self):
+    def test_requests_use_the_gate_batch_uses(self):
         big = write(self.d, "big.jsonl", jsonl([request_line(text="x" * 30000)]))
-        self.assertIn(
-            "over --max-request-bytes 24000",
-            self.refused("--requests", big, "JEV.CONTEXT_EXCEEDED"),
-        )
         dev = write(
             self.d,
             "dev.jsonl",
@@ -168,15 +166,13 @@ class ValidateKinds(unittest.TestCase):
                 ]
             ),
         )
-        code, out = validate(
-            "--requests", dev, "--gate", "dev"
-        )  # the dev gate's cap is larger
+        code, out = validate("--requests", dev, "--gate", "dev")
         self.assertEqual(code, 0, out)
         self.assertEqual(
             validate("--requests", big, "--gate", "dev")[1]["error"]["code"],
             "QUESTIONS.ROLES",
         )  # plan questions, dev roles
-        code, out = validate("--requests", big, "--max-request-bytes", "70000")
+        code, out = validate("--requests", big)
         self.assertEqual(code, 0, out)
 
     def test_raw_json_no_value_can_express_is_input_malformed(self):
@@ -204,11 +200,11 @@ class FieldPaths(unittest.TestCase):
         td = tempfile.TemporaryDirectory()
         self.addCleanup(td.cleanup)
         self.d = Path(td.name)
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
         self.adr = json.loads(
             (tq.QUESTIONS / "quality-adr.json").read_text(encoding="utf-8")
         )

@@ -41,7 +41,7 @@ judge-jev doctor [<path>...] [--index <file>]
 ```
 
 `validate` checks a file with the model judge-jev applies to it before its
-first request: no Jev call, no key, no log (REQ-JEV-0210). Check a tree
+first request: no Jev call, no key, nothing stored (REQ-JEV-0210). Check a tree
 variation with `judge-jev validate --tree <file>` before a run.
 
 A **definition** (`.sc/judge-jev/*.definitions.ttl`) tells Jev what a term
@@ -112,7 +112,7 @@ From a checkout of this repository the same command is `uv run plugins/sc-judge-
 
 | Need | For | Notes |
 | --- | --- | --- |
-| `uv` | the installer and every `jev_judge.py` run | `uv run --script` supplies the Python dependencies (pydantic, sc-observability, PyYAML, pyoxigraph, pyshacl) |
+| `uv` | the installer and every `jev_judge.py` run | `uv run --script` supplies the Python dependencies (pydantic, sc-decidr, PyYAML, pyoxigraph, pyshacl) |
 | Python 3.11+ | everything | |
 | Raptor (`integration/judge-jev`, pinned at `8ce2be8363318be2f7c2e2b79d1f646399cab2fd`) and a Rust toolchain | building the record index | `git clone https://github.com/randlee/raptor && git -C raptor checkout 8ce2be8363318be2f7c2e2b79d1f646399cab2fd`, then `uv venv raptor/.venv -p 3.11 && uv pip install -p raptor/.venv/bin/python ./raptor markdown`; see `raptor/templates/README.md` |
 | `TYPESAFE_API_KEY` | live Jev calls | sc-agent checks `.env`, then the process environment, then the platform credential store |

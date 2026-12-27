@@ -39,11 +39,11 @@ class ConventionCase(unittest.TestCase):
     def setUp(self):
         self.td = tempfile.TemporaryDirectory()
         self.d = Path(self.td.name).resolve()
-        _log_environment = mock.patch.dict(
-            os.environ, {"JUDGE_JEV_LOG_ROOT": str(self.d / "logs")}
+        _home_environment = mock.patch.dict(
+            os.environ, {"SC_AGENT_HOME": str(self.d / "sc-agent")}
         )
-        _log_environment.start()
-        self.addCleanup(_log_environment.stop)
+        _home_environment.start()
+        self.addCleanup(_home_environment.stop)
         self.addCleanup(self.td.cleanup)
 
     def run_script(self, script, *argv):

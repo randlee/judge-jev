@@ -4,6 +4,7 @@
 # dependencies = [
 #   "pyyaml>=5.1",
 #   "sc-compose>=1.10.1",
+#   "sc-decidr>=0.6.2,<0.7",
 # ]
 # ///
 """Install judge-jev (the judge-jev skill) into a folder.
@@ -188,6 +189,10 @@ REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 10, 1)
 SC_COMPOSE_SPEC = "sc-compose>=1.10.1"
+SC_DECIDR_FLOOR = (0, 6, 2)
+SC_DECIDR_CEILING = (0, 7, 0)
+SC_DECIDR_SPEC = "sc-decidr>=0.6.2,<0.7"
+CLIENT_SCRIPT = "scripts/decidr_client.py"  # rendered from the installed sc-decidr wheel's own template
 IGNORED = frozenset({"__pycache__", ".DS_Store"})
 ERROR_EXIT = 2
 
@@ -207,10 +212,8 @@ def version_tuple(version: Optional[str]) -> Optional[Tuple[int, int, int]]:
 @dataclass(frozen=True)
 class Package:
     version: str
-    sc_decidr_version: str
-    sitr_version: str
     skill: Tuple[str, ...]  # paths under .<target>/skills/judge-jev/
-    rendered: frozenset  # skill paths rendered from <rel>.j2
+    rendered: frozenset  # skill paths rendered from <rel>.j2, and CLIENT_SCRIPT
     agents: Tuple[str, ...]  # agent file names, the same for every target
     legacy_skill: Dict[str, Set[str]]
     legacy_agents: Dict[str, Dict[str, Set[str]]]
@@ -262,22 +265,6 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
     if not isinstance(version, str) or version_tuple(version) is None:
         return err(bad, f"{plugin_dir / 'plugin.json'} declares no X.Y.Z version")
     skill_src = plugin_dir / "install" / "templates" / "skills" / SKILL_NAME
-    runtime_template = skill_src / "scripts" / "jev_judge.py.j2"
-    try:
-        runtime_text = runtime_template.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
-        return err(
-            bad, f"{runtime_template} could not be read: {type(exc).__name__}: {exc}"
-        )
-    decidr_match = re.search(
-        r'^\s*#\s*"sc-decidr==([0-9]+\.[0-9]+\.[0-9]+)",\s*$', runtime_text, re.M
-    )
-    if decidr_match is None:
-        return err(
-            bad, f"{runtime_template} must pin sc-decidr to an exact X.Y.Z version"
-        )
-    sc_decidr_version = decidr_match.group(1)
-    sitr_version = sc_decidr_version
     agents_src = plugin_dir / "install" / "templates" / "agents"
     harness = plugin_dir / "install" / "harness"
     if not skill_src.is_dir():
@@ -299,7 +286,8 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
             bad,
             f"install/templates/skills/{SKILL_NAME}/{REGISTRY} would shadow the per-target registry",
         )
-    skill.append(REGISTRY)
+    skill += [REGISTRY, CLIENT_SCRIPT]
+    rendered.add(CLIENT_SCRIPT)
     agents = []
     for path in (
         _tree(agents_src) if agents_src.is_dir() else []
@@ -332,8 +320,6 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
     return Ok(
         Package(
             version,
-            sc_decidr_version,
-            sitr_version,
             tuple(sorted(skill)),
             frozenset(rendered),
             tuple(agents),
@@ -346,41 +332,73 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
 # ---------------------------------------------------------------- dependencies
 
 
-def check_sc_compose() -> Result[Any, ToolError]:
+@dataclass(frozen=True)
+class Wheel:
+    module: ModuleType
+    version: str
+
+
+def _check_wheel(
+    name: str, floor: Tuple[int, ...], ceiling: Optional[Tuple[int, ...]], spec: str
+) -> Result[Wheel, ToolError]:
+    code = "DEPENDENCY." + name.upper().replace("-", "_")
     action = (
-        f"Run with `uv run {Path(__file__).name}` (it installs {SC_COMPOSE_SPEC} itself), or "
-        f"python3 -m pip install '{SC_COMPOSE_SPEC}' (CPython 3.11 wheels)."
+        f"Run with `uv run {Path(__file__).name}` (it installs {spec} itself), or "
+        f"python3 -m pip install '{spec}' (CPython 3.11 wheels)."
     )
     try:
-        module = importlib.import_module("sc_compose")
-    except ImportError as exc:
-        return err(
-            "DEPENDENCY.SC_COMPOSE",
-            f"the sc-compose wheel is not importable: {exc}",
-            action,
+        module = importlib.import_module(
+            {"sc-decidr": "sc_agent"}.get(name, name.replace("-", "_"))
         )
+    except ImportError as exc:
+        return err(code, f"the {name} wheel is not importable: {exc}", action)
     try:
         from importlib import metadata
 
-        version = metadata.version("sc-compose")
+        version = metadata.version(name)
     except (
         Exception
     ) as exc:  # metadata lookups raise several types; any means "unknown"
         return err(
-            "DEPENDENCY.SC_COMPOSE",
-            f"the sc-compose wheel version is unknown: {type(exc).__name__}",
+            code,
+            f"the {name} wheel version is unknown: {type(exc).__name__}",
             action,
         )
     parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)", version)
     triple = tuple(int(p) for p in parts.groups()) if parts else None
-    if triple is None or triple < SC_COMPOSE_FLOOR:
+    if triple is None or triple < floor or (ceiling and triple >= ceiling):
         return err(
-            "DEPENDENCY.SC_COMPOSE",
-            f"the sc-compose wheel is {version}; this installer needs {SC_COMPOSE_SPEC}",
+            code,
+            f"the {name} wheel is {version}; this installer needs {spec}",
             action,
             data={"version": version},
         )
-    return Ok(module)
+    return Ok(Wheel(module, version))
+
+
+def check_sc_compose() -> Result[Any, ToolError]:
+    found = _check_wheel("sc-compose", SC_COMPOSE_FLOOR, None, SC_COMPOSE_SPEC)
+    return found if isinstance(found, Err) else Ok(found.value.module)
+
+
+def check_sc_decidr() -> Result[Wheel, ToolError]:
+    return _check_wheel("sc-decidr", SC_DECIDR_FLOOR, SC_DECIDR_CEILING, SC_DECIDR_SPEC)
+
+
+def client_template(sc_decidr: Wheel) -> Path:
+    """The client template the installed sc-decidr wheel ships."""
+    return Path(sc_decidr.module.__file__).parent / "templates" / "consumer.py.j2"
+
+
+def render_variables(version: str, sc_decidr: Wheel) -> Dict[str, Any]:
+    """The variables of every install template, the wheel's client template included."""
+    return {
+        "version": version,
+        "sc_decidr_version": sc_decidr.version,
+        "client_name": SKILL_NAME,
+        "tool_version": version,
+        "sitr": True,
+    }
 
 
 # ---------------------------------------------------------------- rendering
@@ -399,7 +417,7 @@ def _compose_call(sc_compose: Any, call: Any, *args: Any, **kwargs: Any) -> Any:
 
 
 def _render_sc_compose(
-    sc_compose: Any, template: Path, variables: Dict[str, str]
+    sc_compose: Any, template: Path, variables: Dict[str, Any]
 ) -> str:
     policy_type, request_type = sc_compose.ComposePolicy, sc_compose.ComposeRequest
     policy = _compose_call(
@@ -421,14 +439,10 @@ def _render_sc_compose(
 
 
 def render_template(
-    sc_compose: Any,
-    template: Path,
-    version: str,
-    extra_variables: Optional[Dict[str, str]] = None,
+    sc_compose: Any, template: Path, variables: Dict[str, Any]
 ) -> Result[str, ToolError]:
-    """Strict sc-compose render with package metadata and declared runtime versions."""
+    """Strict sc-compose render of one template."""
     template = template.resolve()
-    variables = {"version": version, **(extra_variables or {})}
     try:
         text = _render_sc_compose(sc_compose, template, variables)
     except ComposeRenderError as exc:
@@ -447,9 +461,14 @@ class Renderer:
     """Renders and caches the installed bytes of one package and version."""
 
     def __init__(
-        self, sc_compose: Any, package: Package, plugin_dir: Path = PLUGIN_DIR
+        self,
+        sc_compose: Any,
+        sc_decidr: Wheel,
+        package: Package,
+        plugin_dir: Path = PLUGIN_DIR,
     ) -> None:
         self.sc_compose = sc_compose
+        self.sc_decidr = sc_decidr
         self.package = package
         self.plugin_dir = plugin_dir
         self.skill_src = plugin_dir / "install" / "templates" / "skills" / SKILL_NAME
@@ -463,11 +482,7 @@ class Renderer:
             out = render_template(
                 self.sc_compose,
                 template,
-                self.package.version,
-                {
-                    "sc_decidr_version": self.package.sc_decidr_version,
-                    "sitr_version": self.package.sitr_version,
-                },
+                render_variables(self.package.version, self.sc_decidr),
             )
             if isinstance(out, Err):
                 return out
@@ -477,6 +492,8 @@ class Renderer:
     def skill_source(self, rel: str, target: str) -> Path:
         if rel == REGISTRY:
             return self.harness / target / REGISTRY
+        if rel == CLIENT_SCRIPT:
+            return client_template(self.sc_decidr)
         return self.skill_src / (f"{rel}.j2" if rel in self.package.rendered else rel)
 
     def skill_file(self, rel: str, target: str) -> Result[bytes, ToolError]:
@@ -1289,7 +1306,10 @@ def install(opts: Options, *, plugin_dir: Path = PLUGIN_DIR) -> Result[dict, Too
     sc_compose = check_sc_compose()
     if isinstance(sc_compose, Err):
         return sc_compose
-    renderer = Renderer(sc_compose.value, package.value, plugin_dir)
+    sc_decidr = check_sc_decidr()
+    if isinstance(sc_decidr, Err):
+        return sc_decidr
+    renderer = Renderer(sc_compose.value, sc_decidr.value, package.value, plugin_dir)
     planned = build_plan(
         root.value,
         package.value,

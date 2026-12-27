@@ -8,9 +8,10 @@ import tempfile
 import unittest
 from unittest import mock
 
-from jev_support import SKILL
+from jev_support import SKILL, Loopback, isolated_test_environment
 import jev_judge as jj
-from test_jev_judge import run_cli, typed_answers, write
+import jev_store
+from test_jev_judge import run_cli, write
 from test_quality import requirement
 
 A, B, N, D = "REQ-T-0001", "REQ-T-0002", "NFR-T-0001", "ADR-T-0001"
@@ -66,12 +67,14 @@ class Crosscheck(unittest.TestCase):
         self.root = Path(scratch.name)
         patch = mock.patch.dict(
             os.environ,
-            {
-                "HOME": str(self.root),
-                "USERPROFILE": str(self.root),
-                "JUDGE_JEV_LOG_ROOT": str(self.root / "logs"),
-                "PATH": os.environ.get("PATH", ""),
-            },
+            isolated_test_environment(
+                {
+                    "HOME": str(self.root),
+                    "USERPROFILE": str(self.root),
+                    "SC_AGENT_HOME": str(self.root / "sc-agent"),
+                    "PATH": os.environ.get("PATH", ""),
+                }
+            ),
             clear=True,
         )
         patch.start()
@@ -80,6 +83,9 @@ class Crosscheck(unittest.TestCase):
         self.template = json.loads(
             (SKILL / "assets/questions/crosscheck.json").read_text()
         )
+
+    def live(self, *extra):
+        return run_cli(["crosscheck", "--req", A, "--index", self.index, *extra])
 
     def cli(self, *extra, dry=True):
         with (
@@ -103,7 +109,7 @@ class Crosscheck(unittest.TestCase):
 
     def test_dry_run_counts_full_text_and_two_questions_per_partner(self):
         with (
-            mock.patch.object(jj, "open_run_log") as log,
+            mock.patch.object(jj.decidr_client, "open_run") as opened,
             mock.patch.object(jj.decidr_client, "remote_preflight") as consent,
         ):
             code, out = self.cli("--against", B, "--against", D, "--against", N)
@@ -123,7 +129,7 @@ class Crosscheck(unittest.TestCase):
             self.assertIn(B, instructions)
             self.assertIn("Definitions: log means append a row.", instructions)
             self.assertIn("- The CLI MUST NOT log a failure.", instructions)
-        log.assert_not_called()
+        opened.assert_not_called()
         consent.assert_not_called()
 
     def test_split_keeps_source_statement_indices_and_adrs_whole(self):
@@ -199,39 +205,21 @@ class Crosscheck(unittest.TestCase):
                 code, out = self.cli("--against", selector)
                 self.assertEqual((code, out["error"]["code"]), (2, "RECORD.STATEMENTS"))
 
-    def test_count_and_byte_limits_pack_without_truncation(self):
+    def test_the_count_limit_packs_without_truncation(self):
         code, out = self.cli("--against-all", "--per-request", "2")
         self.assertEqual(code, 0, out)
         self.assertEqual(out["data"]["requests"], 2)
-        template = jj.crosscheck_questions(self.template, "fixture").value
-        a = {"id": A, "text": "A"}
-        partners = [
-            jj.CrosscheckPartner(B, "漢" * 20),
-            jj.CrosscheckPartner(N, "N" * 20),
+        packs = [
+            [q["instructions"] for q in body["questions"].values()]
+            for body in out["data"]["request_bodies"]
         ]
-        cap = max(
-            len(json.dumps(jj.crosscheck_request(a, [p], template)).encode())
-            for p in partners
-        )
-        packed = jj.crosscheck_packs(a, partners, template, 8, cap)
-        self.assertEqual(packed, jj.Ok([[partners[0]], [partners[1]]]))
-        exact = len(
-            json.dumps(jj.crosscheck_request(a, partners[:1], template)).encode()
-        )
-        self.assertIsInstance(
-            jj.crosscheck_packs(a, partners[:1], template, 8, exact), jj.Ok
-        )
-        self.assertIsInstance(
-            jj.crosscheck_packs(a, partners[:1], template, 8, exact - 1), jj.Err
-        )
+        self.assertEqual([len(pack) for pack in packs], [4, 2])
+        for number, partner in ((0, B), (0, N), (1, D)):
+            self.assertTrue(any(partner in text for text in packs[number]), partner)
 
-    def test_oversize_or_invalid_input_is_refused_before_send(self):
-        code, out = self.cli("--against", B, "--max-request-bytes", "100")
-        self.assertEqual((code, out["error"]["code"]), (2, "JEV.CONTEXT_EXCEEDED"))
-        self.assertIn(B, out["error"]["message"])
-        for args in (("--per-request", "0"), ("--max-request-bytes", "0")):
-            code, out = self.cli("--against", B, *args)
-            self.assertEqual((code, out["error"]["code"]), (2, "VALIDATION.INPUT"))
+    def test_invalid_input_is_refused_before_send(self):
+        code, out = self.cli("--against", B, "--per-request", "0")
+        self.assertEqual((code, out["error"]["code"]), (2, "VALIDATION.INPUT"))
         index = copy.deepcopy(INDEX)
         index["diagnostics"]["issues"] = [{"id": B, "rule": "CONTROLLED"}]
         self.index = write(self.root, "blocked.json", index)
@@ -246,21 +234,16 @@ class Crosscheck(unittest.TestCase):
             "answers.json",
             {"*": answer_maps(dry["data"]["request_bodies"][0]["questions"])},
         )
-        with mock.patch.object(
-            jj, "log_result_line", wraps=jj.log_result_line
-        ) as logged:
-            code, out = self.cli(
-                "--against", B, "--split", "--answers-file", fixture, dry=False
-            )
+        code, out = self.cli(
+            "--against", B, "--split", "--answers-file", fixture, dry=False
+        )
         self.assertEqual(code, 0, out)
         self.assertEqual(out["data"]["model"], "fixture")
         self.assertEqual(
             [e["statement_index"] for e in out["data"]["entries"]], [1, 2, 3, 4]
         )
-        self.assertEqual(
-            logged.call_args.args[1]["threshold"], jj.quality_settings(False).threshold
-        )
-        self.assertIsNone(logged.call_args.args[1]["verdict"])
+        self.assertIsNone(out["data"]["run_id"])
+        self.assertFalse((self.root / "sc-agent").exists())
         for entry in out["data"]["entries"]:
             self.assertEqual(
                 set(entry),
@@ -280,53 +263,34 @@ class Crosscheck(unittest.TestCase):
             self.assertEqual(set(entry["relation"]), set(jj.CROSSCHECK_RELATIONS))
             self.assertNotIn("Its record defines", entry["statement"])
 
-    def test_success_and_refusal_log_lines_match_the_declared_schema(self):
-        try:
-            import jsonschema
-        except ImportError:
-            self.skipTest("jsonschema is not installed")
-        schema = json.loads(
-            (SKILL / "assets/schemas/jev-batch-result.schema.json").read_text(
-                encoding="utf-8"
+    def test_a_live_run_reads_back_from_the_tables_as_its_output(self):
+        with Loopback(lambda body: answer_maps(body["questions"])) as live:
+            code, out = self.live("--against-all", "--split", "--per-request", "4")
+            self.assertEqual(code, 0, out)
+            run_id = out["data"]["run_id"]
+            self.assertEqual(jev_store.crosscheck_result(run_id).value, out)
+            rows = jev_store.read_run(run_id).value["results"]
+        self.assertEqual(len(live.bodies), 2)
+        self.assertEqual((len(rows), out["data"]["model"]), (6, live.model))
+        for row in rows:
+            self.assertEqual((row["item_id"], row["attempts"]), (A, 1))
+            self.assertEqual((row["threshold"], row["verdict"]), (None, None))
+            self.assertEqual(
+                row["sessions"][0]["request"]["state"], live.bodies[0]["state"]
             )
-        )
-        validator = jsonschema.Draft202012Validator(schema)
-        for refused in (False, True):
 
-            def transport(body, **kwargs):
-                self.assertEqual(body["model"], jj.DEFAULT_MODEL)
-                if refused:
-                    return {
-                        "ok": False,
-                        "error": jj.ClientError("DECIDR.CONFIG", "controlled refusal"),
-                    }
-                return {
-                    "ok": True,
-                    "value": typed_answers(answer_maps(body["questions"])),
-                    "model_answered": "controlled-model",
-                    "attempts": 1,
-                }
-
-            with (
-                self.subTest(refused=refused),
-                mock.patch.object(
-                    jj.decidr_client, "call_result", side_effect=transport
-                ),
-                mock.patch.object(
-                    jj.decidr_client,
-                    "remote_preflight",
-                    return_value={"ok": True, "value": None},
-                ),
-                mock.patch.object(
-                    jj, "log_result_line", wraps=jj.log_result_line
-                ) as logged,
-            ):
-                code, out = run_cli(
-                    ["crosscheck", "--req", A, "--against", B, "--index", self.index]
-                )
-            self.assertEqual(code, 2 if refused else 0, out)
-            logged.assert_called_once()
-            validator.validate(jj.decidr_client.json_answers(logged.call_args.args[1]))
+    def test_a_refused_request_fails_the_run_and_stores_no_verdict(self):
+        with Loopback(lambda _body: (400, {"error": "controlled refusal"})) as live:
+            code, out = self.live("--against", B)
+            self.assertEqual((code, out["success"]), (2, False), out)
+            ((run_id, status, summary),) = live.rows(
+                "SELECT run_id, status, summary_json FROM judge_jev_runs"
+            )
+            self.assertEqual(live.rows("SELECT * FROM judge_jev_results"), [])
+            refused = jev_store.crosscheck_result(run_id)
+        self.assertEqual(status, "failed")
+        self.assertEqual(json.loads(summary)["error"]["code"], out["error"]["code"])
+        self.assertEqual(refused.error.code, "INPUT.RUN_FAILED")
 
     def test_against_all_split_reports_empty_records_without_aborting(self):
         index = copy.deepcopy(INDEX)
@@ -372,25 +336,12 @@ class Crosscheck(unittest.TestCase):
             )
             with (
                 self.subTest(translated=translated),
+                Loopback(lambda body: answer_maps(body["questions"])) as live,
                 mock.patch.object(jj.decidr_client, "call_result", **options) as call,
-                mock.patch.object(
-                    jj.decidr_client,
-                    "remote_preflight",
-                    return_value={"ok": True, "value": None},
-                ),
             ):
-                code, out = run_cli(
-                    [
-                        "crosscheck",
-                        "--req",
-                        A,
-                        "--against-all",
-                        "--per-request",
-                        "1",
-                        "--index",
-                        self.index,
-                    ]
-                )
+                code, out = self.live("--against-all", "--per-request", "1")
+                runs = live.rows("SELECT status FROM judge_jev_runs")
+            self.assertEqual([tuple(row) for row in runs], [("canceled",)])
             self.assertEqual(code, 130, out)
             self.assertTrue(out["canceled"])
             self.assertEqual(out["error"]["code"], "CANCELED")
@@ -405,86 +356,35 @@ class Crosscheck(unittest.TestCase):
         )
         path = write(self.root, "override.json", override)
 
-        def transport(body, **kwargs):
-            self.assertEqual(kwargs["project"], "chosen")
-            self.assertEqual(set(body["state"]), {"a"})
-            self.assertTrue(
-                body["questions"]["b1_relation"]["instructions"].startswith(
-                    "OVERRIDE " + B
-                )
+        with Loopback(
+            lambda body: answer_maps(body["questions"]), project=None
+        ) as live:
+            code, out = self.live(
+                "--against", B, "--questions", path, "--project", "chosen"
             )
-            return {
-                "ok": True,
-                "value": typed_answers(answer_maps(body["questions"])),
-                "model_answered": "controlled-model",
-                "attempts": 1,
-            }
-
-        with (
-            mock.patch.object(
-                jj.decidr_client, "call_result", side_effect=transport
-            ) as call,
-            mock.patch.object(
-                jj.decidr_client,
-                "remote_preflight",
-                return_value={"ok": True, "value": None},
-            ),
-        ):
-            code, out = run_cli(
-                [
-                    "crosscheck",
-                    "--req",
-                    A,
-                    "--against",
-                    B,
-                    "--index",
-                    self.index,
-                    "--questions",
-                    path,
-                    "--project",
-                    "chosen",
-                ]
-            )
+            projects = live.rows("SELECT project FROM judge_jev_runs")
         self.assertEqual(code, 0, out)
-        call.assert_called_once()
+        self.assertEqual([tuple(row) for row in projects], [("chosen",)])
+        (body,) = live.bodies
+        self.assertEqual(set(body["state"]), {"a"})
+        self.assertTrue(
+            body["questions"]["b1_relation"]["instructions"].startswith("OVERRIDE " + B)
+        )
         entry = out["data"]["entries"][0]
         self.assertIsNone(entry["statement_index"])
         self.assertIsNone(entry["statement"])
-        self.assertEqual(out["data"]["model"], "controlled-model")
+        self.assertEqual(out["data"]["model"], live.model)
 
-    def test_missing_project_stops_after_one_refused_pack(self):
-        refused = jj.ClientError(
-            "DECIDR.CONFIG",
-            "upstream project missing",
-            data={"id": "config.missing_project"},
-        )
+    def test_a_missing_project_stops_before_the_first_pack(self):
         with (
+            Loopback(lambda _body: self.fail("sent"), project=None),
             mock.patch.object(
-                jj.decidr_client,
-                "call_result",
-                return_value={"ok": False, "error": refused},
+                jj.decidr_client, "call_result", wraps=jj.decidr_client.call_result
             ) as call,
-            mock.patch.object(
-                jj.decidr_client,
-                "remote_preflight",
-                return_value={"ok": True, "value": None},
-            ),
         ):
-            code, out = run_cli(
-                [
-                    "crosscheck",
-                    "--req",
-                    A,
-                    "--against-all",
-                    "--per-request",
-                    "1",
-                    "--index",
-                    self.index,
-                ]
-            )
+            code, out = self.live("--against-all", "--per-request", "1")
         self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.CONFIG"))
-        call.assert_called_once()
-        self.assertIsNone(call.call_args.kwargs["project"])
+        call.assert_not_called()
         for field in ("message", "suggested_action"):
             self.assertIn("--project", out["error"][field])
             self.assertIn("SC_PROJECT", out["error"][field])

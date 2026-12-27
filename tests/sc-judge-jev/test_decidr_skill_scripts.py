@@ -166,10 +166,15 @@ sys.exit(int(os.environ.get('STUB_EXIT','0')))
     @posix_pipeline
     def test_actual_example_pipeline_uses_two_models_and_the_configured_guard(self):
         gates = {
-            key: {"type": "choice", "choice": choice, "confidence": confidence}
-            for key, choice, confidence in (
-                ("obligations", "1", 0.9),
-                ("checkable", "yes", 0.7),
+            key: {
+                "type": "choice",
+                "choice": choice,
+                "confidence": confidence,
+                "probabilities": {choice: 0.9, other: 0.1},
+            }
+            for key, choice, confidence, other in (
+                ("obligations", "1", 0.9, "2"),
+                ("checkable", "yes", 0.7, "needs a measure"),
             )
         }
         self.env["STUB_GATES"] = json.dumps({"ok": True, "value": {"answers": gates}})

@@ -5,16 +5,14 @@ import io
 import json
 import os
 from pathlib import Path
-from types import SimpleNamespace
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-import jev_support  # noqa: F401
+from jev_support import Loopback, isolated_test_environment
 import jev_judge as jj
 from test_definitions import ADR, definition, iri, ttl
-from test_jev_judge import request_line, run_cli, wheel_record, write
+from test_jev_judge import plan_answers, request_line, run_cli, write
 from test_quality import INDEX
 
 
@@ -26,10 +24,12 @@ class ProjectTests(unittest.TestCase):
         environment = {
             "HOME": str(self.root),
             "USERPROFILE": str(self.root),
-            "JUDGE_JEV_LOG_ROOT": str(self.root / "logs"),
+            "SC_AGENT_HOME": str(self.root / "sc-agent"),
             "PATH": os.environ.get("PATH", ""),
         }
-        patcher = mock.patch.dict(os.environ, environment, clear=True)
+        patcher = mock.patch.dict(
+            os.environ, isolated_test_environment(environment), clear=True
+        )
         patcher.start()
         self.addCleanup(patcher.stop)
         previous = Path.cwd()
@@ -85,38 +85,6 @@ class ProjectTests(unittest.TestCase):
             for qid, q in questions.items()
         }
 
-    @staticmethod
-    def refusal():
-        return jj.ClientError(
-            "DECIDR.CONFIG",
-            "Set the upstream project",
-            data={"id": "config.missing_project"},
-        )
-
-    def transport(self, requests, **kwargs):
-        self.projects.append(kwargs["project"])
-        records = [
-            wheel_record(
-                (
-                    json.dumps(
-                        {
-                            "response": {
-                                "model": "controlled",
-                                "answers": self.answers(request["questions"]),
-                            },
-                            "sends": 1,
-                        }
-                    ),
-                    None,
-                ),
-                i,
-            )
-            for i, request in enumerate(requests)
-        ]
-        for record in records:
-            kwargs["on_result"](record)
-        return {"ok": True, "value": records}
-
     def test_every_live_command_help_lists_project(self):
         for command in self.commands:
             with (
@@ -128,159 +96,137 @@ class ProjectTests(unittest.TestCase):
                 self.assertEqual(stopped.exception.code, 0)
                 self.assertIn("--project", output.getvalue())
 
-    def test_explicit_project_and_none_reach_the_client_for_all_commands(self):
-        os.environ["SC_PROJECT"] = "upstream-environment"
+    def test_the_named_project_or_that_of_the_environment_is_on_the_run_and_its_lines(
+        self,
+    ):
         for extra, expected in (
             (["--project", "chosen"], "chosen"),
-            ([], None),
-            (["--project", ""], None),
+            ([], "upstream-environment"),
+            (["--project", ""], "upstream-environment"),
         ):
             for command in self.commands:
-                self.projects = []
                 with (
                     self.subTest(extra=extra, command=command[0]),
-                    mock.patch.object(
-                        jj.decidr_client,
-                        "remote_preflight",
-                        return_value={"ok": True, "value": None},
-                    ),
-                    mock.patch.object(
-                        jj.decidr_client,
-                        "call_batch_results",
-                        side_effect=self.transport,
-                    ) as batch,
-                    mock.patch.object(jj.decidr_client, "call_result") as single,
+                    Loopback(
+                        lambda body: self.answers(body["questions"]),
+                        project="upstream-environment",
+                    ) as live,
                 ):
                     code, output = run_cli([*command, *extra])
                     self.assertEqual(code, 0, output)
-                    self.assertTrue(batch.called)
-                    single.assert_not_called()
-                    self.assertTrue(self.projects)
-                    self.assertEqual(set(self.projects), {expected})
+                    self.assertEqual(
+                        self.identities(live), [(self.root.name, expected)]
+                    )
+                    if command[0] == "batch":
+                        self.assertEqual(output["project"], expected)
 
-    def test_first_missing_project_refusal_stops_every_command_with_one_client_call(
-        self,
-    ):
+    @staticmethod
+    def identities(live):
+        rows = live.rows("SELECT repo, project FROM judge_jev_runs ORDER BY rowid")
+        return [(repo.rpartition("/")[2], project) for repo, project in rows]
+
+    def test_a_cached_answer_keeps_the_project_of_the_run_that_uses_it(self):
+        reply = lambda body: self.answers(body["questions"])  # noqa: E731
+        with Loopback(reply) as live:
+            for project in ("first", "second"):
+                code, output = run_cli([*self.commands[1], "--project", project])
+                self.assertEqual((code, output["project"]), (0, project))
+            self.assertEqual(len(live.bodies), 1)
+            self.assertEqual(
+                self.identities(live),
+                [(self.root.name, "first"), (self.root.name, "second")],
+            )
+
+    def test_the_run_records_the_repository_that_repository_root_names(self):
+        other = self.root / "other"
+        other.mkdir()
+        for command in self.commands:
+            for root, name in ((str(other), "other"), ("", self.root.name)):
+                with (
+                    self.subTest(command=command[0], root=root),
+                    Loopback(lambda body: self.answers(body["questions"])) as live,
+                ):
+                    code, output = run_cli([*command, "--repository-root", root])
+                    self.assertEqual(code, 0, output)
+                    self.assertEqual(self.identities(live), [(name, "fixture-project")])
+
+    def test_the_project_of_the_configuration_is_on_the_line(self):
+        reply = lambda body: self.answers(body["questions"])  # noqa: E731
+        with Loopback(reply, project=None) as live:
+            path = live.home / "sc-agent.json"
+            settings = json.loads(path.read_text(encoding="utf-8"))
+            path.write_text(
+                json.dumps({**settings, "project": "configured"}), encoding="utf-8"
+            )
+            code, output = run_cli(self.commands[1])
+            self.assertEqual((code, output["project"]), (0, "configured"))
+            self.assertEqual(self.identities(live), [(self.root.name, "configured")])
+
+    def test_a_configuration_error_of_a_request_does_not_stop_the_queue(self):
+        """The wheel's records are controlled: its real configuration errors are refused when the Run opens."""
+        error = {"id": "config.invalid", "category": "config", "message": "refused"}
+
+        def send_batch(requests, *, on_result, cache):
+            rows = []
+            for index, _request in enumerate(requests):
+                result = {"ok": False, "error": error}
+                on_result(index, result)
+                rows.append({"index": index, "result": result})
+            return {"ok": True, "value": rows}
+
+        run = mock.Mock(run_id={"ok": True, "value": "r"}, send_batch=send_batch)
+        live = jj.Live(run, "r", {"repo": "r", "project": "p"}, None)
+        lines = [request_line(str(i)) for i in range(3)]
+        got = jj.judge_batch(lines, jj.quality_settings(False), None, live)
+        self.assertEqual(
+            [outcome.line["error"]["code"] for outcome in got.value],
+            ["DECIDR.CONFIG"] * 3,
+        )
+        run.cancel.assert_not_called()
+
+    def test_a_configuration_error_of_the_run_is_refused_before_any_request(self):
+        write(self.root, ".env", "no assignment\n")
+        with Loopback(lambda _body: self.fail("sent")) as live:
+            del os.environ["LOOPBACK_KEY"]  # so the key is looked up in .env
+            code, output = run_cli(self.commands[1])
+            self.assertEqual((code, output["error"]["code"]), (2, "DECIDR.CONFIG"))
+            self.assertIn(".env", output["error"]["message"])
+            self.assertEqual(self.identities(live), [])
+
+    def test_a_missing_project_stops_every_command_before_any_request(self):
         commands = [list(command) for command in self.commands]
         commands[0] += [
             "--req",
             "REQ-T-0001",
         ]  # Multiple statements and a later record must not continue.
         commands[2] += ["--controls", "3"]
-        for form in ("batch-error", "callback-error"):
-
-            def refuse(requests, **kwargs):
-                self.assertIsNone(kwargs["project"])
-                self.assertEqual(kwargs["abort_on"], frozenset({"auth"}))
-                self.assertIsNotNone(kwargs["cancel"])
-                error = self.refusal()
-                if form == "batch-error":
-                    return {"ok": False, "error": error}
-                record = {"ok": False, "error": error, "position": 0}
-                kwargs["on_result"](record)
-                return {"ok": True, "value": [record]}
-
-            for command in commands:
-                with (
-                    self.subTest(form=form, command=command[0]),
-                    mock.patch.object(
-                        jj.decidr_client,
-                        "remote_preflight",
-                        return_value={"ok": True, "value": None},
-                    ),
-                    mock.patch.object(
-                        jj.decidr_client, "call_batch_results", side_effect=refuse
-                    ) as batch,
-                    mock.patch.object(jj.decidr_client, "call_result") as single,
-                ):
-                    code, output = run_cli(command)
-                    self.assertEqual(code, 2, output)
-                    self.assertEqual(output["error"]["code"], "DECIDR.CONFIG")
-                    for field in ("message", "suggested_action"):
-                        self.assertIn("--project", output["error"][field])
-                        self.assertIn("SC_PROJECT", output["error"][field])
-                    batch.assert_called_once()
-                    single.assert_not_called()
-
-    def test_only_missing_project_cancels_the_controlled_pending_queue(self):
-        class Cancel:
-            canceled = False
-
-            def cancel(self):
-                self.canceled = True
-
-        for identifier in ("config.missing_project", "config.invalid"):
-            attempted = []
-
-            def send_batch(requests, *, cancel, on_result, **kwargs):
-                rows = []
-                for i, _request in enumerate(requests):
-                    if cancel.canceled:
-                        detail = {
-                            "id": "decision.cancelled",
-                            "category": "cancelled",
-                            "message": "canceled",
-                        }
-                    else:
-                        attempted.append(i)
-                        detail = {
-                            "id": identifier,
-                            "category": "config",
-                            "message": "controlled refusal",
-                        }
-                    result = {"ok": False, "error": detail}
-                    rows.append({"index": i, "result": result})
-                    on_result(i, result)
-                return {"ok": True, "value": rows}
-
-            wheel = SimpleNamespace(
-                Cancel=Cancel,
-                logger=mock.Mock(),
-                flush=mock.Mock(),
-                send_batch=mock.Mock(side_effect=send_batch),
-            )
+        queue = write(
+            self.root,
+            "queue.jsonl",
+            "".join(json.dumps(request_line(str(i))) + "\n" for i in range(3)),
+        )
+        commands.append(["batch", "--input", queue])
+        for command in commands:
             with (
-                self.subTest(identifier=identifier),
-                mock.patch.dict(sys.modules, {"sc_agent": wheel}),
+                self.subTest(command=command),
+                Loopback(lambda _body: {}, project=None) as live,
                 mock.patch.object(
                     jj.decidr_client,
-                    "remote_preflight",
-                    return_value={"ok": True, "value": None},
-                ),
+                    "call_batch_results",
+                    wraps=jj.decidr_client.call_batch_results,
+                ) as batch,
             ):
-                settings = jj.quality_settings(False)
-                source = [request_line(str(i)) for i in range(3)]
-                if identifier == "config.missing_project":
-                    stream = write(
-                        self.root,
-                        "queue.jsonl",
-                        "".join(json.dumps(line) + "\n" for line in source),
-                    )
-                    with (
-                        mock.patch.object(
-                            jj, "open_run_log", return_value=jj.Ok(object())
-                        ),
-                        mock.patch.object(jj, "log_result_line") as log_line,
-                    ):
-                        code, output = run_cli(["batch", "--input", stream])
-                    self.assertEqual(code, 2)
-                    # run_cli parses the entire stdout as one JSON value: duplicate
-                    # refusal envelopes or queued result lines would leave raw text.
-                    self.assertIsInstance(output, dict)
-                    self.assertEqual(output["error"]["code"], "DECIDR.CONFIG")
-                    log_line.assert_not_called()
-                else:
-                    with mock.patch.object(jj, "log_result_line"):
-                        result = jj._live_batch_results(
-                            source, settings, object(), False
-                        )
-                    self.assertIsInstance(result, jj.Ok)
-                self.assertEqual(
-                    attempted,
-                    [0] if identifier == "config.missing_project" else [0, 1, 2],
-                )
-                wheel.send_batch.assert_called_once()
-                wheel.logger.assert_not_called()
+                # run_cli parses the entire stdout as one JSON value: a second
+                # envelope or a queued result line would leave raw text.
+                code, output = run_cli(command)
+                self.assertIsInstance(output, dict)
+                self.assertEqual((code, output["error"]["code"]), (2, "DECIDR.CONFIG"))
+                for field in ("message", "suggested_action"):
+                    self.assertIn("--project", output["error"][field])
+                    self.assertIn("SC_PROJECT", output["error"][field])
+                batch.assert_not_called()
+                self.assertEqual(live.bodies, [])
+                self.assertEqual(self.identities(live), [])
 
     def test_offline_commands_need_no_project(self):
         def questions(value):
@@ -306,7 +252,14 @@ class ProjectTests(unittest.TestCase):
                 code, output = run_cli([*command, "--dry-run"])
                 self.assertEqual(code, 0, output)
                 answers = write(
-                    self.root, "answers.json", {"*": self.answers(questions(output))}
+                    self.root,
+                    "answers.json",
+                    # a dry-run line of batch does not hold its request
+                    {
+                        "*": plan_answers()
+                        if command[0] == "batch"
+                        else self.answers(questions(output))
+                    },
                 )
                 code, output = run_cli([*command, "--answers-file", answers])
                 self.assertEqual(code, 0, output)

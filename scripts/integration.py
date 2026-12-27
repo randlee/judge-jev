@@ -76,8 +76,7 @@ def main():
         cases = []
         with tempfile.TemporaryDirectory(prefix="judge-jev-live-") as tmp:
             root = Path(tmp)
-            env["JUDGE_JEV_LOG_ROOT"] = str(root / "logs")
-            env["DECIDR_LOG_ROOT"] = str(root / "logs")
+            env["SC_AGENT_HOME"] = str(root / "sc-agent")
 
             def run(name, command, *, key=secret, expected=0, check=None):
                 child_env = dict(env)
@@ -146,7 +145,7 @@ def main():
             deps = [
                 "pytest",
                 *dependencies(installer),
-                *[d for d in dependencies(runtime) if not d.startswith("sc-decidr==")],
+                *[d for d in dependencies(runtime) if not d.startswith("sc-decidr")],
             ]
             run("dependencies", [python, "-m", "pip", "install", *deps], key=None)
             run("git-init", ["git", "init", "-q", str(root)])
@@ -195,10 +194,12 @@ def main():
                     and all(r.get("ok") for r in rows)
                 ),
             )
+            # repeats are never answered from the cache, which holds the answers just received
+            uncached = [*batch[:-1], "2"]
             for n in range(4):
                 run(
                     f"invalid-key-{n + 1}",
-                    batch,
+                    uncached,
                     key=INVALID_KEY,
                     expected=2,
                     check=lambda text: any(

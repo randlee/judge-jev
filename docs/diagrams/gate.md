@@ -4,7 +4,7 @@ Reader: anyone deciding whether a judged record is accepted, or reading why it w
 
 ```mermaid
 flowchart LR
-    R["Result files of quality runs<br/>on identical text (3 by convention)"] --> A["Per record: verdict of each run;<br/>per gate answer (statement, question): choice and confidence in each run"]
+    R["Stored quality runs<br/>on identical text (3 by convention)"] --> A["Per record: verdict of each run;<br/>per gate answer (statement, question): choice and confidence in each run"]
     A --> D{"Question id<br/>starts with d_?"}
     D -- yes --> SK["Skipped: diagnostic, never gates"]
     D -- no --> AS{"Asked in more than<br/>half of the runs?"}
@@ -24,7 +24,8 @@ flowchart LR
 ```
 
 With three runs, "more than half" is two. `jev_gate.py` exits 0 whenever it
-computed the gate, failing records included; a record whose runs judged
+computed the gate, failing records included. It refuses (exit 2) runs that
+share an answer: repeat each run with `quality --no-cache`. A record whose runs judged
 different text is not comparable and does not pass. The fix and write
 workflows ([fix.md](fix.md), [write.md](write.md)) call this gate as their
 `verify` step.

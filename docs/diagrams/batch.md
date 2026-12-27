@@ -5,8 +5,8 @@ Reader: anyone sending Jev requests that are not quality, drift or compare
 
 ```mermaid
 flowchart LR
-    IN["JSONL request lines<br/>(--input or stdin)<br/>jev-batch-request.schema.json"] --> V{"Each line valid?<br/>size within the gate's cap?"}
-    V -- no --> E["Typed error<br/>(shorten the item; never raise the cap)"]
+    IN["JSONL request lines<br/>(--input or stdin)<br/>jev-batch-request.schema.json"] --> V{"Each line valid?"}
+    V -- no --> E["Typed error"]
     V -- yes --> JOBS["Jobs: one per (item, candidate, repeat);<br/>roles from the candidate,<br/>else from --gate plan | dev question set"]
     ANC["--anchors anchors.json"] --> JOBS
     JOBS --> DR{"--dry-run?"}
@@ -18,8 +18,8 @@ flowchart LR
     J --> AN{"Line anchored?<br/>(anchor_id set)"}
     AN -- no --> NUL["verdict, min_confidence,<br/>leaning: null"] --> L
     AN -- yes --> DEC["decide(): answers by role<br/>(relevance, compliance, conflict, evidence)<br/>→ verdict, min_confidence,<br/>leaning (verdict at threshold 0)"]
-    DEC --> L["Log each result line<br/>(sc-observability)"]
-    L --> OUT["One JSONL result line per job<br/>jev-batch-result.schema.json"]
+    DEC --> L["Live run: store each line<br/>(session database)"]
+    L --> OUT["One JSONL result line per job<br/>jev-batch-result/2"]
 ```
 
 `quality`, `drift` and `compare-definition` compose their own requests and
