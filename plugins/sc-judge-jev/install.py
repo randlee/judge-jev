@@ -157,10 +157,22 @@ def _load_plain_script(name: str) -> ModuleType:
     sys.modules[module.__name__] = (
         module  # dataclasses resolve their module through sys.modules
     )
-    sys.modules[name] = (
-        module  # plain templates import their sibling modules by source name
-    )
-    exec(compile(body, str(path), "exec"), module.__dict__)
+    dependencies = {}
+    if name in ("judge_jev_paths", "judge_jev_settings"):
+        dependencies["result"] = _result
+    if name == "judge_jev_settings":
+        dependencies["judge_jev_paths"] = _paths
+    missing = object()
+    previous = {alias: sys.modules.get(alias, missing) for alias in dependencies}
+    try:
+        sys.modules.update(dependencies)
+        exec(compile(body, str(path), "exec"), module.__dict__)
+    finally:
+        for alias, prior in previous.items():
+            if prior is missing:
+                sys.modules.pop(alias, None)
+            else:
+                sys.modules[alias] = prior
     return module
 
 
