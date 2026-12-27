@@ -157,7 +157,9 @@ def _load_plain_script(name: str) -> ModuleType:
     sys.modules[module.__name__] = (
         module  # dataclasses resolve their module through sys.modules
     )
-    sys.modules[name] = module  # plain templates import their sibling modules by source name
+    sys.modules[name] = (
+        module  # plain templates import their sibling modules by source name
+    )
     exec(compile(body, str(path), "exec"), module.__dict__)
     return module
 

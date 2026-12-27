@@ -76,12 +76,22 @@ class CheckVersionSync(unittest.TestCase):
             run_child(["git", "-C", str(root), "add", "."], check=True)
             run_child(
                 [
-                    "git", "-C", str(root), "-c", "user.name=Test", "-c",
-                    "user.email=test@example.invalid", "commit", "-qm", "base",
+                    "git",
+                    "-C",
+                    str(root),
+                    "-c",
+                    "user.name=Test",
+                    "-c",
+                    "user.email=test@example.invalid",
+                    "commit",
+                    "-qm",
+                    "base",
                 ],
                 check=True,
             )
-            plugin.write_text('{"name":"sc-judge-jev","changed":true}\n', encoding="utf-8")
+            plugin.write_text(
+                '{"name":"sc-judge-jev","changed":true}\n', encoding="utf-8"
+            )
 
             checker = load("check_version_sync")
             checker.ROOT = root

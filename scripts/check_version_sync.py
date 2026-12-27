@@ -342,11 +342,18 @@ def parse(version: str) -> tuple[int, int, int]:
 def git_run(*args: str) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(
-            ["git", *args], cwd=ROOT, capture_output=True, text=True, check=False,
-            stdin=subprocess.DEVNULL, timeout=GIT_TIMEOUT_SECONDS,
+            ["git", *args],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            stdin=subprocess.DEVNULL,
+            timeout=GIT_TIMEOUT_SECONDS,
         )
     except subprocess.TimeoutExpired:
-        raise CheckError(f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS} seconds") from None
+        raise CheckError(
+            f"git {' '.join(args)} timed out after {GIT_TIMEOUT_SECONDS} seconds"
+        ) from None
 
 
 def git(*args: str) -> str:
@@ -377,7 +384,9 @@ def pr_checks(base: str, want: str, drift: list) -> str:
         return f"no VERSION at {base}; consistency checks only"
     raised = parse(want) > parse(base_version)
     if shipped and not raised:
-        listed = ", ".join(shipped[:5]) + (f" (+{len(shipped) - 5} more)" if len(shipped) > 5 else "")
+        listed = ", ".join(shipped[:5]) + (
+            f" (+{len(shipped) - 5} more)" if len(shipped) > 5 else ""
+        )
         drift.append(
             f"shipped content changed ({listed}) but VERSION is still {want}; "
             f"raise VERSION above {base_version} and every version with it"
@@ -385,13 +394,21 @@ def pr_checks(base: str, want: str, drift: list) -> str:
     if parse(want) < parse(base_version):
         drift.append(f"VERSION {want} is below {base}'s {base_version}")
     if raised and "CHANGELOG.md" not in changed:
-        drift.append(f"VERSION changed {base_version} -> {want} but CHANGELOG.md did not")
+        drift.append(
+            f"VERSION changed {base_version} -> {want} but CHANGELOG.md did not"
+        )
     return f"pull-request rule against {base} (VERSION {base_version} -> {want}, {len(shipped)} shipped file(s) changed)"
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--base", default="", help="git ref of the PR base; enables the pull-request rule")
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--base",
+        default="",
+        help="git ref of the PR base; enables the pull-request rule",
+    )
     args = ap.parse_args()
     vfile = ROOT / "VERSION"
     if not vfile.exists():
