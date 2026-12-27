@@ -651,9 +651,9 @@ class CrosscheckReports(unittest.TestCase):
             database = report.jev_store.open_tables().value
             try:
                 for change in (
-                    "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, "
-                    "session_id, role FROM judge_jev_result_sessions WHERE run_id = ?",
-                    "DELETE FROM judge_jev_result_sessions WHERE run_id = ?",
+                    "INSERT INTO result_sessions SELECT run_id, seq, 9, "
+                    "session_id, role FROM result_sessions WHERE run_id = ?",
+                    "DELETE FROM result_sessions WHERE run_id = ?",
                 ):
                     self.assertTrue(database.execute(change, [run_id])["ok"])
                     code, refused = main()

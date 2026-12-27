@@ -1,10 +1,9 @@
 # Changelog
 
-## 0.13.3 — 2026-12-27
+## 0.14.0 — 2026-12-27
 
-- Retire the unused Transport/GraphStore adapters, run-triple projection/rebuild modules and their exclusive graph helpers. Keep stored rule ranks, record IRIs and definition/session references unchanged.
-- Remove the run vocabulary from the ontology while preserving tree, question and attachment domains; remove the Run triples diagram node. Preserve all shipped tree requests and digests.
-- Keep the unknown-repository record-IRI fallback in its existing caller and remove the obsolete module hint from the invalid-record-IRI message.
+- Move result storage to sc-agent's common result tables and adopt its shared judging, JSON and redaction helpers. Existing 0.13.0 installs do not see runs written by this version.
+- Require sc-decidr >=0.6.4 for common-table writes; the new run records are not readable by older installs.
 
 ## 0.13.2 — 2026-12-27
 

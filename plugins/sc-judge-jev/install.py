@@ -4,7 +4,7 @@
 # dependencies = [
 #   "pyyaml>=5.1",
 #   "sc-compose>=1.10.1",
-#   "sc-decidr>=0.6.3,<0.7",
+#   "sc-decidr>=0.6.4,<0.7",
 # ]
 # ///
 """Install judge-jev (the judge-jev skill) into a folder.
@@ -200,7 +200,7 @@ REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 10, 1)
 SC_COMPOSE_SPEC = "sc-compose>=1.10.1"
-SC_DECIDR_SPEC = "sc-decidr>=0.6.3,<0.7"
+SC_DECIDR_SPEC = "sc-decidr>=0.6.4,<0.7"
 SC_DECIDR_FLOOR, SC_DECIDR_CEILING = (
     tuple(map(int, (value + ".0.0").split(".")[:3]))
     for value in SC_DECIDR_SPEC.removeprefix("sc-decidr>=").split(",<")

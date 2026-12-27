@@ -201,8 +201,8 @@ judges every named record under one run name.
 - `--dry-run` reports each record's tree and composed wave-1 request, one
   per statement for a per-statement wave; later waves depend on live
   answers.
-- A live run stores one row per record in judge-jev's tables of the session
-  database, `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`):
+- A live run stores one row per record in the common result tables of the
+  session database, `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`):
   verdict, path, every wave's choices and the `session_id` of each request,
   whose request and answers sc-agent holds. `data.run_id` names the run;
   `--no-cache` asks Jev again for an identical request. In the result, each answer carries

@@ -122,7 +122,7 @@ class ProjectTests(unittest.TestCase):
 
     @staticmethod
     def identities(live):
-        rows = live.rows("SELECT repo, project FROM judge_jev_runs ORDER BY rowid")
+        rows = live.rows("SELECT repo, project FROM result_runs ORDER BY rowid")
         return [(repo.rpartition("/")[2], project) for repo, project in rows]
 
     def test_a_cached_answer_keeps_the_project_of_the_run_that_uses_it(self):

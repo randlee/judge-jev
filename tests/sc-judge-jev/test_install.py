@@ -387,10 +387,12 @@ class WheelRangeTests(unittest.TestCase):
             ("0.5.99", False),
             ("0.6.1", False),
             ("0.6.2", False),
-            ("0.6.3", True),
+            ("0.6.3", False),
             ("0.6.3rc1", False),
-            ("0.6.3.post1", True),
-            ("0.6.4rc1", True),
+            ("0.6.3.post1", False),
+            ("0.6.4rc1", False),
+            ("0.6.4", True),
+            ("0.6.4.post1", True),
             ("0.6.99", True),
             ("0.7.0", False),
             ("unknown", False),
@@ -436,9 +438,10 @@ class HarnessTargetTests(unittest.TestCase):
         self.assertEqual(inst.status(repo.root).value["state"], "not_installed")
         lock = repo.path(inst.LOCK_RELPATH)
         lock.parent.mkdir(parents=True)
+        self.assertEqual(VERSION, "0.14.0")
         for version, state in (
             ("0.0.1", "older"),
-            (VERSION, "current"),
+            ("0.14.0", "current"),
             ("99.0.0", "newer"),
         ):
             with self.subTest(version=version):

@@ -516,8 +516,8 @@ class WaveReasons(QualityCase):
             code, out = run_cli(
                 ["quality", "--req", "REQ-T-0001", "--index", self.index]
             )
-            ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
-            verdicts = live.rows("SELECT count(*) FROM judge_jev_results")
+            ended = live.rows("SELECT status, summary_json FROM result_runs")
+            verdicts = live.rows("SELECT count(*) FROM results")
         self.assertEqual((code, out["error"]["code"]), (2, "AUTH.CREDENTIALS"))
         self.assertTrue(out["error"]["suggested_action"])
         ((status, summary),) = ended

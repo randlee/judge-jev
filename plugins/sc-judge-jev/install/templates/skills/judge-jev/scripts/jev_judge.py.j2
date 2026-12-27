@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.13.3
+version: 0.14.0
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -108,7 +108,8 @@ try:
                                BATCH_RETRIES as BATCH_FIXTURE_RETRY_LIMIT,
                                REPO_ROOT_HELP, CANCELED_EXIT, canceled_envelope, batch_request_id)
     import jev_store
-    from jev_store import CROSSCHECK_RELATIONS, answer_choice, answer_reason, crosscheck_entry
+    from sc_agent.judging import answer_choice, build_state, decide
+    from jev_store import CROSSCHECK_RELATIONS, answer_reason, crosscheck_entry
     import jev_implements
 except ImportError as _exc:
     if __name__ != "__main__":
@@ -151,66 +152,6 @@ def fail(code: str, message: str, **fields) -> Err[ClientError]:
     return Err(ClientError(code, message, **fields))
 
 
-EMIT_MAX_DEPTH = 100  # containers nested deeper than this are replaced by a marker in emitted output (json.dumps(indent=) recurses)
-EMIT_TRUNCATED = "<truncated: nested deeper than %d levels>" % EMIT_MAX_DEPTH
-
-
-def bound_depth(value, limit: int = EMIT_MAX_DEPTH):
-    """A copy of ``value`` whose containers nest at most ``limit`` deep; a deeper container becomes EMIT_TRUNCATED. Iterative."""
-    if not isinstance(value, (dict, list, tuple)) or hasattr(value, "_fields"):
-        return value
-    root = {} if isinstance(value, dict) else []
-    stack = [(value, root, 1)]
-    while stack:
-        source, out, depth = stack.pop()
-        for key, child in (source.items() if isinstance(source, dict) else enumerate(source)):
-            if isinstance(child, (dict, list, tuple)) and not hasattr(child, "_fields"):
-                if depth >= limit:
-                    kid = EMIT_TRUNCATED
-                else:
-                    kid = {} if isinstance(child, dict) else []
-                    stack.append((child, kid, depth + 1))
-            else:
-                kid = child
-            if isinstance(out, dict):
-                out[key] = kid
-            else:
-                out.append(kid)
-    return root
-
-
-def _reject_constant(name: str):
-    raise ValueError(f"{name} is not a JSON number")
-
-
-JSON_MAX_DEPTH = 500  # deepest container nesting accepted in any JSON input, on every Python (3.14's parser has no recursion limit)
-
-
-def _json_depth_exceeds(value, limit: int) -> bool:
-    """True when ``value``'s containers nest deeper than ``limit``. Iterative, so any depth is measured without recursing."""
-    stack = [(value, 1)] if isinstance(value, (dict, list)) else []
-    while stack:
-        node, depth = stack.pop()
-        if depth > limit:
-            return True
-        stack.extend((child, depth + 1) for child in (node.values() if isinstance(node, dict) else node)
-                     if isinstance(child, (dict, list)))
-    return False
-
-
-def strict_loads(text: str):
-    """json.loads that also refuses what later breaks a request or the log: NaN and Infinity, a string that is not
-    encodable UTF-8 (a lone surrogate escape), containers nested deeper than JSON_MAX_DEPTH. Raises ValueError (oversized
-    integers, deep nesting and malformed JSON included) or RecursionError (nesting too deep for the parser); callers turn
-    both into a typed error. The depth limit makes the refusal the same on every Python: 3.11-3.13 raise RecursionError
-    near 1000 levels, 3.14 parses any depth."""
-    value = json.loads(text, parse_constant=_reject_constant)
-    if _json_depth_exceeds(value, JSON_MAX_DEPTH):
-        raise ValueError(f"containers are nested deeper than {JSON_MAX_DEPTH} levels")
-    json.dumps(value, ensure_ascii=False, allow_nan=False).encode("utf-8")
-    return value
-
-
 def utf8_text(text: str) -> str:
     """Text that encodes as UTF-8; JSON-escaped (ASCII) when it holds a lone surrogate, so output never fails."""
     try:
@@ -221,7 +162,7 @@ def utf8_text(text: str) -> str:
 
 
 def emit(obj) -> None:
-    obj = redact_sensitive(decidr_client.json_answers(bound_depth(obj)))  # always printable: nesting beyond EMIT_MAX_DEPTH is marked, never a traceback
+    obj = redact_sensitive(decidr_client.json_answers(decidr_client.bound_depth(obj)))  # always printable: nesting beyond the shared emission limit is marked, never a traceback
     text = json.dumps(obj, indent=2, ensure_ascii=False)
     try:
         text.encode("utf-8")
@@ -252,14 +193,9 @@ def read_source(path: str, what: str, action: str = "") -> Result[str, ClientErr
 
 
 def decode_json(text: str, path: str, what: str) -> Result[Any, ClientError]:
-    """The strict JSON of ``text`` (see strict_loads); INPUT.MALFORMED for anything else."""
-    on = " on stdin" if path == "-" else ""
-    try:
-        return Ok(strict_loads(text))
-    except (ValueError, RecursionError) as exc:
-        return fail("INPUT.MALFORMED", f"{what}{on} is not valid JSON: {type(exc).__name__}: {exc}",
-                    action=f"Fix the JSON in {'the input' if path == '-' else path}.")
-
+    """Unwrap the client's strict JSON result without changing its INPUT.MALFORMED text."""
+    loaded = decidr_client.strict_loads(text)
+    return Ok(loaded["value"]) if loaded["ok"] else Err(loaded["error"])
 
 def load_json(path: str, what: str) -> Result[Any, ClientError]:
     text = read_source(path, what)
@@ -725,77 +661,6 @@ def load_question_set(gate: str, override_path: str = "") -> Result[QuestionSet,
     return parse_question_set(loaded.value, f"question set {path}")
 
 
-def build_state(anchor: dict, item: dict) -> dict:
-    return {
-        "anchor": {
-            "id": anchor["id"],
-            "statement": anchor["statement"],
-            "scope": anchor.get("scope") or "",
-        },
-        "item": {
-            "id": item["id"],
-            "title": item.get("title") or "",
-            "text": item["text"],
-        },
-    }
-
-
-def role_answers(answers: dict, roles: dict) -> dict:
-    """{role: (choice, confidence)} for every role that maps to an answered question."""
-    out = {}
-    for role, qid in (roles or {}).items():
-        if qid and qid in answers:
-            out[role] = answer_choice(answers[qid])
-    return out
-
-
-def decide(answers: dict, roles: dict, threshold: float, kind: str = "directive") -> tuple:
-    """Turn independent Jev answers into one verdict, gating in code (Jev cannot see its own answers).
-
-    directive (and structural at the dev gate): relevance, compliance and conflict all gate. prohibition: the compliance role is ignored, because the default `addressed`
-    question answers no for every bead that simply refrains (10 of 10 beads in the measured experiments): not_applicable
-    when relevance is no, contradicted when conflict is yes, underspecified when relevance is unclear/low or the
-    conflict answer is not a confident no, else satisfied (the dev gate's evidence role still yields asserted_only).
-    With threshold 0 the result is the verdict by choices alone: the `leaning`.
-    """
-    got = role_answers(answers, roles)
-
-    def get(role):
-        return got.get(role, (None, 0.0))
-
-    rel, rel_c = get("relevance")
-    comp, comp_c = get("compliance")
-    conf, conf_c = get("conflict")
-    evid, evid_c = get("evidence")
-
-    if kind == "prohibition":
-        min_conf = min(rel_c, conf_c)
-        if rel == "no" and rel_c >= threshold:
-            return "not_applicable", min_conf
-        if conf == "yes" and conf_c >= threshold:
-            return "contradicted", min_conf
-        if rel == "unclear" or rel_c < threshold or conf != "no" or conf_c < threshold:
-            return "underspecified", min_conf
-        if roles.get("evidence") and evid == "no" and evid_c >= threshold:
-            return "asserted_only", min_conf
-        return "satisfied", min_conf
-
-    min_conf = min(rel_c, comp_c, conf_c)
-    if rel == "no" and rel_c >= threshold:
-        return "not_applicable", min_conf
-    if conf == "yes" and conf_c >= threshold:
-        return "contradicted", min_conf
-    if rel == "unclear" or rel_c < threshold or comp == "unclear" or comp_c < threshold:
-        return "underspecified", min_conf
-    if comp == "no":
-        return "not_addressed", min_conf
-    if comp == "yes" and conf == "no" and conf_c >= threshold:  # an unsure conflict answer never passes
-        if roles.get("evidence") and evid == "no" and evid_c >= threshold:
-            return "asserted_only", min_conf
-        return "satisfied", min_conf
-    return "underspecified", min_conf
-
-
 def answers_envelope_error(data, where: str) -> Optional[ClientError]:
     """None when ``data`` is a valid answers-file envelope (AnswersFile), else INPUT.MALFORMED naming the field path; the one
     check behind `validate --answers` and --answers-file."""
@@ -992,10 +857,10 @@ def parse_request_lines(text: str, path: str) -> Result[list, ClientError]:
     for n, line in enumerate(text.splitlines(), start=1):
         if not line.strip():
             continue
-        try:
-            lines.append(strict_loads(line))
-        except (ValueError, RecursionError) as exc:
-            return fail("INPUT.MALFORMED", f"request line {n} is not JSON: {type(exc).__name__}: {exc}", action="Write one JSON object per line.")
+        parsed = decidr_client.strict_loads(line)
+        if not parsed["ok"]:
+            return Err(parsed["error"])
+        lines.append(parsed["value"])
     if not lines:
         return fail("INPUT.EMPTY", "the request stream has no lines")
     return Ok(lines)
@@ -2215,7 +2080,7 @@ def crosscheck_text(table: str, record: dict) -> Result[tuple, ClientError]:
         if not isinstance(text, str) or not text.strip():
             return fail("RECORD.STATEMENTS", f"{rid}: statement {index} has no text")
         split.append(CrosscheckPartner(rid, text, index, context))
-    return Ok((jev_store.crosscheck_text(table, record), split))
+    return Ok((jev_store.crosscheck_text(record), split))
 
 
 def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:

@@ -331,7 +331,7 @@ class RedactionTests(unittest.TestCase):
             src = write(d, "in.jsonl", jsonl([request_line(item_id=key)]))
             code, out = run_cli(["batch", "--input", src])
             ((stored, error),) = live.rows(
-                "SELECT detail_json, error_json FROM judge_jev_results"
+                "SELECT detail_json, error_json FROM results"
             )
         self.assertEqual((code, out["ok"]), (2, False), out)
         self.assertIn("<redacted>", out["request_id"])
