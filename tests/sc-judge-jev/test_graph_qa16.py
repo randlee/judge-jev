@@ -20,7 +20,6 @@ import pyoxigraph as ox
 from jev_support import SKILL  # noqa: F401,E402
 import jev_graph  # noqa: E402
 from result import Err, Ok  # noqa: E402
-from ports_removal_support import canonical_digest
 
 from test_graph_tree import ADR_JSON, ADR_TTL, BRANCH_TTL, GraphCase, write  # noqa: E402
 
@@ -207,20 +206,19 @@ class ClosedGraphTests(GraphCase):
             with self.subTest(name):
                 self.assertEqual(self.validate(text).error.code, "QUALITY.TREE")
 
-    def test_the_shipped_trees_still_validate_and_digest(self):
+    def test_the_shipped_trees_still_validate(self):
         for text in (ADR_TTL, BRANCH_TTL):
             tree = self.load(text)
             self.assertEqual(jev_graph.validate_tree(tree), Ok(None))
-            self.assertRegex(canonical_digest(tree), r"^[0-9a-f]{64}$")
 
-    def test_duplicate_conditions_digest_without_blowing_up(self):
+    def test_duplicate_conditions_validate_without_blowing_up(self):
         same = "[ a jj:Condition ; jj:question q:adr.context ; jj:choice o:adr.context:missing ]"
         text = ADR_TTL.replace(
             "jj:whenAny\n",
             "jj:whenAny\n        " + " ,\n        ".join([same] * 40) + " ,\n",
             1,
         )
-        self.assertRegex(canonical_digest(self.load(text)), r"^[0-9a-f]{64}$")
+        self.assertEqual(jev_graph.validate_tree(self.load(text)), Ok(None))
 
 
 class DatatypeTests(GraphCase):

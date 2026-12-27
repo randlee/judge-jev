@@ -3,6 +3,7 @@
 import unittest
 
 import jev_support  # noqa: F401 - render the scripts
+import jev_judge as jj
 from test_graph_tree import ADR_TTL, BRANCH_TTL
 from test_jev_judge import answer, write
 from test_quality import INDEX, QualityCase, tree_answers
@@ -88,6 +89,16 @@ class NonConsecutiveRanks(QualityCase):
         result, ranks = self.run_ttl(ttl, "--req", "REQ-T-0001", answers)
         self.assertEqual(
             (result["verdict"], result["path"], ranks), ("yes", ["wave-1", "done"], [7])
+        )
+
+
+class RecordIriFormat(unittest.TestCase):
+    def test_record_iri_error_keeps_the_format_without_the_removed_module_hint(self):
+        with self.assertRaises(ValueError) as raised:
+            jj._record_iri_text("not-a-record-iri")
+        self.assertEqual(
+            str(raised.exception),
+            "must be a Raptor record IRI, <repository URN>#<record id>",
         )
 
 
