@@ -96,7 +96,7 @@ class SettingsPropagationTests(unittest.TestCase):
     def test_a_folder_outside_any_repository_is_an_err_value(self):
         with (
             tempfile.TemporaryDirectory() as td,
-            mock.patch.object(js, "_git_toplevel", return_value=None),
+            mock.patch.object(js, "_git_toplevel", return_value=js.Ok(None)),
         ):
             found = js.find_repo_root(Path(td))
         self.assertIsInstance(found, Err)

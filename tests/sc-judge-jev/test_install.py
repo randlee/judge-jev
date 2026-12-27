@@ -64,6 +64,20 @@ SKIP_REASON = (
 )
 
 
+class InstallerLoaderIsolationTests(unittest.TestCase):
+    def test_importing_installer_leaves_ordinary_module_aliases_unchanged(self):
+        missing = object()
+        aliases = ("result", "judge_jev_paths", "judge_jev_settings")
+        previous = {name: sys.modules.get(name, missing) for name in aliases}
+
+        _load("sc_judge_jev_install_isolation_test", INSTALLER)
+
+        for name in aliases:
+            with self.subTest(name=name):
+                current = sys.modules.get(name, missing)
+                self.assertIs(current, previous[name])
+
+
 def needs_wheel(cls):
     if MISSING and REQUIRE:
         raise RuntimeError(f"JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but {SKIP_REASON}")
