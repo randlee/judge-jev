@@ -1074,6 +1074,7 @@ class PlantedPackageTests(InstallCase):
             f"install/harness/cursor/agents/{AGENT_NAME}", loaded.error.message
         )
 
+
 # ---------------------------------------------------------------- real installs
 
 
