@@ -103,7 +103,7 @@ class LiveCallConsentTests(unittest.TestCase):
         repo = Repo(self).answer("true")
         sub = repo.root / "doc" / "plan"
         sub.mkdir(parents=True)
-        with mock.patch.object(settings_mod, "_git_toplevel", lambda start: None):
+        with mock.patch.object(settings_mod, "_git_toplevel", lambda start: settings_mod.Ok(None)):
             self.assertTrue(
                 settings_mod.remote_judge_consent(
                     settings_mod.find_repo_root(sub).value
@@ -247,14 +247,14 @@ class LiveCallConsentTests(unittest.TestCase):
 
     def test_outside_a_repository_is_a_typed_error(self):
         with tempfile.TemporaryDirectory() as d:
-            with mock.patch.object(settings_mod, "_git_toplevel", lambda start: None):
+            with mock.patch.object(settings_mod, "_git_toplevel", lambda start: settings_mod.Ok(None)):
                 outcome = settings_mod.find_repo_root(Path(d))
             if outcome.ok:
                 self.skipTest("the temporary directory is inside a repository here")
             src = write(d, "in.jsonl", jsonl([request_line()]))
             with (
                 Loopback(answering(plan_answers()), typesafe=True) as live,
-                mock.patch.object(settings_mod, "_git_toplevel", lambda start: None),
+                mock.patch.object(settings_mod, "_git_toplevel", lambda start: settings_mod.Ok(None)),
             ):
                 code, out = run_cli(["batch", "--input", src, "--repository-root", d])
             self.assertEqual(
