@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.13.1 — 2026-12-27
+
+- Remove unused installer legacy ownership data and migration history; retain current-render matching for unlocked installs.
+- Load installer settings rules from the packaged settings script and reject reports paths with `..` segments.
+- Bound Git discovery and ignore checks, reject pre-release dependency wheels below the floor, and enforce version bumps for shipped pull-request changes.
+
 ## 0.13.0 — 2026-12-26
 
 - Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.3, <0.7). Every command needs the wheel, except for `--help`.

@@ -453,6 +453,8 @@ class CrosscheckReports(unittest.TestCase):
             "C:\\reports",
             "\\server\\reports",
             "bad\npath",
+            "../outside",
+            "site/../outside",
         ):
             self.assertEqual(
                 settings.set_value(child, "reports_dir", invalid).error.code,
@@ -472,6 +474,9 @@ class CrosscheckReports(unittest.TestCase):
                     "C:reports",
                     "//server/share",
                     "\\\\server\\share",
+                    "../outside",
+                    "site/../outside",
+                    "site\\..\\outside",
                 ):
                     self.assertIsNotNone(paths.reports_dir_problem(value), value)
                 for value in ("site/reports", "site/custom reports", "reports"):

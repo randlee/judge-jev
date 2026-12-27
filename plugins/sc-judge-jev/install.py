@@ -24,8 +24,7 @@ newer; ``python3 install.py`` works on 3.11+ wherever both packages import.
 What it reads:
   - Its package files, under this plugin directory: ``plugin.json`` (the
     version), the templates and verbatim assets under ``install/templates/``,
-    the harness frontmatter and registries under ``install/harness/`` and
-    ``install/legacy-owned.json``.
+    the harness frontmatter and registries under ``install/harness/``.
   - At the destination: the destination's ``.sc/judge-jev/settings.yaml``
     (``allow_remote_judge`` is read only from the destination's own file);
     the destination's ``.sc/judge-jev/install-lock.json`` (when it has none,
@@ -34,8 +33,7 @@ What it reads:
     at the install paths and at the paths the lock records, to check
     ownership; every file under each existing ``.<target>/skills/judge-jev/``
     (read when the lock records none there, to spot a foreign directory, and
-    listed to warn about stray files); and, with no lock (a migration), the
-    paths earlier versions shipped (``install/legacy-owned.json``).
+    listed to warn about stray files).
   - The home directory (``HOME``, else the password database; on Windows
     ``USERPROFILE`` or ``HOMEDRIVE`` + ``HOMEPATH``), to refuse global destinations and to end
     each upward walk before it (at the filesystem root when it is unknown).
@@ -91,8 +89,7 @@ what the lock says this installer wrote; it removes files this version no
 longer ships when they are unchanged; it fails naming a modified or foreign
 file (``INSTALL.CONFLICT``) unless ``--overwrite`` moves it to
 ``<dest>/.backup/<UTC>/<path>``. A folder installed without the lock is
-migrated once: a file is owned when its bytes match something an earlier
-version shipped (``install/legacy-owned.json``) or this version renders.
+migrated once: a file is owned when its bytes match what this version renders.
 Every check runs before anything is written; ``--dry-run`` stops there.
 
 The plugin's SessionStart hook (``hooks/hooks.json``, ``hooks/check_install.py``):
@@ -147,7 +144,7 @@ def _load_plain_script(name: str) -> ModuleType:
 
     Its rendering is its body, byte for byte (test_install.py renders it strictly and
     compares), so the installer runs the code it installs without needing sc-compose to
-    import. Only result.py and judge_jev_paths.py are loaded this way.
+    import. Only plain script templates with no template syntax are loaded this way.
     """
     path = SCRIPTS_DIR / f"{name}.py.j2"
     body = template_body(path.read_text(encoding="utf-8"))
@@ -160,6 +157,7 @@ def _load_plain_script(name: str) -> ModuleType:
     sys.modules[module.__name__] = (
         module  # dataclasses resolve their module through sys.modules
     )
+    sys.modules[name] = module  # plain templates import their sibling modules by source name
     exec(compile(body, str(path), "exec"), module.__dict__)
     return module
 
@@ -181,7 +179,6 @@ find_lock, find_settings, global_location = (
 )
 
 PACKAGE = "sc-judge-jev"
-LEGACY_PATH = INSTALL_DIR / "legacy-owned.json"
 LOCK_RELPATH = ".sc/judge-jev/install-lock.json"
 BACKUP_DIR = ".backup"
 TARGETS = ("claude", "codex", "cursor")
@@ -189,9 +186,11 @@ REGISTRY = "registry.yaml"  # per-target file installed in the skill directory
 TEMPLATE_NAME_PREFIX = "name: sc-judge-jev-"
 SC_COMPOSE_FLOOR = (1, 10, 1)
 SC_COMPOSE_SPEC = "sc-compose>=1.10.1"
-SC_DECIDR_FLOOR = (0, 6, 3)
-SC_DECIDR_CEILING = (0, 7, 0)
 SC_DECIDR_SPEC = "sc-decidr>=0.6.3,<0.7"
+SC_DECIDR_FLOOR, SC_DECIDR_CEILING = (
+    tuple(map(int, (value + ".0.0").split(".")[:3]))
+    for value in SC_DECIDR_SPEC.removeprefix("sc-decidr>=").split(",<")
+)
 CLIENT_SCRIPT = "scripts/decidr_client.py"  # rendered from the installed sc-decidr wheel's own template
 IGNORED = frozenset({"__pycache__", ".DS_Store"})
 ERROR_EXIT = 2
@@ -215,8 +214,6 @@ class Package:
     skill: Tuple[str, ...]  # paths under .<target>/skills/judge-jev/
     rendered: frozenset  # skill paths rendered from <rel>.j2, and CLIENT_SCRIPT
     agents: Tuple[str, ...]  # agent file names, the same for every target
-    legacy_skill: Dict[str, Set[str]]
-    legacy_agents: Dict[str, Dict[str, Set[str]]]
 
 
 def _read_json(path: Path, code: str) -> Result[Any, ToolError]:
@@ -232,7 +229,7 @@ def _read_json(path: Path, code: str) -> Result[Any, ToolError]:
         return err(
             code,
             f"{path} is not valid JSON: {exc.msg}",
-            "Reinstall the plugin, or regenerate it with scripts/gen_install_data.py in a source checkout.",
+            "Reinstall the plugin.",
         )
 
 
@@ -302,29 +299,12 @@ def load_package(plugin_dir: Path = PLUGIN_DIR) -> Result[Package, ToolError]:
         for name in [*(f"agents/{a}" for a in agents), REGISTRY]:
             if not (harness / target / name).is_file():
                 return err(bad, f"install/harness/{target}/{name} is missing")
-    legacy = _read_json(plugin_dir / "install" / "legacy-owned.json", bad)
-    if isinstance(legacy, Err):
-        return legacy
-    lg = legacy.value
-    try:
-        legacy_skill = {rel: set(shas) for rel, shas in lg["skill"].items()}
-        legacy_agents = {
-            t: {n: set(s) for n, s in lg["agents"].get(t, {}).items()} for t in TARGETS
-        }
-    except (KeyError, TypeError, AttributeError) as exc:
-        return err(
-            bad,
-            f"install/legacy-owned.json is malformed ({exc})",
-            "Regenerate it with scripts/gen_install_data.py.",
-        )
     return Ok(
         Package(
             version,
             tuple(sorted(skill)),
             frozenset(rendered),
             tuple(agents),
-            legacy_skill,
-            legacy_agents,
         )
     )
 
@@ -364,9 +344,11 @@ def _check_wheel(
             f"the {name} wheel version is unknown: {type(exc).__name__}",
             action,
         )
-    parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)", version)
-    triple = tuple(int(p) for p in parts.groups()) if parts else None
-    if triple is None or triple < floor or (ceiling and triple >= ceiling):
+    parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)(.*)", version)
+    triple = tuple(int(p) for p in parts.groups()[:3]) if parts else None
+    suffix = parts.group(4) if parts else ""
+    pre_floor = triple == floor and re.match(r"(?:a|b|rc|dev)", suffix) is not None
+    if triple is None or triple < floor or (ceiling and triple >= ceiling) or pre_floor:
         return err(
             code,
             f"the {name} wheel is {version}; this installer needs {spec}",
@@ -595,30 +577,13 @@ def lock_text(version: str, targets: List[str], files: Dict[str, str]) -> str:
 
 
 # ---------------------------------------------------------------- settings
-#
-# The installer reads and writes the settings file without importing the installed
-# judge_jev_settings.py; test_install.py checks that the installed copy parses, and
-# would write, exactly the file the installer writes.
 
-SCHEMA_VERSION = 1
-SETTINGS_RELPATH = ".sc/judge-jev/settings.yaml"
-SETTINGS_KEYS = ("schema_version", "allow_remote_judge", "reports_dir")
-SETTINGS_HEADER = """\
-# .sc/judge-jev/settings.yaml
-# Repository settings for the sc-judge-jev plugin; commit this file, never put secrets in it.
-schema_version: {schema_version}
-"""
-REMOTE_JUDGE_LINES = """\
-# allow_remote_judge: may record text be sent to TypeSafe (Jev) for judging? Only the user decides it.
-allow_remote_judge: {value}
-"""
-
-
-@dataclass(frozen=True)
-class Settings:
-    schema_version: int
-    allow_remote_judge: Optional[bool] = None
-    reports_dir: Optional[str] = None
+_settings = _load_plain_script("judge_jev_settings")
+Settings = _settings.Settings
+SCHEMA_VERSION = _settings.SCHEMA_VERSION
+SETTINGS_RELPATH = _settings.SETTINGS_RELPATH
+parse_settings = _settings.parse_settings
+render_settings = _settings.render_settings
 
 
 def _load_yaml() -> Result[Any, ToolError]:
@@ -632,165 +597,14 @@ def _load_yaml() -> Result[Any, ToolError]:
         )
 
 
-def _strict_loader(yaml: Any) -> type:
-    class StrictLoader(yaml.SafeLoader):  # type: ignore[name-defined, misc]
-        def construct_mapping(self, node, deep=False):  # noqa: D401 - PyYAML hook
-            seen = set()
-            for key_node, _ in node.value:
-                key = self.construct_object(key_node, deep=deep)
-                try:
-                    duplicate = key in seen
-                except TypeError:
-                    break  # unhashable key: PyYAML reports it below
-                if duplicate:
-                    raise yaml.constructor.ConstructorError(
-                        None, None, f"duplicate key {key!r}", key_node.start_mark
-                    )
-                seen.add(key)
-            return super().construct_mapping(node, deep=deep)
-
-    return StrictLoader
-
-
-def parse_settings(text: str, yaml: Any) -> Result[Settings, ToolError]:
-    path = SETTINGS_RELPATH
-    fix = (
-        f"Edit {path}: it must hold 'schema_version: {SCHEMA_VERSION}' and optionally "
-        "'allow_remote_judge: true' or 'allow_remote_judge: false'."
-    )
-    try:
-        data: Any = yaml.load(
-            text, Loader=_strict_loader(yaml)
-        )  # a SafeLoader subclass
-    except yaml.YAMLError as exc:
-        return err("SETTINGS.MALFORMED", f"{path} is not valid YAML: {exc}", fix)
-    if not isinstance(data, dict):
-        return err(
-            "SETTINGS.MALFORMED",
-            f"{path} must be a YAML mapping, got {type(data).__name__}",
-            fix,
-        )
-    unknown = sorted(str(k) for k in data if k not in SETTINGS_KEYS)
-    if unknown:
-        return err(
-            "SETTINGS.UNKNOWN_KEY",
-            f"{path} has unknown key(s): {', '.join(unknown)}",
-            f"Remove them; supported keys are {', '.join(SETTINGS_KEYS)}.",
-            data={"unknown_keys": unknown},
-        )
-    version = data.get("schema_version")
-    if type(version) is not int or version != SCHEMA_VERSION:
-        return err(
-            "SETTINGS.SCHEMA_VERSION",
-            f"{path} schema_version is {version!r}; this plugin reads schema_version {SCHEMA_VERSION}",
-            fix,
-            data={
-                "schema_version": version if isinstance(version, (int, str)) else None
-            },
-        )
-    remote = data.get("allow_remote_judge")
-    if "allow_remote_judge" in data and type(remote) is not bool:
-        return err(
-            "SETTINGS.INVALID_REMOTE_JUDGE",
-            f"{path} allow_remote_judge is {remote!r}; expected true or false",
-            fix,
-        )
-    reports = data.get("reports_dir")
-    if "reports_dir" in data:
-        problem = _paths.reports_dir_problem(reports)
-        if problem:
-            return err(
-                "SETTINGS.INVALID_REPORTS_DIR",
-                f"{path} reports_dir {problem}",
-                "Set reports_dir to a relative folder such as site/reports/judge-jev.",
-            )
-    return Ok(
-        Settings(schema_version=version, allow_remote_judge=remote, reports_dir=reports)
-    )
-
-
-def settings_path(root: Path) -> Path:
-    return root.joinpath(*SETTINGS_RELPATH.split("/"))
-
-
 def read_settings(root: Path) -> Result[Optional[Settings], ToolError]:
-    """The settings file exactly at ``root`` (no lookup): ``Ok(None)`` when it is absent."""
     yaml = _load_yaml()
-    if isinstance(yaml, Err):
-        return yaml
-    path = settings_path(root)
-    if not path.exists() and not path.is_symlink():
-        return Ok(None)
-    try:
-        text = path.read_text(encoding="utf-8")
-    except (OSError, UnicodeError) as exc:
-        return err(
-            "SETTINGS.UNREADABLE",
-            f"{SETTINGS_RELPATH} could not be read: {type(exc).__name__}",
-            f"Make {SETTINGS_RELPATH} a readable UTF-8 file.",
-        )
-    return parse_settings(text, yaml.value)
-
-
-def render_settings(settings: Settings) -> str:
-    """The committed form: header comment, purpose line, one key per line (absent keys are omitted)."""
-    if (
-        settings.allow_remote_judge is not None
-        and type(settings.allow_remote_judge) is not bool
-    ):
-        raise ValueError(
-            f"render_settings got allow_remote_judge {settings.allow_remote_judge!r}"
-        )  # caller bug
-    text = SETTINGS_HEADER.format(schema_version=settings.schema_version)
-    if settings.allow_remote_judge is not None:
-        text += REMOTE_JUDGE_LINES.format(
-            value="true" if settings.allow_remote_judge else "false"
-        )
-    if settings.reports_dir is not None:
-        problem = _paths.reports_dir_problem(settings.reports_dir)
-        if problem:
-            raise ValueError(f"reports_dir {problem}")
-        text += "# reports_dir: relative to the folder holding .sc/.\n"
-        text += (
-            "reports_dir: "
-            + json.dumps(settings.reports_dir, ensure_ascii=False)
-            + "\n"
-        )
-    return text
+    return yaml if isinstance(yaml, Err) else _settings.read_settings(root)
 
 
 def write_settings(root: Path, settings: Settings) -> Result[Path, ToolError]:
-    """Write ``root``'s settings file atomically, then read it back through the strict parser."""
     yaml = _load_yaml()
-    if isinstance(yaml, Err):
-        return yaml
-    path = settings_path(root)
-    text = render_settings(settings)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(
-            prefix=".settings.", suffix=".tmp", dir=str(path.parent)
-        )
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
-                handle.write(text)
-            os.replace(tmp, path)
-        except BaseException:
-            if os.path.exists(tmp):
-                os.unlink(tmp)
-            raise
-    except OSError as exc:
-        return err(
-            "SETTINGS.WRITE_FAILED",
-            f"could not write {SETTINGS_RELPATH}: {type(exc).__name__}: {exc}",
-            f"Check permissions on {path.parent}.",
-        )
-    reread = parse_settings(text, yaml.value)
-    if isinstance(reread, Err) or reread.value != settings:
-        raise AssertionError(
-            "rendered settings do not round-trip"
-        )  # bug, not an expected failure
-    return Ok(path)
+    return yaml if isinstance(yaml, Err) else _settings.write_settings(root, settings)
 
 
 def is_repository(root: Path) -> bool:
@@ -798,8 +612,7 @@ def is_repository(root: Path) -> bool:
 
 
 def enclosing_repository(root: Path) -> Optional[Path]:
-    """The repository ``root`` is, or sits inside: the nearest folder at or above it holding ``.git``
-    (walking up and stopping before the home directory, as every lookup here does), or None."""
+    """The nearest enclosing repository, stopping at the home directory."""
     for directory in _paths.ancestors(root):
         if is_repository(directory):
             return directory
@@ -866,12 +679,11 @@ def wanted_files(
 def known_bytes(
     key: str, package: Package, renderer: Renderer
 ) -> Result[Set[str], ToolError]:
-    """sha256 of every byte string this package (any version) shipped at ``key``."""
+    """sha256 of the bytes this package currently renders at ``key``."""
     shas: Set[str] = set()
     for target in TARGETS:
         if key.startswith(_skill_prefix(target)):
             rel = key[len(_skill_prefix(target)) :]
-            shas |= package.legacy_skill.get(rel, set())
             if rel in package.skill:
                 data = renderer.skill_file(rel, target)
                 if isinstance(data, Err):
@@ -879,19 +691,12 @@ def known_bytes(
                 shas.add(sha256(data.value))
         elif key.startswith(_agents_prefix(target)):
             name = key[len(_agents_prefix(target)) :]
-            shas |= package.legacy_agents[target].get(name, set())
             if name in package.agents:
                 data = renderer.agent_file(target, name)
                 if isinstance(data, Err):
                     return data
                 shas.add(sha256(data.value))
     return Ok(shas)
-
-
-def _legacy_keys(package: Package, target: str) -> List[str]:
-    keys = [_skill_prefix(target) + rel for rel in package.legacy_skill]
-    keys += [_agents_prefix(target) + name for name in package.legacy_agents[target]]
-    return keys
 
 
 def _problem(plan: Plan, code: str, key: str, message: str) -> None:
@@ -1035,30 +840,6 @@ def build_plan(
                 key,
                 f"{key} was modified since {PACKAGE} installed it, and this version no longer ships it{hint}",
             )
-    if lock is None:
-        for target in targets:
-            if target in foreign:
-                continue
-            for key in sorted(_legacy_keys(package, target)):
-                if key in handled:
-                    continue
-                handled.add(key)
-                path = root / key
-                if not path.is_file() or path.is_symlink():
-                    continue
-                state = owned(key, path.read_bytes())
-                if isinstance(state, Err):
-                    return state
-                if state.value:
-                    plan.remove.append(key)
-                elif overwrite:
-                    plan.backup.append(key)
-                    plan.remove.append(key)
-                else:
-                    plan.warnings.append(
-                        f"{key}: an earlier {PACKAGE} version shipped this path, but these bytes are "
-                        "not one it shipped; left in place (move it aside, or rerun with --overwrite)"
-                    )
     for target in targets:
         skill_dir = root / f".{target}" / "skills" / SKILL_NAME
         if target in foreign or not skill_dir.is_dir():

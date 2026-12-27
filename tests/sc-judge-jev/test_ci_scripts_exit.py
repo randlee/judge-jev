@@ -1,10 +1,8 @@
 """0.8.3: the repository CI scripts exit 2 with a message, never 1 and never a traceback.
 
 check_version_sync.py runs as a real process: on a scratch copy of the repository for version drift and a
-malformed manifest. gen_install_data.py and install_sc_compose_ci.py are driven
-in-process with the failing call stubbed (a failing git command, a corrupt
-legacy-owned.json, an unexpected exception), since provoking those for real needs a
-broken clone or a network.
+malformed manifest. install_sc_compose_ci.py is driven in-process with the failing call stubbed, since
+provoking those for real needs a network.
 """
 
 import contextlib
@@ -67,6 +65,33 @@ class CheckVersionSync(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("99.0.0", proc.stdout + proc.stderr)
 
+    def test_base_rule_requires_a_bump_for_shipped_changes(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "VERSION").write_text("0.13.0\n", encoding="utf-8")
+            plugin = root / "plugins" / "sc-judge-jev" / "plugin.json"
+            plugin.parent.mkdir(parents=True)
+            plugin.write_text('{"name":"sc-judge-jev"}\n', encoding="utf-8")
+            run_child(["git", "init", "-q", str(root)], check=True)
+            run_child(["git", "-C", str(root), "add", "."], check=True)
+            run_child(
+                [
+                    "git", "-C", str(root), "-c", "user.name=Test", "-c",
+                    "user.email=test@example.invalid", "commit", "-qm", "base",
+                ],
+                check=True,
+            )
+            plugin.write_text('{"name":"sc-judge-jev","changed":true}\n', encoding="utf-8")
+
+            checker = load("check_version_sync")
+            checker.ROOT = root
+            drift = []
+            checker.pr_checks("HEAD", "0.13.0", drift)
+
+        self.assertEqual(len(drift), 1)
+        self.assertIn("shipped content changed", drift[0])
+        self.assertIn("raise VERSION above 0.13.0", drift[0])
+
     def test_a_malformed_manifest_exits_2_without_a_traceback(self):
         with tempfile.TemporaryDirectory() as td:
             root = repo_copy(Path(td) / "repo")
@@ -83,96 +108,6 @@ class CheckVersionSync(unittest.TestCase):
                         (root / rel).write_text(original, encoding="utf-8")
                     self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
                     self.assertIn(rel, proc.stderr)
-
-
-class GenInstallData(unittest.TestCase):
-    def setUp(self):
-        self.gen = load("gen_install_data")
-
-    def main(self, *argv):
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            code = self.gen.main(list(argv))
-        return code, err.getvalue()
-
-    def test_a_failing_git_command_exits_2(self):
-        real = subprocess.run
-
-        def fake_run(cmd, *args, **kwargs):
-            if kwargs.get(
-                "check"
-            ):  # _git's calls; _has_commit's (check=False) still answer
-                raise subprocess.CalledProcessError(
-                    128, cmd, output=b"", stderr=b"fatal: bad object"
-                )
-            return real(cmd, *args, **kwargs)
-
-        with mock.patch.object(self.gen.subprocess, "run", fake_run):
-            code, err = self.main("--check")
-        self.assertEqual(code, 2)
-        self.assertIn("exited 128: fatal: bad object", err)
-
-    def test_git_children_have_closed_stdin_and_bounded_timeouts(self):
-        completed = subprocess.CompletedProcess(["git"], 0, stdout=b"value")
-        with mock.patch.object(
-            self.gen.subprocess, "run", return_value=completed
-        ) as run:
-            self.assertEqual(self.gen._git("show"), b"value")
-            self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
-            self.assertEqual(
-                run.call_args.kwargs["timeout"], self.gen.GIT_TIMEOUT_SECONDS
-            )
-            self.gen._git("cat-file", stdin=b"payload")
-            self.assertEqual(run.call_args.kwargs["input"], b"payload")
-            self.assertNotIn("stdin", run.call_args.kwargs)
-        with mock.patch.object(
-            self.gen.subprocess,
-            "run",
-            return_value=subprocess.CompletedProcess(["git"], 0, stdout="revision\n"),
-        ) as run:
-            self.assertEqual(self.gen._has_commit("HEAD"), "revision")
-            self.assertIs(run.call_args.kwargs["stdin"], subprocess.DEVNULL)
-            self.assertEqual(
-                run.call_args.kwargs["timeout"], self.gen.GIT_TIMEOUT_SECONDS
-            )
-
-    def test_git_timeouts_fail_with_typed_message(self):
-        for method in (
-            lambda: self.gen._git("show"),
-            lambda: self.gen._has_commit("HEAD"),
-        ):
-            with (
-                self.subTest(method=method),
-                mock.patch.object(
-                    self.gen.subprocess,
-                    "run",
-                    side_effect=subprocess.TimeoutExpired(["git"], 60),
-                ),
-            ):
-                with self.assertRaisesRegex(self.gen.Failure, "timed out after 60s"):
-                    method()
-
-    def test_a_corrupt_legacy_owned_json_exits_2(self):
-        with tempfile.TemporaryDirectory() as td:
-            corrupt = Path(td) / "legacy-owned.json"
-            for text, says in (
-                ("{", "is not valid JSON"),
-                ("[]", "is not a legacy-ownership record"),
-            ):
-                with self.subTest(text=text):
-                    corrupt.write_text(text, encoding="utf-8")
-                    with (
-                        mock.patch.object(self.gen, "LEGACY", corrupt),
-                        mock.patch.object(
-                            self.gen, "history_commits", return_value=([], [])
-                        ),
-                        mock.patch.object(
-                            self.gen, "legacy", return_value={"skill": {}, "agents": {}}
-                        ),
-                    ):
-                        code, err = self.main("--check")
-                    self.assertEqual(code, 2)
-                    self.assertIn(says, err)
 
 
 class InstallMatchedWheels(unittest.TestCase):

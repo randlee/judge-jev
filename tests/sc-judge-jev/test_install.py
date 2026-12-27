@@ -30,7 +30,6 @@ TEMPLATES = PLUGIN / "install" / "templates"
 SKILL_SRC = TEMPLATES / "skills" / "judge-jev"
 AGENT_TEMPLATES = TEMPLATES / "agents"
 INSTALLER = PLUGIN / "install.py"
-GENERATOR = ROOT / "scripts" / "gen_install_data.py"
 VERSION = json.loads((PLUGIN / "plugin.json").read_text(encoding="utf-8"))["version"]
 REQUIRE = os.environ.get("JUDGE_JEV_REQUIRE_SC_COMPOSE") == "1"
 
@@ -44,7 +43,6 @@ def _load(name, path):
 
 
 inst = _load("sc_judge_jev_install", INSTALLER)
-gen = _load("gen_install_data", GENERATOR)
 
 
 def _missing_deps():
@@ -70,23 +68,6 @@ def needs_wheel(cls):
     if MISSING and REQUIRE:
         raise RuntimeError(f"JUDGE_JEV_REQUIRE_SC_COMPOSE=1 but {SKIP_REASON}")
     return unittest.skipIf(bool(MISSING), SKIP_REASON)(cls)
-
-
-def _has_commit(rev):
-    return (
-        run_child(
-            [
-                "git",
-                "-C",
-                str(ROOT),
-                "rev-parse",
-                "--verify",
-                "--quiet",
-                f"{rev}^{{commit}}",
-            ]
-        ).returncode
-        == 0
-    )
 
 
 def sha(data):
@@ -234,7 +215,7 @@ class RenderingTests(unittest.TestCase):
         self.assertIn("def extract(", text)
 
     def test_installer_imports_the_plain_scripts_exactly_as_installed(self):
-        """install.py loads result.py and judge_jev_paths.py from their templates' bodies: the same bytes it installs."""
+        """install.py loads plain installed scripts from their source template bodies."""
         for name in ("result", "judge_jev_paths"):
             template = SKILL_SRC / "scripts" / f"{name}.py.j2"
             body = inst.template_body(template.read_text(encoding="utf-8"))
@@ -264,7 +245,7 @@ class RenderingTests(unittest.TestCase):
                     )
 
     def test_installer_settings_match_the_installed_settings_script(self):
-        """install.py writes and reads settings with its own copy; the installed script agrees."""
+        """The installer and installed script share the packaged settings rules."""
         import yaml
 
         with tempfile.TemporaryDirectory() as tmp:
@@ -347,6 +328,8 @@ class ScComposeFloorTests(unittest.TestCase):
         below_floor = self.check_version("1.10.0")
         self.assertIsInstance(below_floor, inst.Err)
         self.assertIn("sc-compose>=1.10.1", below_floor.error.action)
+        prerelease_above_floor = self.check_version("1.10.2rc1")
+        self.assertIsInstance(prerelease_above_floor, inst.Ok)
 
 
 # ---------------------------------------------------------------- generated data
@@ -391,6 +374,9 @@ class WheelRangeTests(unittest.TestCase):
             ("0.6.1", False),
             ("0.6.2", False),
             ("0.6.3", True),
+            ("0.6.3rc1", False),
+            ("0.6.3.post1", True),
+            ("0.6.4rc1", True),
             ("0.6.99", True),
             ("0.7.0", False),
             ("unknown", False),
@@ -405,33 +391,6 @@ class WheelRangeTests(unittest.TestCase):
                     self.assertEqual(found.error.code, "DEPENDENCY.SC_DECIDR")
                     self.assertIn(version, found.error.message)
                     self.assertIn(inst.SC_DECIDR_SPEC, found.error.message)
-
-
-class GeneratedDataTests(unittest.TestCase):
-    def setUp(self):
-        if not _has_commit(gen.BASE):
-            self.skipTest(
-                f"history commit {gen.BASE} absent (shallow clone); CI checks out with fetch-depth 0"
-            )
-
-    def test_legacy_is_in_sync(self):
-        err = io.StringIO()
-        with contextlib.redirect_stderr(err):
-            self.assertEqual(gen.main(["--check"]), 0, err.getvalue())
-
-    def test_legacy_with_an_extra_entry_is_stale(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            stale = Path(tmp) / "legacy.json"
-            data = json.loads(gen.LEGACY.read_text(encoding="utf-8"))
-            data["skill"]["scripts/retired.py"] = [sha(b"x")]
-            stale.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-            with (
-                mock.patch.object(gen, "LEGACY", stale),
-                contextlib.redirect_stderr(io.StringIO()),
-            ):
-                self.assertEqual(
-                    gen.main(["--check"]), 2
-                )  # stale fails CI, and like every CLI here never exits 1
 
 
 # ---------------------------------------------------------------- harness targets
@@ -1057,14 +1016,14 @@ class InstallTests(InstallCase):
         self.assertEqual(inst._targets(".claude,codex"), ["claude", "codex"])
 
 
-# ---------------------------------------------------------------- agents and legacy migration (planted packages)
+# ---------------------------------------------------------------- agents (planted packages)
 
 
 @needs_wheel
 class PlantedPackageTests(InstallCase):
-    """install.py's agent and legacy-migration paths, exercised with a plugin copy that ships an agent and history.
+    """install.py's agent path, exercised with a plugin copy that ships an agent.
 
-    This package ships no agent and no earlier version yet; the copies prove the code paths a later release uses.
+    This package ships no agent in the current source tree; the copies prove the code paths a later release uses.
     """
 
     def setUp(self):
@@ -1114,91 +1073,6 @@ class PlantedPackageTests(InstallCase):
         self.assertIn(
             f"install/harness/cursor/agents/{AGENT_NAME}", loaded.error.message
         )
-
-    def test_unlocked_folder_migrates_legacy_files(self):
-        old_skill, old_agent = b"0.0.1 SKILL.md\n", b"0.0.1 retired agent\n"
-        legacy = {
-            "_comment": "planted",
-            "skill": {
-                "SKILL.md": [sha(old_skill)],
-                "scripts/retired.py": [sha(b"old\n")],
-            },
-            "agents": {
-                "claude": {"retired-agent.md": [sha(old_agent)]},
-                "codex": {},
-                "cursor": {},
-            },
-        }
-        (self.plugin / "install" / "legacy-owned.json").write_text(
-            json.dumps(legacy), encoding="utf-8"
-        )
-        repo = TempRepo(self)
-        placed = {
-            ".claude/skills/judge-jev/SKILL.md": old_skill,
-            ".claude/skills/judge-jev/scripts/retired.py": b"old\n",
-            ".claude/agents/retired-agent.md": old_agent,
-        }
-        for key, data in placed.items():
-            repo.path(key).parent.mkdir(parents=True, exist_ok=True)
-            repo.path(key).write_bytes(data)
-        data = self.ok(run_install(repo, targets=(), plugin_dir=self.plugin))
-        self.assertTrue(data["migration"])
-        self.assertIn(".claude/skills/judge-jev/SKILL.md", data["plan"]["replace"])
-        self.assertEqual(
-            sorted(data["plan"]["remove"]),
-            [
-                ".claude/agents/retired-agent.md",
-                ".claude/skills/judge-jev/scripts/retired.py",
-            ],
-        )
-        self.assertEqual(data["warnings"], [])
-        self.assert_installed(repo, ["claude"], plugin_dir=self.plugin)
-        rerun = self.ok(run_install(repo, plugin_dir=self.plugin))
-        self.assertEqual(
-            (
-                rerun["plan"]["create"],
-                rerun["plan"]["replace"],
-                rerun["plan"]["remove"],
-            ),
-            ([], [], []),
-        )
-
-    def test_edited_legacy_file_is_left_with_a_warning(self):
-        legacy = {
-            "_comment": "planted",
-            "skill": {"scripts/retired.py": [sha(b"old\n")]},
-            "agents": {"claude": {}, "codex": {}, "cursor": {}},
-        }
-        (self.plugin / "install" / "legacy-owned.json").write_text(
-            json.dumps(legacy), encoding="utf-8"
-        )
-        repo = TempRepo(self)
-        key = ".claude/skills/judge-jev/scripts/retired.py"
-        repo.path(key).parent.mkdir(parents=True)
-        repo.path(key).write_bytes(b"old, edited\n")
-        repo.path(".claude/skills/judge-jev/SKILL.md").write_bytes(b"unknown\n")
-        # an unknown SKILL.md plus an edited legacy file: nothing in the folder is ours
-        error = self.refused(
-            run_install(repo, plugin_dir=self.plugin), "INSTALL.CONFLICT"
-        )
-        self.assertEqual(error.data["problems"][0]["code"], "SKILL.FOREIGN_DIR")
-        repo.path(".claude/skills/judge-jev/SKILL.md").unlink()
-        repo.path(".claude/skills/judge-jev/scripts/kept.py").write_bytes(b"x\n")
-        legacy["skill"]["scripts/kept.py"] = [sha(b"x\n")]
-        (self.plugin / "install" / "legacy-owned.json").write_text(
-            json.dumps(legacy), encoding="utf-8"
-        )
-        data = self.ok(run_install(repo, plugin_dir=self.plugin))
-        self.assertTrue(repo.path(key).exists())
-        self.assertTrue(
-            any(
-                w.startswith(
-                    f"{key}: an earlier sc-judge-jev version shipped this path"
-                )
-                for w in data["warnings"]
-            )
-        )
-
 
 # ---------------------------------------------------------------- real installs
 
