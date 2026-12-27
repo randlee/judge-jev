@@ -1,0 +1,45 @@
+{
+  "base_commit": "dcfcbb83767a65fbae590453fa8f8d9e01f54fef",
+  "entries": [
+    {
+      "dom": "restriction-0001",
+      "a_id": "REQ-T-0001",
+      "b_id": "REQ-T-0002.s1",
+      "a_text": "A normal entry.",
+      "b_text": "B MUST preserve <details>.",
+      "overlap": "0.9",
+      "restriction": "0.7",
+      "relations": [
+        {
+          "label": "A restricts B",
+          "value": "0.7"
+        }
+      ],
+      "copy_json": "{\"x\":\"<text>\"}",
+      "context_text": "A and B",
+      "source": "saved.json"
+    },
+    {
+      "dom": "restriction-0001",
+      "a_id": "REQ-T-0001",
+      "b_id": "REQ-T-0002.s1",
+      "a_text": "Before\n<!-- entry -->\nAfter & <quotes>",
+      "b_text": "B MUST preserve <details>.",
+      "overlap": "0.9",
+      "restriction": "0.7",
+      "relations": [
+        {
+          "label": "A restricts B",
+          "value": "0.7"
+        }
+      ],
+      "copy_json": "{\"x\":\"<text>\"}",
+      "context_text": "A and B",
+      "source": "saved.json"
+    }
+  ],
+  "sections": [
+    "<section xmlns=\"http://www.w3.org/1999/xhtml\" class=\"entry\" id=\"restriction-0001\">\n  <div class=\"entry-heading\">\n    <h3><span class=\"role\">A</span> REQ-T-0001 <span class=\"arrow\">&#x2192;</span> <span class=\"role\">B</span> REQ-T-0002.s1</h3>\n    <div class=\"copy-actions\">\n      <button type=\"button\" data-copy-text=\"{&quot;x&quot;:&quot;&lt;text&gt;&quot;}\" aria-label=\"Copy JSON for REQ-T-0001 versus REQ-T-0002.s1\">{} Copy JSON</button>\n      <button type=\"button\" data-copy-text=\"A and B\" aria-label=\"Copy Context for REQ-T-0001 versus REQ-T-0002.s1\">&#x2398; Copy Context</button>\n    </div>\n  </div>\n  <div class=\"metrics\">\n    <p><span>Restriction sum &#xb7; calculated</span><strong>0.7</strong></p>\n    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.9</strong></p>\n  </div>\n  <div class=\"context-grid\">\n    <div><h4>A &#xb7; whole record</h4><pre>A normal entry.</pre></div>\n    <div><h4>B &#xb7; selected text</h4><pre>B MUST preserve &lt;details&gt;.</pre></div>\n  </div>\n  <table class=\"probabilities\">\n    <caption>Jev's raw relation probabilities</caption>\n    <tbody>\n      <tr><th scope=\"row\">A restricts B</th><td>0.7</td></tr>\n    </tbody>\n  </table>\n  <p class=\"source\">Saved result: saved.json</p>\n</section>",
+    "<section xmlns=\"http://www.w3.org/1999/xhtml\" class=\"entry\" id=\"restriction-0001\">\n  <div class=\"entry-heading\">\n    <h3><span class=\"role\">A</span> REQ-T-0001 <span class=\"arrow\">&#x2192;</span> <span class=\"role\">B</span> REQ-T-0002.s1</h3>\n    <div class=\"copy-actions\">\n      <button type=\"button\" data-copy-text=\"{&quot;x&quot;:&quot;&lt;text&gt;&quot;}\" aria-label=\"Copy JSON for REQ-T-0001 versus REQ-T-0002.s1\">{} Copy JSON</button>\n      <button type=\"button\" data-copy-text=\"A and B\" aria-label=\"Copy Context for REQ-T-0001 versus REQ-T-0002.s1\">&#x2398; Copy Context</button>\n    </div>\n  </div>\n  <div class=\"metrics\">\n    <p><span>Restriction sum &#xb7; calculated</span><strong>0.7</strong></p>\n    <p><span>Overlap &#xb7; Jev P(yes)</span><strong>0.9</strong></p>\n  </div>\n  <div class=\"context-grid\">\n    <div><h4>A &#xb7; whole record</h4><pre>Before\n&lt;!-- entry --&gt;\nAfter &amp; &lt;quotes&gt;</pre></div>\n    <div><h4>B &#xb7; selected text</h4><pre>B MUST preserve &lt;details&gt;.</pre></div>\n  </div>\n  <table class=\"probabilities\">\n    <caption>Jev's raw relation probabilities</caption>\n    <tbody>\n      <tr><th scope=\"row\">A restricts B</th><td>0.7</td></tr>\n    </tbody>\n  </table>\n  <p class=\"source\">Saved result: saved.json</p>\n</section>"
+  ]
+}

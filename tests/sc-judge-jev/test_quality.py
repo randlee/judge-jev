@@ -1321,8 +1321,8 @@ class ShippedTrees(unittest.TestCase):
         )  # a per-statement line is a plain anchorless batch line
         settings = jj.quality_settings(False)
         job = jj.batch_jobs(line, 1, settings, {}).value[0]
-        (outcome,) = jj.judge_batch(
-            [line], settings, {"*": tree_answers("quality-req.json")}, None
+        (outcome,) = jj.judge_jobs(
+            [job], settings, {"*": tree_answers("quality-req.json")}, None
         ).value
         self.assertEqual((outcome.job.anchor_id, outcome.line["verdict"]), (None, None))
         self.assertEqual(outcome.line["request_id"], "quality/REQ-T-0001.s3/wave-1/r1")

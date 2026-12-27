@@ -189,6 +189,11 @@ FLOWCHART_LINES = range(4, 17)
 EDGE_LINES = range(5, 15)
 
 
+def serial_provider(provider):
+    """Adapt controlled single answers to the internal batch-provider boundary."""
+    return lambda requests: (provider(rid, body) for rid, body in requests)
+
+
 class Recorder:
     """The answer provider: a fixed map keyed by request id (item and run), with every request recorded."""
 
@@ -196,9 +201,10 @@ class Recorder:
         self.provide = jj.implements_provider(None, answers, {})
         self.requests = {}
 
-    def __call__(self, request_id, body):
-        self.requests[request_id] = body
-        return self.provide(request_id, body)
+    def __call__(self, requests):
+        for request_id, body in requests:
+            self.requests[request_id] = body
+            yield from self.provide([(request_id, body)])
 
 
 @contextlib.contextmanager
@@ -480,7 +486,7 @@ class ImplementationReplay(unittest.TestCase):
             return jj.Ok({})
 
         with no_live_model():
-            got = ji.check(chosen, given, QUESTIONS, provider)
+            got = ji.check(chosen, given, QUESTIONS, serial_provider(provider))
         self.assertFalse(got.ok)
         self.assertEqual(calls, [])
         return got.error
@@ -493,7 +499,7 @@ class ImplementationReplay(unittest.TestCase):
             return jj.Ok({})
 
         with no_live_model():
-            got = ji.check(selected(ADR), {}, QUESTIONS, provider)
+            got = ji.check(selected(ADR), {}, QUESTIONS, serial_provider(provider))
         self.assertTrue(got.ok, got)
         self.assertEqual(calls, [])
         self.assertFalse(got.value["pass"])  # no judged record: no passing verdict
@@ -1866,9 +1872,15 @@ class AnswerContract(unittest.TestCase):
             chosen,
             given,
             QUESTIONS,
-            lambda rid, body: jj.implements_provider(
-                None, {rid: answer_for(rid, body)}, {}
-            )(rid, body),
+            serial_provider(
+                lambda rid, body: next(
+                    iter(
+                        jj.implements_provider(None, {rid: answer_for(rid, body)}, {})(
+                            [(rid, body)]
+                        )
+                    )
+                )
+            ),
         )
 
     def test_req_nfr_adr_typed_answers(self):
@@ -1901,7 +1913,9 @@ class AnswerContract(unittest.TestCase):
             selected(REQS[0]),
             {REQS[0]: [code_pointer(REQS[0])]},
             QUESTIONS,
-            lambda rid, body: jj.Ok({next(iter(body["questions"])): live_answer}),
+            serial_provider(
+                lambda rid, body: jj.Ok({next(iter(body["questions"])): live_answer})
+            ),
         )
         self.assertTrue(got.ok, got)
         self.assertTrue(got.value["pass"])

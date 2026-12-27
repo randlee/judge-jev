@@ -9,6 +9,7 @@ import io
 import importlib.util
 import os
 import re
+import shutil
 import sys
 import json
 from pathlib import Path, PurePosixPath, PureWindowsPath
@@ -254,7 +255,7 @@ class CrosscheckReports(unittest.TestCase):
         data = outcome.value
         page = Path(data["html"])
         self.assertEqual(page.name, "20261128-203040-crosscheck-test.html")
-        self.assertEqual(len(calls), len(data["panels"]) + 2)  # page and index link
+        self.assertEqual(len(calls), 3)  # one entries batch, page and index link
         for command in calls:
             self.assertIn("--strict", command)
             self.assertIn("--check-render", command)
@@ -321,6 +322,67 @@ class CrosscheckReports(unittest.TestCase):
         )
         self.assertEqual(refused.error.code, "REPORT.OUTPUT_CONFLICT")
         self.assertEqual((foreign / "keep.txt").read_text(), "owner file")
+
+    def test_batched_entries_keep_the_separately_rendered_bytes_and_escape_the_marker(
+        self,
+    ):
+        baseline = json.loads(
+            (Path(__file__).parent / "fixtures/report-entry-baseline.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        target = self.root / "entries.xhtml"
+        rendered = report.render(
+            shutil.which("sc-compose"),
+            "entry.xhtml.j2",
+            {"entries": baseline["entries"]},
+            target,
+            self.root,
+            subprocess.run,
+        )
+        self.assertTrue(rendered.ok, rendered)
+        sections = rendered.value.removesuffix("\n</entries>").split(
+            "\n<!-- entry -->\n"
+        )[1:]
+        self.assertEqual(sections, baseline["sections"])
+
+    def test_template_nested_fields_are_exactly_the_panel_vars_keys(self):
+        template = (report.TEMPLATES / "entry.xhtml.j2").read_text(encoding="utf-8")
+        fields = set(re.findall(r"\bentry\.([a-z_]+)\b", template))
+        _model, _copies, restrictions, _overlap = report.prepare(
+            self.args(), self.documents()
+        ).value
+        self.assertEqual(
+            fields, set(report.panel_vars(restrictions[0], "restriction", 1))
+        )
+
+    def test_no_entries_skips_the_entries_render(self):
+        self.document["data"].update(entries=[], pairs=0, requests=0)
+        self.write()
+        calls = []
+
+        def runner(command, **kwargs):
+            calls.append(command)
+            return subprocess.run(command, **kwargs)
+
+        built = report.build(self.args(), self.documents(), runner=runner, now=NOW)
+        self.assertTrue(built.ok, built)
+        self.assertEqual(built.value["panels"], [])
+        self.assertEqual(len(calls), 2)
+
+    def test_failed_entries_batch_publishes_no_report(self):
+        failed = report.build(
+            self.args(),
+            self.documents(),
+            now=NOW,
+            runner=lambda command, **kwargs: subprocess.CompletedProcess(
+                command, 2, "", "controlled entries refusal"
+            ),
+        )
+        self.assertFalse(failed.ok)
+        self.assertEqual(failed.error.code, "RENDER.FAILED")
+        self.assertIn("entry.xhtml.j2", failed.error.message)
+        self.assertEqual(list((self.root / "out").iterdir()), [])
 
     def test_renderer_failure_preserves_the_existing_report(self):
         first = report.build(

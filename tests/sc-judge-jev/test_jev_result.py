@@ -13,6 +13,8 @@ import unittest
 from unittest import mock
 
 from jev_support import Loopback  # noqa: F401 - renders the scripts and puts them on sys.path
+from jev_support import compose_jobs
+
 import jev_judge as jj  # noqa: E402
 import judge_jev_settings as settings_mod  # noqa: E402
 import result  # noqa: E402
@@ -132,12 +134,17 @@ class JevPropagationTests(unittest.TestCase):
             jj.decidr_client, "call_batch_results", side_effect=send
         ) as called:
             live = jj.Live(mock.Mock(), "r", {"repo": "r", "project": "p"}, None)
-            (outcome,) = jj.judge_batch(self.lines(), self.settings, None, live).value
+            (outcome,) = jj.judge_jobs(
+                compose_jobs(self.lines(), self.settings), self.settings, None, live
+            ).value
         return outcome, called.call_count
 
     def fixture_job(self, *attempts):
-        (outcome,) = jj.judge_batch(
-            self.lines(), self.settings, {"cur": list(attempts)}, None
+        (outcome,) = jj.judge_jobs(
+            compose_jobs(self.lines(), self.settings),
+            self.settings,
+            {"cur": list(attempts)},
+            None,
         ).value
         return outcome
 
@@ -256,7 +263,15 @@ class JevPropagationTests(unittest.TestCase):
 
             def judge(live):
                 return jj.Ok(
-                    (jj.judge_batch(self.lines(), self.settings, None, live), {})
+                    (
+                        jj.judge_jobs(
+                            compose_jobs(self.lines(), self.settings),
+                            self.settings,
+                            None,
+                            live,
+                        ),
+                        {},
+                    )
                 )
 
             args = mock.Mock(cmd="batch", project=None, repository_root=".")

@@ -337,7 +337,9 @@ class Crosscheck(unittest.TestCase):
             with (
                 self.subTest(translated=translated),
                 Loopback(lambda body: answer_maps(body["questions"])) as live,
-                mock.patch.object(jj.decidr_client, "call_result", **options) as call,
+                mock.patch.object(
+                    jj.decidr_client, "call_batch_results", **options
+                ) as call,
             ):
                 live.release_mock_calls(call)
                 code, out = self.live("--against-all", "--per-request", "1")
