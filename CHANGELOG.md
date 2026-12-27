@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.1 — 2026-12-27
+
+- Send quality and definition-comparison waves with four workers, and batch crosscheck packs and implementation checks while preserving request bodies, ordered results and session references. Up to three requests already in flight may finish after a failure; crosscheck and implements cancel queued work after any failure.
+- Read each Raptor index once per command, reuse prepared requests and implementation preflight, and render report entries in one sc-compose CLI process without adding a wheel dependency.
+
 ## 0.14.0 — 2026-12-27
 
 - Move result storage to sc-agent's common result tables and adopt its shared judging, JSON and redaction helpers. Existing 0.13.0 installs do not see runs written by this version.

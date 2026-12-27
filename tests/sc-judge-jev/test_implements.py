@@ -189,9 +189,31 @@ FLOWCHART_LINES = range(4, 17)
 EDGE_LINES = range(5, 15)
 
 
+def check_selected(selected, pointers, questions, provider, **options):
+    """Prepare the same controlled inputs as the CLI before exercising the batch check."""
+    prepared = ji.preflight(
+        selected, pointers, extractor=options.pop("extractor", ji.default_extractor)
+    )
+    return (
+        ji.check(prepared.value, questions, provider, **options)
+        if prepared.ok
+        else prepared
+    )
+
+
 def serial_provider(provider):
     """Adapt controlled single answers to the internal batch-provider boundary."""
-    return lambda requests: (provider(rid, body) for rid, body in requests)
+
+    def provide(requests):
+        answers = []
+        for rid, body in requests:
+            got = provider(rid, body)
+            if not got.ok:
+                return got
+            answers.append(got.value)
+        return jj.Ok(answers)
+
+    return provide
 
 
 class Recorder:
@@ -202,9 +224,8 @@ class Recorder:
         self.requests = {}
 
     def __call__(self, requests):
-        for request_id, body in requests:
-            self.requests[request_id] = body
-            yield from self.provide([(request_id, body)])
+        self.requests.update(requests)
+        return self.provide(requests)
 
 
 @contextlib.contextmanager
@@ -254,7 +275,7 @@ class ImplementationReplay(unittest.TestCase):
         provider = Recorder(answers)
         ids = [ADR, *REQS]
         with no_live_model():
-            got = ji.check(selected(*ids), pointers(ids), QUESTIONS, provider)
+            got = check_selected(selected(*ids), pointers(ids), QUESTIONS, provider)
         self.assertTrue(got.ok, got)
         data = got.value
         items = {item["id"]: item for item in data["items"]}
@@ -405,7 +426,7 @@ class ImplementationReplay(unittest.TestCase):
     def test_missing_inbox_edge(self):
         provider = Recorder(load_answers("missing-inbox.json"))
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 selected(ADR),
                 pointers([ADR], MISSING),
                 QUESTIONS,
@@ -445,7 +466,7 @@ class ImplementationReplay(unittest.TestCase):
                 }
             }
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 selected(ADR), pointers([ADR], MISSING), QUESTIONS, Recorder(answers)
             )
         assert isinstance(got, jj.Ok), got
@@ -468,7 +489,7 @@ class ImplementationReplay(unittest.TestCase):
         answers = load_answers("missing-inbox.json")
         del answers[f"{INBOX_EDGE}/r2"]
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 selected(ADR),
                 pointers([ADR], MISSING),
                 QUESTIONS,
@@ -486,7 +507,7 @@ class ImplementationReplay(unittest.TestCase):
             return jj.Ok({})
 
         with no_live_model():
-            got = ji.check(chosen, given, QUESTIONS, serial_provider(provider))
+            got = check_selected(chosen, given, QUESTIONS, serial_provider(provider))
         self.assertFalse(got.ok)
         self.assertEqual(calls, [])
         return got.error
@@ -499,7 +520,9 @@ class ImplementationReplay(unittest.TestCase):
             return jj.Ok({})
 
         with no_live_model():
-            got = ji.check(selected(ADR), {}, QUESTIONS, serial_provider(provider))
+            got = check_selected(
+                selected(ADR), {}, QUESTIONS, serial_provider(provider)
+            )
         self.assertTrue(got.ok, got)
         self.assertEqual(calls, [])
         self.assertFalse(got.value["pass"])  # no judged record: no passing verdict
@@ -522,7 +545,7 @@ class ImplementationReplay(unittest.TestCase):
         provider = Recorder(load_answers("close-hook.json"))
         record = {**RECORDS[REQS[0]], "id": "REQ-ABD-0099"}
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 [*selected(REQS[0]), ji.Selected("req", record)],
                 pointers([REQS[0]]),
                 QUESTIONS,
@@ -555,7 +578,7 @@ class ImplementationReplay(unittest.TestCase):
             kind="test",
         )
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 selected(REQS[3]),
                 {REQS[3]: [code_pointer(REQS[3]), other]},
                 QUESTIONS,
@@ -608,7 +631,7 @@ class ImplementationReplay(unittest.TestCase):
     def test_two_files_reach_the_request(self):
         provider = Recorder(load_answers("close-hook.json"))
         with no_live_model():
-            got = ji.check(
+            got = check_selected(
                 selected(REQS[3]),
                 pointers([REQS[3]]),
                 QUESTIONS,
@@ -1866,21 +1889,17 @@ class AnswerContract(unittest.TestCase):
         require_sitr(self)
 
     def _run(self, kind_record, answer_for):
-        chosen = [kind_record]
-        given = {kind_record.id: [code_pointer(kind_record.id)]}
-        return ji.check(
-            chosen,
-            given,
+        def provide(rid, body):
+            got = jj.implements_provider(None, {rid: answer_for(rid, body)}, {})(
+                [(rid, body)]
+            )
+            return jj.Ok(got.value[0]) if got.ok else got
+
+        return check_selected(
+            [kind_record],
+            {kind_record.id: [code_pointer(kind_record.id)]},
             QUESTIONS,
-            serial_provider(
-                lambda rid, body: next(
-                    iter(
-                        jj.implements_provider(None, {rid: answer_for(rid, body)}, {})(
-                            [(rid, body)]
-                        )
-                    )
-                )
-            ),
+            serial_provider(provide),
         )
 
     def test_req_nfr_adr_typed_answers(self):
@@ -1909,7 +1928,7 @@ class AnswerContract(unittest.TestCase):
         self.assertTrue(direct.ok, direct)
         self.assertEqual(direct.value, ("yes", 0.9))
 
-        got = ji.check(
+        got = check_selected(
             selected(REQS[0]),
             {REQS[0]: [code_pointer(REQS[0])]},
             QUESTIONS,

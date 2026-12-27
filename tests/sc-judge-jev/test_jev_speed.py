@@ -143,6 +143,177 @@ class ControlledBatches(QualityCase):
 
         return send
 
+    def failure_window(self, answer_for, failed_position=0):
+        """A four-slot client driver; release each reply explicitly, then refill only if uncanceled."""
+        state = {"canceled": False, "received": [], "max_in_flight": 0}
+        original_open = jj.decidr_client.open_run
+
+        class Run:
+            def __init__(self, inner):
+                self.inner = inner
+
+            def __getattr__(self, name):
+                return getattr(self.inner, name)
+
+            def cancel(self):
+                state["canceled"] = True
+                return self.inner.cancel()
+
+        def open_run(*args, **kwargs):
+            self.assertEqual(kwargs["workers"], 4)
+            opened = original_open(*args, **kwargs)
+            self.assertTrue(opened["ok"], opened)
+            return {**opened, "value": Run(opened["value"])}
+
+        def send(run, requests, *, on_result, abort_on, cache=None):
+            self.assertGreaterEqual(len(requests), 6)
+            self.assertEqual(abort_on, frozenset({"auth"}))
+            pending = list(range(4))
+            state["received"].extend(pending)
+            state["max_in_flight"] = len(pending)
+            next_position, replies = 4, {}
+            while pending:
+                position = pending.pop(0)
+                if position == failed_position:
+                    reply = {
+                        "ok": False,
+                        "error": jj.ClientError(
+                            "DECIDR.NETWORK",
+                            "controlled network failure",
+                            True,
+                            data={"category": "network"},
+                        ),
+                        "position": position,
+                        "attempts": 3,
+                    }
+                else:
+                    checked = jj.decidr_client.check_answers(
+                        requests[position]["questions"], answer_for(requests[position])
+                    )
+                    self.assertTrue(checked["ok"], checked)
+                    reply = dict(
+                        ok=True,
+                        value=checked["value"],
+                        position=position,
+                        run_id=run.run_id["value"],
+                        session_id=f"window-{position}",
+                        model_answered="controlled",
+                        attempts=1,
+                    )
+                replies[position] = reply
+                on_result(reply)
+                if not state["canceled"] and next_position < len(requests):
+                    pending.append(next_position)
+                    state["received"].append(next_position)
+                    next_position += 1
+                state["max_in_flight"] = max(state["max_in_flight"], len(pending))
+            for position in range(next_position, len(requests)):
+                reply = {
+                    "ok": False,
+                    "error": jj.ClientError(
+                        "CANCELED", "not started", data={"category": "cancelled"}
+                    ),
+                    "position": position,
+                    "attempts": 0,
+                }
+                replies[position] = reply
+                on_result(reply)
+            return {
+                "ok": True,
+                "value": [replies[position] for position in range(len(requests))],
+            }
+
+        return state, open_run, send
+
+    def crosscheck_with_many_packs(self):
+        harness = crosscheck.Crosscheck(
+            "test_ctrl_c_during_send_exits_130_and_stops_later_packs"
+        )
+        harness.setUp()
+        self.addCleanup(harness.doCleanups)
+        index = copy.deepcopy(crosscheck.INDEX)
+        index["requirements"].extend(
+            crosscheck.requirement(
+                f"REQ-T-{number:04d}", f"The CLI MUST preserve value {number}."
+            )
+            for number in range(100, 107)
+        )
+        harness.index = write(harness.root, "many.json", index)
+        return harness
+
+    def test_crosscheck_network_failure_cancels_queued_packs_after_four_received(self):
+        harness = self.crosscheck_with_many_packs()
+        state, opening, sender = self.failure_window(
+            lambda body: crosscheck.answer_maps(body["questions"])
+        )
+        with (
+            Loopback(lambda _body: self.fail("no native request expected")) as live,
+            mock.patch.object(jj.decidr_client, "open_run", opening),
+            mock.patch.object(jj.decidr_client, "call_batch_results", sender),
+        ):
+            code, out = harness.live("--against-all", "--per-request", "1")
+            self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.NETWORK"), out)
+            self.assertEqual(live.rows("SELECT status FROM result_runs"), [["failed"]])
+        self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.NETWORK"))
+        self.assertEqual((state["received"], state["max_in_flight"]), ([0, 1, 2, 3], 4))
+        self.assertTrue(state["canceled"])
+
+    def test_crosscheck_keeps_the_first_pack_row_when_the_second_pack_fails(self):
+        harness = self.crosscheck_with_many_packs()
+        state, opening, sender = self.failure_window(
+            lambda body: crosscheck.answer_maps(body["questions"]), failed_position=1
+        )
+        with (
+            Loopback(lambda _body: self.fail("no native request expected")) as live,
+            mock.patch.object(jj.decidr_client, "open_run", opening),
+            mock.patch.object(jj.decidr_client, "call_batch_results", sender),
+        ):
+            code, out = harness.live("--against-all", "--per-request", "1")
+            self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.NETWORK"), out)
+            self.assertEqual(live.rows("SELECT seq FROM results ORDER BY seq"), [[0]])
+            self.assertEqual(
+                live.rows(
+                    "SELECT seq, session_id FROM result_sessions ORDER BY seq, ordinal"
+                ),
+                [[0, "window-0"]],
+            )
+            self.assertEqual(live.rows("SELECT status FROM result_runs"), [["failed"]])
+        self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.NETWORK"))
+        self.assertEqual(state["received"], [0, 1, 2, 3, 4])
+
+    def test_implements_network_failure_cancels_queued_items_after_four_received(self):
+        require_sitr(self)
+        state, opening, sender = self.failure_window(
+            lambda body: {
+                qid: implements.choice("yes", 0.9) for qid in body["questions"]
+            }
+        )
+        with (
+            raptor(),
+            records_repository() as records,
+            Loopback(lambda _body: self.fail("no native request expected")) as live,
+            mock.patch.object(jj.decidr_client, "open_run", opening),
+            mock.patch.object(jj.decidr_client, "call_batch_results", sender),
+        ):
+            code, out = run_cli(
+                [
+                    "implements",
+                    "--adr",
+                    ADR,
+                    "--index",
+                    str(FIXTURES / "index.json"),
+                    "--checkout",
+                    f"{REPO}={MISSING}",
+                    "--records-root",
+                    str(records),
+                ]
+            )
+            self.assertEqual(live.rows("SELECT status FROM result_runs"), [["failed"]])
+            self.assertEqual(live.rows("SELECT seq FROM results"), [])
+        self.assertEqual((code, out["error"]["code"]), (2, "DECIDR.NETWORK"))
+        self.assertEqual((state["received"], state["max_in_flight"]), ([0, 1, 2, 3], 4))
+        self.assertTrue(state["canceled"])
+
     def test_crosscheck_batches_packs_and_stores_their_own_sessions_in_input_order(
         self,
     ):

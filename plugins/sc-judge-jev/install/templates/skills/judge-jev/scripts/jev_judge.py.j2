@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.14.0
+version: 0.14.1
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -87,7 +87,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-from contextvars import ContextVar
 import functools
 import difflib
 import hashlib
@@ -198,18 +197,16 @@ def decode_json(text: str, path: str, what: str) -> Result[Any, ClientError]:
     loaded = decidr_client.strict_loads(text)
     return Ok(loaded["value"]) if loaded["ok"] else Err(loaded["error"])
 
-INDEX_READS = ContextVar("judge_jev_index_reads", default=None)
-
-
 def load_json(path: str, what: str) -> Result[Any, ClientError]:
-    cache = INDEX_READS.get() if what == "Raptor import index" else None
-    if cache is not None and path in cache:
-        return cache[path]
     text = read_source(path, what)
-    loaded = decode_json(text.value, path, what) if isinstance(text, Ok) else text
-    if cache is not None:
-        cache[path] = loaded
-    return loaded
+    if isinstance(text, Err):
+        return text
+    return decode_json(text.value, path, what)
+
+
+@functools.lru_cache(maxsize=None)
+def load_index(path: str) -> Result[Any, ClientError]:
+    return load_json(path, "Raptor import index")
 
 
 def content_sha256(text: str) -> str:
@@ -895,7 +892,8 @@ def project_error(error: ClientError) -> ClientError:
 
 
 def judge_jobs(jobs: list, settings: BatchSettings, fixture, live: Optional[Live], on_outcome=None) -> Result[list, ClientError]:
-    """Dispatch already composed requests; return input order and stream completion order."""
+    """Dispatch composed requests; return input order and stream completion order.
+    An interrupt is raised so nothing partial is reported as complete."""
     outcomes, refused = {}, []
 
     def finished(position: int, outcome: Outcome) -> None:
@@ -1132,7 +1130,7 @@ def parse_index(data, index_path: str) -> Result[RaptorIndex, ClientError]:
 
 def index_record_iri(index_path: str, record_id: str) -> str:
     """A record's Raptor IRI, retaining the fallback for an unreadable or absent repository."""
-    loaded = load_json(index_path, "Raptor import index")
+    loaded = load_index(index_path)
     parsed = parse_index(loaded.value, index_path) if isinstance(loaded, Ok) else None
     repository = (parsed.value.metadata or {}).get("repository") if isinstance(parsed, Ok) else None
     return f"{repository if isinstance(repository, str) and repository else UNKNOWN_REPOSITORY}#{record_id}"
@@ -1206,7 +1204,7 @@ def definitions_for_args(args) -> Result[Any, ClientError]:
 
 def quality_record(index_path: str, kind: str, record_id: str) -> Result[dict, ClientError]:
     """One record from a Raptor import index (scripts/extract.py output). A record with import diagnostics is refused."""
-    loaded = load_json(index_path, "Raptor import index")
+    loaded = load_index(index_path)
     if isinstance(loaded, Err):
         return loaded
     parsed = parse_index(loaded.value, index_path)
@@ -1249,16 +1247,14 @@ def wave_line(record: dict, node_id: str, node: Wave, statement=None, definition
     return line
 
 
-def wave_lines(record: dict, node_id: str, node: Wave, definitions=(), location=None, matched=None) -> Result[tuple, ClientError]:
-    """The wave's request lines and their statements: one line (statements [None]), or one per statement; an
-    ``only_matched`` wave keeps the statements (1-based indexes in ``matched``) the rule that led to it matched."""
+def wave_lines(record: dict, node_id: str, node: Wave, definitions=(), location=None) -> Result[tuple, ClientError]:
+    """All request lines and statements of a wave; walk_tree selects only_matched jobs."""
     if node.per != "statement":
         return Ok(([wave_line(record, node_id, node, None, definitions, location)], [None]))
     statements = record_statements(record, node)
     if isinstance(statements, Err):
         return statements
-    kept = [s for s in statements.value if not node.only_matched or matched is None or s["index"] in matched]
-    return Ok(([wave_line(record, node_id, node, s, definitions, location) for s in kept], kept))
+    return Ok(([wave_line(record, node_id, node, s, definitions, location) for s in statements.value], statements.value))
 
 
 def quality_settings(dry_run: bool) -> BatchSettings:
@@ -1888,7 +1884,7 @@ def drift_assess(answers: dict, obligations: list, threshold: float, qset: str =
 
 
 def _index_tables(path: str) -> Result[dict, ClientError]:
-    loaded = load_json(path, "Raptor import index")
+    loaded = load_index(path)
     if isinstance(loaded, Err):
         return loaded
     parsed = parse_index(loaded.value, path)
@@ -2175,20 +2171,16 @@ def cmd_crosscheck(args) -> Result[Any, ClientError]:
     if not fixture["ok"]:
         return Err(fixture["error"])
     def compare(live: Optional[Live]) -> Result[Any, ClientError]:
-        batch = decidr_client.call_batch_results(live.run, [job.body for job in jobs], abort_on=frozenset({"auth"})) if live is not None else None
-        failure = batch_failure(batch) if batch is not None else None
-        if batch is not None and not batch["ok"]:
-            return Err(failure)
+        records, failure = send_requests(live, [job.body for job in jobs]) if live is not None else (
+            [decidr_client.fixture_attempt(job, fixture["value"], 1) for job in jobs], None)
         entries, models = [], set()
-        for position, (job, group) in enumerate(zip(jobs, packs)):
-            if live is None:
-                got = decidr_client.fixture_attempt(job, fixture["value"], 1)
-                answers, model = (got["value"]["answers"], got["value"]["model"]) if got["ok"] else (None, None)
-            else:
-                got = batch["value"][position]
-                answers, model = got.get("value"), got.get("model_answered")
+        for job, group, got in zip(jobs, packs, records):
             if not got["ok"]:
-                return Err(failure or batch_failure(got))
+                error = failure or got["error"]
+                if error.code == "CANCELED":
+                    raise KeyboardInterrupt
+                return Err(error)
+            answers, model = (got["value"]["answers"], got["value"]["model"]) if live is None else (got["value"], got.get("model_answered"))
             models |= {model} if model else set()
             for number, partner in enumerate(group, 1):
                 pair = {"partner": partner.id, "statement_index": partner.statement_index, "question": f"b{number}",
@@ -2286,7 +2278,7 @@ def pointer_rows(raw: Any, where: str) -> Result[list[PointerRow], ClientError]:
 
 
 def index_pointer_rows(index_path: str) -> Result[list[PointerRow], ClientError]:
-    loaded = load_json(index_path, "Raptor import index")
+    loaded = load_index(index_path)
     if isinstance(loaded, Err):
         return loaded
     raw = loaded.value.get("implementation_pointers") if isinstance(loaded.value, dict) else None
@@ -2561,41 +2553,40 @@ def snapshot_freshness(binary: str, records_root: str, flag: str, snapshot: str)
                 action="Install a Raptor whose freshness exit codes are 0 fresh, 1 stale, 2 error, then rerun.")
 
 
-def batch_failure(batch: dict) -> Optional[ClientError]:
+def send_requests(live: Live, bodies: list, *, cache=None) -> tuple:
+    """Stop on the first failure; return input-ordered records and the error to report."""
+    batch = decidr_client.call_batch_results(live.run, bodies, cache=cache, abort_on=frozenset({"auth"}),
+                                           on_result=lambda record: record["ok"] or live.run.cancel())
     records = batch["value"] if batch["ok"] else [batch]
     errors = [record["error"] for record in records if not record["ok"]]
-    primary = min(errors, key=lambda error: ERROR_PRIORITY.get(error.code, 1)) if errors else None
-    if primary is not None and primary.code == "CANCELED":
+    if errors and all(error.code == "CANCELED" for error in errors):
         raise KeyboardInterrupt
-    return primary
+    return records, min(errors, key=lambda error: ERROR_PRIORITY.get(error.code, 1)) if errors else None
 
 
 def implements_provider(live: Optional[Live], fixture: Optional[dict], sessions: dict) -> Any:
-    """One ordered batch, uncached; each yielded answer retains its own session and run role."""
+    """One ordered batch, uncached; each answer retains its own session and run role."""
     def provide(requests):
-        batch = decidr_client.call_batch_results(live.run, [body for _rid, body in requests], cache=False,
-                                                  abort_on=frozenset({"auth"})) if live is not None else None
-        error = batch_failure(batch) if batch is not None else None
-        if batch is not None and not batch["ok"]:
-            yield Err(error)
-            return
+        records, failure = send_requests(live, [body for _rid, body in requests], cache=False) if live is not None else ([], None)
+        if failure is not None:
+            return Err(failure)
+        answers = []
         for position, (request_id, body) in enumerate(requests):
             item, _sep, run = request_id.rpartition("/r")
             if live is None:
                 if request_id not in fixture:
-                    yield fail("FIXTURE.MISSING", f"answers fixture has no entry for {request_id}",
-                               action=f"Add an entry for {request_id} (keyed <item>/r<run>) to the answers file.")
-                    return
+                    return fail("FIXTURE.MISSING", f"answers fixture has no entry for {request_id}",
+                                action=f"Add an entry for {request_id} (keyed <item>/r<run>) to the answers file.")
                 got = decidr_client.check_answers(body["questions"], fixture[request_id])
             else:
-                got = batch["value"][position]
+                got = records[position]
             if not got["ok"]:
-                yield Err(error or got["error"])
-                return
+                return Err(got["error"])
             if live is not None:
                 sessions.setdefault(item, []).append((got["session_id"], f"r{run}"))
                 sessions[item, "attempts"] = sessions.get((item, "attempts"), 0) + (got["attempts"] or 0)
-            yield Ok(got["value"])
+            answers.append(got["value"])
+        return Ok(answers)
     return provide
 
 
@@ -2668,8 +2659,8 @@ def cmd_implements(args) -> Result[Any, ClientError]:
 
     def judge(live: Optional[Live]) -> Result[Any, ClientError]:
         sessions: dict = {}
-        outcome = jev_implements.check(selected, pointers, question_map, implements_provider(live, fixture["value"], sessions),
-                                       threshold=threshold.value, runs=args.runs, model=DEFAULT_MODEL, prepared=planned.value)
+        outcome = jev_implements.check(planned.value, question_map, implements_provider(live, fixture["value"], sessions),
+                                       threshold=threshold.value, runs=args.runs, model=DEFAULT_MODEL)
         if isinstance(outcome, Err):
             return outcome
         for seq, item in enumerate(outcome.value["items"] if live is not None else ()):
@@ -2887,7 +2878,7 @@ def cmd_doctor(args) -> Result[Any, ClientError]:
     scope = DoctorScope()
     index = None
     if args.index:
-        loaded = load_json(args.index, "Raptor import index")
+        loaded = load_index(args.index)
         parsed = parse_index(loaded.value, args.index) if isinstance(loaded, Ok) else loaded
         if isinstance(parsed, Err):
             scope.checked.append({"kind": "Raptor import index", "path": args.index})
@@ -3074,11 +3065,8 @@ def _main(argv=None) -> int:
         emit(ClientError("VALIDATION.INPUT", str(exc), action="Run 'jev_judge.py <subcommand> --help' for the accepted arguments.").to_json())
         return 2
     try:
-        token = INDEX_READS.set({})
-        try:
-            outcome = args.func(args)
-        finally:
-            INDEX_READS.reset(token)
+        load_index.cache_clear()
+        outcome = args.func(args)
     except ClientError as exc:
         emit(exc.to_json())
         return 2

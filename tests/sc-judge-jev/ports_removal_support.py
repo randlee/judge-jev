@@ -78,12 +78,17 @@ def preservation_snapshot():
                 continue
             for definitions in ((), carried):
                 for matched in (None, {1}) if node.only_matched else (None,):
-                    built = jj.wave_lines(
-                        records[kind], node_id, node, definitions, matched=matched
-                    )
+                    built = jj.wave_lines(records[kind], node_id, node, definitions)
                     assert built.ok, built
+                    lines, statements = built.value
+                    if node.only_matched and matched is not None:
+                        lines = [
+                            line
+                            for line, statement in zip(lines, statements)
+                            if statement["index"] in matched
+                        ]
                     bodies = []
-                    for number, line in enumerate(built.value[0], 1):
+                    for number, line in enumerate(lines, 1):
                         jobs = jj.batch_jobs(
                             line, number, jj.quality_settings(True), {}
                         )
