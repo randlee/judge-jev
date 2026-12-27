@@ -62,10 +62,12 @@ answers.
 - A per-statement request that gets no answer MUST fail with an error that
   names its statement.
 - A wave after the first MUST refine the answers of the wave before it.
-- A wave with no next wave MUST end the walk, with its verdict given by a
-  rule in the tree file over that wave's answers.
+- A wave with no next wave MUST end the walk.
+- The verdict of a wave with no next wave MUST be given by a rule in the
+  tree file over that wave's answers.
 - The tree MUST ship with the tool as a data file a consumer can override
-  (REQ-JEV-0205); answers select the branch and the verdict, never a model
+  (REQ-JEV-0205).
+- The branch and the verdict MUST be selected by answers, never by a model
   choosing the next questions.
 - A failing answer MUST report the decision-tree path that failed.
 - A live run MUST store, as output, the `session_id` of each request of

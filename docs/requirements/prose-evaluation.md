@@ -340,7 +340,7 @@ questions that judges whether a record is well written: waves of questions
 - `judge-jev quality` MUST accept `--dry-run`.
 - `judge-jev batch`, `judge-jev compare-definition` and `judge-jev drift`
   MUST accept `--dry-run`.
-- A dry run MUST compose every request with no Jev call.
+- A dry run MUST compose every request without making any Jev call.
 - Each dry-run entry MUST report the record id.
 - Each dry-run entry MUST report the record's Raptor source.
 - Each dry-run entry MUST report the resolved location as its path, section
@@ -414,8 +414,8 @@ once.
   one `run_id`.
 - `judge-jev quality --no-cache` MUST send every request with
   `cache=False`.
-- `judge-jev batch --repeat N` with N above 1 MUST send all repeats in one
-  call with `cache=False`, keeping their order.
+- `judge-jev batch --repeat N` with N above 1 MUST send all repeats, in their
+  original order, in one call with `cache=False`.
 
 ### Rationale
 
