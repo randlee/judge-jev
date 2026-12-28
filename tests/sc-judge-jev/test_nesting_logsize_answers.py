@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_quality as tq
+import jev_errors  # noqa: E402
 from test_jev_judge import env, jsonl, plan_answers, request_line, run_cli, write
 from test_validate import validate
 
@@ -52,6 +53,24 @@ class RedactionIsIterative(unittest.TestCase):
             self.assertEqual(
                 jj.redact_sensitive(value),
                 {"nested": ["TYPESAFE_API_KEY=<redacted>", "Bearer <redacted>"]},
+            )
+
+    def test_no_wheel_fallback_appends_nested_containers_once(self):
+        value = [[1], {"k": 2}]
+        cases = (
+            (value, [[1], {"k": 2}]),
+            ({"outer": value}, {"outer": [[1], {"k": 2}]}),
+            ((value,), ([[1], {"k": 2}],)),
+        )
+        with mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "sk-secret"}):
+            for source, expected in cases:
+                with self.subTest(source_type=type(source).__name__):
+                    self.assertEqual(jev_errors._fallback_redact(source), expected)
+            self.assertEqual(
+                jev_errors._fallback_redact(
+                    {"outer": [["TYPESAFE_API_KEY=sk-secret", "Bearer abc.def"]]}
+                ),
+                {"outer": [["TYPESAFE_API_KEY=<redacted>", "Bearer <redacted>"]]},
             )
 
     def test_redact_sensitive_walks_any_depth_and_keeps_the_shape(self):

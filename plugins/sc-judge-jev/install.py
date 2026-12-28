@@ -361,7 +361,9 @@ def _check_wheel(
     parts = re.match(r"([0-9]+)\.([0-9]+)\.([0-9]+)(.*)", version)
     triple = tuple(int(p) for p in parts.groups()[:3]) if parts else None
     suffix = parts.group(4) if parts else ""
-    pre_floor = triple == floor and re.match(r"(?:a|b|rc|dev)", suffix) is not None
+    pre_floor = (
+        triple == floor and re.match(r"[-._]?(?:a|b|rc|dev)", suffix) is not None
+    )
     if triple is None or triple < floor or (ceiling and triple >= ceiling) or pre_floor:
         return err(
             code,
