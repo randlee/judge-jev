@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.3 — 2026-12-27
+
+- Pin live Raptor instructions and examples to 866b1be7787c7d89b2bddfb35e18d481c2ceb17f; the three shipped record templates are unchanged at that revision.
+
 ## 0.14.2 — 2026-12-27
 
 - Record that installer dependency errors now use the settings script's shared message.
