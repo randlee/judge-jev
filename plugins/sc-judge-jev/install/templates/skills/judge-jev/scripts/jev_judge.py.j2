@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-script-jev_judge
-version: 0.14.1
+version: 0.14.2
 format: python
 description: sc-judge-jev install-time script, rendered by install.py.
 required_variables:
@@ -193,9 +193,16 @@ def read_source(path: str, what: str, action: str = "") -> Result[str, ClientErr
 
 
 def decode_json(text: str, path: str, what: str) -> Result[Any, ClientError]:
-    """Unwrap the client's strict JSON result without changing its INPUT.MALFORMED text."""
+    """The strict JSON of ``text`` (see the client parser), with path-specific recovery."""
     loaded = decidr_client.strict_loads(text)
-    return Ok(loaded["value"]) if loaded["ok"] else Err(loaded["error"])
+    if loaded["ok"]:
+        return Ok(loaded["value"])
+    on = " on stdin" if path == "-" else ""
+    return fail(
+        "INPUT.MALFORMED",
+        f"{what}{on} is not valid JSON: {loaded['error'].message}",
+        action=f"Fix the JSON in {'the input' if path == '-' else path}.",
+    )
 
 def load_json(path: str, what: str) -> Result[Any, ClientError]:
     text = read_source(path, what)
@@ -867,7 +874,11 @@ def parse_request_lines(text: str, path: str) -> Result[list, ClientError]:
             continue
         parsed = decidr_client.strict_loads(line)
         if not parsed["ok"]:
-            return Err(parsed["error"])
+            return fail(
+                "INPUT.MALFORMED",
+                f"request line {n} is not JSON: {parsed['error'].message}",
+                action="Write one JSON object per line.",
+            )
         lines.append(parsed["value"])
     if not lines:
         return fail("INPUT.EMPTY", "the request stream has no lines")

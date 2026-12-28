@@ -452,6 +452,22 @@ class BatchTests(BatchCase):
 
         good = jsonl(self.LINES)
         self.assertEqual(refused(good + "{not json\n"), "INPUT.MALFORMED")
+        code, malformed = run_cli(
+            [
+                "batch",
+                "--input",
+                self.put("bad-jsonl.jsonl", good + "{not json\n"),
+                "--dry-run",
+            ]
+        )
+        self.assertEqual((code, malformed["error"]["code"]), (2, "INPUT.MALFORMED"))
+        self.assertEqual(
+            malformed["error"]["message"],
+            "request line 3 is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        )
+        self.assertEqual(
+            malformed["error"]["suggested_action"], "Write one JSON object per line."
+        )
         self.assertEqual(
             refused(
                 jsonl(
