@@ -29,7 +29,7 @@ for its CLI installation.
 ## Run live
 
 Also requires decidr, jq, Bash and a TypeSafe key. Use Raptor's
-`integration/judge-jev` branch at `8ce2be8363318be2f7c2e2b79d1f646399cab2fd`,
+`integration/judge-jev` branch at `866b1be7787c7d89b2bddfb35e18d481c2ceb17f`,
 not develop; the owner's checkout is `~/github/raptor-worktrees/integration-judge-jev`.
 
 ```bash
