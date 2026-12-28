@@ -4,9 +4,11 @@
 import contextlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from jev_support import Loopback, answering, served
@@ -528,64 +530,37 @@ class ErrorTests(GateCase):
         self.assertEqual(different_command.error.code, "INPUT.RUN_COMMAND")
 
     def test_013_jev_rows_migrate_to_common_tables_and_read_back_unchanged(self):
-        with Loopback(served({"*": tree_answers("quality-adr.json")})):
-            run_id = self.quality()[1]["data"]["run_id"]
+        """Generated data: release 0.13.0 at 88a96d3, sc-decidr 0.6.3, two loopback quality --no-cache runs with fake answers; no provider or keychain calls."""
+        fixture = Path(__file__).parent / "fixtures" / "jev-0.13.0"
+        expected = json.loads(
+            (fixture / "read-runs-0.13.0.json").read_text(encoding="utf-8")
+        )
+        with Loopback(served({"*": tree_answers("quality-adr.json")})) as loopback:
+            shutil.copyfile(
+                fixture / "sessions.sqlite3", loopback.home / "sessions.sqlite3"
+            )
             store = jev_gate.jev_store
-            before = store.read_run(run_id)
-            self.assertIsInstance(before, store.Ok)
-            database = store.open_tables().value
-            old_schema = (
-                """CREATE TABLE judge_jev_results (
-                    run_id TEXT NOT NULL, seq INTEGER NOT NULL, item_id TEXT NOT NULL,
-                    anchor_id TEXT, candidate_id TEXT, repeat INTEGER NOT NULL,
-                    questions_id TEXT, questions_sha256 TEXT NOT NULL, attempts INTEGER,
-                    path_json TEXT, threshold REAL, verdict TEXT, min_confidence REAL,
-                    leaning TEXT, error_json TEXT, detail_json TEXT NOT NULL,
-                    PRIMARY KEY (run_id, seq)) STRICT""",
-                """CREATE TABLE judge_jev_result_sessions (
-                    run_id TEXT NOT NULL, seq INTEGER NOT NULL, ordinal INTEGER NOT NULL,
-                    session_id TEXT NOT NULL, role TEXT NOT NULL,
-                    PRIMARY KEY (run_id, seq, ordinal)) STRICT""",
-                """CREATE TABLE judge_jev_runs (
-                    run_id TEXT NOT NULL PRIMARY KEY, repo TEXT NOT NULL, project TEXT NOT NULL,
-                    status TEXT NOT NULL CHECK (status IN ('complete', 'failed', 'canceled')),
-                    summary_json TEXT NOT NULL) STRICT""",
-            )
-            registered = database.register_schema("judge-jev", "0.1.0", old_schema)
-            self.assertTrue(registered["ok"], registered)
-            old_rows = (
-                (
-                    "INSERT INTO judge_jev_runs SELECT run_id, repo, project, status, summary_json "
-                    "FROM result_runs WHERE run_id = ?",
-                    [run_id],
-                ),
-                (
-                    "INSERT INTO judge_jev_results SELECT run_id, seq, item_id, anchor_id, candidate_id, "
-                    "repeat, questions_id, questions_sha256, attempts, path_json, threshold, verdict, "
-                    "min_confidence, leaning, error_json, detail_json FROM results WHERE run_id = ?",
-                    [run_id],
-                ),
-                (
-                    "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, ordinal, session_id, role "
-                    "FROM result_sessions WHERE run_id = ?",
-                    [run_id],
-                ),
-            )
-            copied = database.execute_batch(old_rows)
-            self.assertTrue(copied["ok"], copied)
-            removed = database.execute_batch(
-                [
-                    ("DELETE FROM result_sessions WHERE run_id = ?", [run_id]),
-                    ("DELETE FROM results WHERE run_id = ?", [run_id]),
-                    ("DELETE FROM result_runs WHERE run_id = ?", [run_id]),
-                ]
-            )
-            self.assertTrue(removed["ok"], removed)
-
-            after = store.read_run(run_id)
-            self.assertIsInstance(after, store.Ok)
-            self.assertEqual(after.value, before.value)
-            del database
+            for run_id in expected["ids"]:
+                with self.subTest(run_id=run_id):
+                    after = store.read_run(run_id)
+                    self.assertIsInstance(after, store.Ok)
+                    old = expected["old"][run_id]
+                    self.assertEqual(
+                        (
+                            after.value["command"],
+                            after.value["status"],
+                            after.value["summary"],
+                        ),
+                        (old["command"], old["status"], old["summary"]),
+                    )
+                    self.assertEqual(len(after.value["results"]), len(old["results"]))
+                    for current, original in zip(
+                        after.value["results"], old["results"], strict=True
+                    ):
+                        reported = {key: current[key] for key in original}
+                        self.assertEqual(
+                            json.loads(json.dumps(reported, default=str)), original
+                        )
 
     def test_usage_errors_are_validation_input(self):
         for argv in ([], ["--threshold", "2", "x.json"], ["--no-such-flag"]):
