@@ -338,9 +338,11 @@ questions that judges whether a record is well written: waves of questions
 
 **MUST statements:**
 - `judge-jev quality` MUST accept `--dry-run`.
-- `judge-jev batch`, `judge-jev compare-definition` and `judge-jev drift`
-  MUST accept `--dry-run`.
-- A dry run MUST compose every request with no Jev call.
+- `judge-jev batch` MUST accept `--dry-run`.
+- `judge-jev compare-definition` MUST accept `--dry-run`.
+- `judge-jev drift` MUST accept `--dry-run`.
+- A dry run MUST compose every request.
+- A dry run MUST make no Jev call.
 - Each dry-run entry MUST report the record id.
 - Each dry-run entry MUST report the record's Raptor source.
 - Each dry-run entry MUST report the resolved location as its path, section
@@ -361,11 +363,10 @@ questions that judges whether a record is well written: waves of questions
 - A dry run MUST report its entries only in the result it prints on stdout.
 
 **MUST NOT statements:**
-- A dry run MUST NOT send a request through sc-agent's client, so it
-  writes no session-log row.
+- A dry run MUST NOT send a request through sc-agent's client.
 - A dry run MUST NOT write a result envelope.
-- A dry run MUST NOT write a result, wave or verdict event to the
-  sc-observability logger.
+- A dry run MUST NOT write a row to the common result tables in the session
+  database.
 
 ### Rationale
 
@@ -379,13 +380,16 @@ checks that its input composes into a valid request and shows that
 request; it is never recorded as if it were a run. A `quality` dry run
 stops at wave 1 because later waves depend on live answers.
 
+A dry run sends no request through sc-agent's client, so it writes no
+session-log row.
+
 ### Success Criteria
 
 **Acceptance Criteria:**
 - [ ] A dry run makes no network call and reports one entry per request a
   live run would send.
 - [ ] A dry run writes no session-log row, no result envelope and no
-  result, wave or verdict log event.
+  row in the common result tables.
 - [ ] A dry run over a task location with a missing variable fails naming
   the variable.
 
@@ -397,7 +401,7 @@ stops at wave 1 because later waves depend on live answers.
 
 ### Requirement Statement
 
-Definitions: A run name is the name an invocation's log events carry. A
+Definitions: A run is one invocation, identified by its `run_id`. A
 record-kind flag is repeatable when one invocation may give it more than
 once.
 
@@ -410,18 +414,17 @@ once.
   above lists) MUST be repeatable.
 - `judge-jev quality` MUST judge each record with its kind's quality
   decision tree (REQ-JEV-0101).
-- All records of one `judge-jev quality` invocation MUST be logged under
-  one run name: `--run-name` when given.
+- All records of one `judge-jev quality` invocation MUST be stored under
+  one `run_id`.
 - `judge-jev quality --no-cache` MUST send every request with
   `cache=False`.
-- `judge-jev batch --repeat N` with N above 1 MUST send all repeats in one
-  call with `cache=False`, keeping their order.
+- `judge-jev batch --repeat N` with N above 1 MUST send all repeats, in their
+  original order, in one call with `cache=False`.
 
 ### Rationale
 
 Quality and compliance are separate questions about separate inputs. One
-run name per invocation groups a measurement over many records in the
-log. An intentional identical resend (a variance check, a repeat) would
+run per invocation groups a measurement over many records. An intentional identical resend (a variance check, a repeat) would
 otherwise be answered from sc-agent's cache (ADR-JEV-0001).
 
 ### Success Criteria

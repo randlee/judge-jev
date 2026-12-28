@@ -30,7 +30,7 @@ through the same D2 and sc-compose XHTML renderer used by the live run.
 ## Run live
 
 Use only randlee/raptor's `integration/judge-jev` branch, pinned at
-`8ce2be8363318be2f7c2e2b79d1f646399cab2fd`; the owner's local checkout is
+`866b1be7787c7d89b2bddfb35e18d481c2ceb17f`; the owner's local checkout is
 `~/github/raptor-worktrees/integration-judge-jev`. Do not use Raptor develop.
 
 Use a trusted installed copy of `jev_judge.py` (the implementation of

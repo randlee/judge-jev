@@ -3,6 +3,8 @@
 import json
 import contextlib
 import io
+import itertools
+from types import SimpleNamespace
 import tempfile
 import unittest
 from pathlib import Path
@@ -18,6 +20,90 @@ import test_jev_batch as batch_helpers  # noqa: E402
 from test_quality import INDEX, tree_answers  # noqa: E402
 from test_definitions import ADR, definition, iri, ttl  # noqa: E402
 from test_drift import OLD, NEW  # noqa: E402
+
+
+class CloseCancellationShapes(unittest.TestCase):
+    def test_legacy_close_filters_and_wheel_cancellation_keep_their_distinct_contracts(
+        self,
+    ):
+        """Each legacy discriminator independently suppresses close noise, even without the wheel's code.
+
+        The wheel rejects auth cancellation; changing this filter to canceled()
+        alone would change outcomes for injected and legacy close errors.
+        """
+        run = SimpleNamespace(
+            run_id={"value": "controlled-run"},
+            identity={"value": {}},
+            cancel=lambda: None,
+        )
+        args = SimpleNamespace(cmd="quality", project="fixture", repository_root=".")
+        for code, ident, category, prefix in itertools.product(
+            ("DECIDR.ERROR", "CANCELED"),
+            (None, "decision.cancelled"),
+            (None, "cancelled", "auth"),
+            (False, True),
+        ):
+            with self.subTest(code=code, ident=ident, category=category, prefix=prefix):
+                error = jj.ClientError(
+                    code,
+                    "decision.cancelled: stopped" if prefix else "stopped",
+                    data={"id": ident, "category": category},
+                )
+                legacy = (
+                    code == "CANCELED"
+                    or ident == "decision.cancelled"
+                    or category == "cancelled"
+                    or prefix
+                )
+                self.assertEqual(
+                    jj.decidr_client.canceled([error]),
+                    code == "CANCELED" and category != "auth",
+                )
+                with (
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "open_run",
+                        return_value={"ok": True, "value": run},
+                    ),
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "close_run",
+                        return_value={"ok": False, "error": error},
+                    ),
+                    mock.patch.object(
+                        jev_store, "open_tables", return_value=jj.Ok(None)
+                    ),
+                    mock.patch.object(
+                        jev_store, "insert_run", return_value=jj.Ok(None)
+                    ),
+                ):
+                    got = jj.on_run(
+                        args, "controlled", lambda _live: jj.Ok(("value", {}))
+                    )
+                self.assertEqual(got.ok, legacy)
+                if not legacy:
+                    self.assertIs(got.error, error)
+                with (
+                    mock.patch.object(
+                        jj.decidr_client,
+                        "open_run",
+                        return_value={"ok": True, "value": run},
+                    ),
+                    mock.patch.object(
+                        jj.decidr_client, "close_run", return_value={"ok": True}
+                    ),
+                    mock.patch.object(
+                        jev_store, "open_tables", return_value=jj.Ok(None)
+                    ),
+                    mock.patch.object(
+                        jev_store, "insert_run", return_value=jj.Err(error)
+                    ),
+                    self.assertRaises(KeyboardInterrupt) as interrupted,
+                ):
+                    jj.on_run(
+                        args, "controlled", mock.Mock(side_effect=KeyboardInterrupt)
+                    )
+                self.assertEqual(interrupted.exception.args, () if legacy else (error,))
 
 
 class Interrupts(unittest.TestCase):
@@ -36,15 +122,13 @@ class Interrupts(unittest.TestCase):
     def assert_canceled_run(self, argv, verdicts=0):
         """The command is canceled, and the tables say so: one canceled run holding ``verdicts`` rows."""
         with Loopback(served({"*": tree_answers("quality-adr.json")})) as live:
-            live.release_mock_calls(jj.walk_tree, jj.judge_batch, jj.compare_summary)
+            live.release_mock_calls(jj.walk_tree, jj.judge_jobs, jj.compare_summary)
             self.assert_canceled(run_cli(argv))
             self.assertEqual(
-                live.rows("SELECT status, summary_json FROM judge_jev_runs"),
+                live.rows("SELECT status, summary_json FROM result_runs"),
                 [["canceled", "{}"]],
             )
-            self.assertEqual(
-                live.rows("SELECT count(*) FROM judge_jev_results"), [[verdicts]]
-            )
+            self.assertEqual(live.rows("SELECT count(*) FROM results"), [[verdicts]])
             ((run_id, mode),) = live.rows("SELECT run_id, mode FROM runs")
             refused = jev_store.complete_run(run_id, mode)
         self.assertEqual(refused.error.code, "INPUT.RUN_FAILED")
@@ -137,13 +221,13 @@ class Interrupts(unittest.TestCase):
             "input.jsonl",
             batch_helpers.jsonl(batch_helpers.BatchTests.LINES),
         )
-        with mock.patch.object(jj, "judge_batch", side_effect=KeyboardInterrupt):
+        with mock.patch.object(jj, "judge_jobs", side_effect=KeyboardInterrupt):
             self.assert_canceled_run(["batch", "--input", source])
 
     def test_an_interrupted_drift_is_a_canceled_run(self):
         old = write(self.root, "old.json", OLD)
         new = write(self.root, "new.json", NEW)
-        with mock.patch.object(jj, "judge_batch", side_effect=KeyboardInterrupt):
+        with mock.patch.object(jj, "judge_jobs", side_effect=KeyboardInterrupt):
             self.assert_canceled_run(
                 ["drift", "--old-index", old, "--new-index", new]
                 + ["--req", "REQ-T-0001", "--controls", "0"]

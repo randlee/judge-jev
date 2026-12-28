@@ -114,7 +114,7 @@ From a checkout of this repository the same command is `uv run plugins/sc-judge-
 | --- | --- | --- |
 | `uv` | the installer and every `jev_judge.py` run | `uv run --script` supplies the Python dependencies (pydantic, sc-decidr, PyYAML, pyoxigraph, pyshacl) |
 | Python 3.11+ | everything | |
-| Raptor (`integration/judge-jev`, pinned at `8ce2be8363318be2f7c2e2b79d1f646399cab2fd`) and a Rust toolchain | building the record index | `git clone https://github.com/randlee/raptor && git -C raptor checkout 8ce2be8363318be2f7c2e2b79d1f646399cab2fd`, then `uv venv raptor/.venv -p 3.11 && uv pip install -p raptor/.venv/bin/python ./raptor markdown`; see `raptor/templates/README.md` |
+| Raptor (`integration/judge-jev`, pinned at `866b1be7787c7d89b2bddfb35e18d481c2ceb17f`) and a Rust toolchain | building the record index | `git clone https://github.com/randlee/raptor && git -C raptor checkout 866b1be7787c7d89b2bddfb35e18d481c2ceb17f`, then `uv venv raptor/.venv -p 3.11 && uv pip install -p raptor/.venv/bin/python ./raptor markdown`; see `raptor/templates/README.md` |
 | `TYPESAFE_API_KEY` | live Jev calls | sc-agent checks `.env`, then the process environment, then the platform credential store |
 | `allow_remote_judge: true` in `.sc/judge-jev/settings.yaml` | live Jev calls | The user's one-time answer, set by the installer; commit the file |
 

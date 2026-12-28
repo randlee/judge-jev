@@ -14,6 +14,7 @@ from pathlib import Path
 from unittest import mock
 
 import test_quality as tq
+import jev_errors  # noqa: E402
 from test_jev_judge import env, jsonl, plan_answers, request_line, run_cli, write
 from test_validate import validate
 
@@ -43,6 +44,35 @@ def depth_of(value):
 
 
 class RedactionIsIterative(unittest.TestCase):
+    def test_redact_sensitive_has_a_no_wheel_fallback(self):
+        value = {"nested": ["TYPESAFE_API_KEY=sk-secret", "Bearer abc.def"]}
+        with (
+            mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "sk-secret"}),
+            mock.patch.dict("sys.modules", {"decidr_client": None}),
+        ):
+            self.assertEqual(
+                jj.redact_sensitive(value),
+                {"nested": ["TYPESAFE_API_KEY=<redacted>", "Bearer <redacted>"]},
+            )
+
+    def test_no_wheel_fallback_appends_nested_containers_once(self):
+        value = [[1], {"k": 2}]
+        cases = (
+            (value, [[1], {"k": 2}]),
+            ({"outer": value}, {"outer": [[1], {"k": 2}]}),
+            ((value,), ([[1], {"k": 2}],)),
+        )
+        with mock.patch.dict("os.environ", {"TYPESAFE_API_KEY": "sk-secret"}):
+            for source, expected in cases:
+                with self.subTest(source_type=type(source).__name__):
+                    self.assertEqual(jev_errors._fallback_redact(source), expected)
+            self.assertEqual(
+                jev_errors._fallback_redact(
+                    {"outer": [["TYPESAFE_API_KEY=sk-secret", "Bearer abc.def"]]}
+                ),
+                {"outer": [["TYPESAFE_API_KEY=<redacted>", "Bearer <redacted>"]]},
+            )
+
     def test_redact_sensitive_walks_any_depth_and_keeps_the_shape(self):
         key = "sk-secret-value"
         for kind in (list, dict, tuple):
@@ -66,7 +96,7 @@ class RedactionIsIterative(unittest.TestCase):
         self.assertIsInstance(out["b"], tuple)
 
     def test_bound_depth_keeps_the_limit_and_marks_what_is_deeper(self):
-        limit = jj.EMIT_MAX_DEPTH
+        limit = jj.decidr_client.EMIT_MAX_DEPTH
         for depth, marked in (
             (limit - 1, False),
             (limit, False),
@@ -74,10 +104,12 @@ class RedactionIsIterative(unittest.TestCase):
             (limit + 600, True),
         ):
             with self.subTest(depth=depth):
-                out = jj.bound_depth(nested(depth))
+                out = jj.decidr_client.bound_depth(nested(depth))
                 reached, leaf = depth_of(out)
                 if marked:
-                    self.assertEqual((reached, leaf), (limit, jj.EMIT_TRUNCATED))
+                    self.assertEqual(
+                        (reached, leaf), (limit, jj.decidr_client.EMIT_TRUNCATED)
+                    )
                 else:
                     self.assertEqual((reached, leaf), (depth, "leaf"))
 
@@ -96,7 +128,9 @@ class RedactionIsIterative(unittest.TestCase):
                         )
                     out = json.loads(buf.getvalue())
                     self.assertEqual(out["error"], {"code": "X"})
-                    self.assertLessEqual(depth_of(out["data"])[0], jj.EMIT_MAX_DEPTH)
+                    self.assertLessEqual(
+                        depth_of(out["data"])[0], jj.decidr_client.EMIT_MAX_DEPTH
+                    )
 
     def test_a_judge_error_with_deep_data_serialises(self):
         error = jj.ClientError("PLAN.TOO_LARGE", "big")
@@ -141,7 +175,7 @@ class DeepInputIsATypedError(unittest.TestCase):
                 self.assertIn(
                     "maximum container depth is 32"
                     if expected == "VALIDATION.INPUT"
-                    else str(jj.JSON_MAX_DEPTH),
+                    else str(jj.decidr_client.JSON_MAX_DEPTH),
                     out["error"]["message"],
                 )
             with (
@@ -221,7 +255,7 @@ class DeepInputIsATypedError(unittest.TestCase):
 
 
 def counting_pump(sent):
-    real = jj.judge_batch
+    real = jj.judge_jobs
 
     def counting(lines, *args, **kwargs):
         sent.extend(lines)
@@ -235,28 +269,32 @@ class JsonDepthIsTheSameOnEveryPython(unittest.TestCase):
     limit itself; the refusal must not depend on the interpreter."""
 
     def test_the_depth_limit_is_inclusive_and_one_more_is_a_value_error(self):
-        limit = jj.JSON_MAX_DEPTH
+        client = jj.decidr_client
+        limit = client.JSON_MAX_DEPTH
+        at_limit = client.strict_loads("[" * limit + "]" * limit)
         self.assertEqual(
-            jj.strict_loads("[" * limit + "]" * limit),
-            jj.strict_loads("[" * limit + "]" * limit),
+            at_limit,
+            client.strict_loads("[" * limit + "]" * limit),
         )
         for text in (
             "[" * (limit + 1) + "]" * (limit + 1),
             '{"a":' * (limit + 1) + "1" + "}" * (limit + 1),
         ):
-            with self.assertRaises(ValueError) as caught:
-                jj.strict_loads(text)
-            self.assertIn(str(limit), str(caught.exception))
+            refused = client.strict_loads(text)
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["error"].code, "INPUT.MALFORMED")
+            self.assertIn(str(limit), refused["error"].message)
 
     def test_a_deep_value_whatever_the_parser_does_is_value_error_or_recursion_error(
         self,
     ):
         with (
             mock.patch.object(jj.json, "loads", return_value=[[[[[]]]]]),
-            mock.patch.object(jj, "JSON_MAX_DEPTH", 3),
+            mock.patch.object(jj.decidr_client, "JSON_MAX_DEPTH", 3),
         ):
-            with self.assertRaises(ValueError):
-                jj.strict_loads("ignored")
+            refused = jj.decidr_client.strict_loads("ignored")
+            self.assertFalse(refused["ok"])
+            self.assertEqual(refused["error"].code, "INPUT.MALFORMED")
 
 
 class AnswersEnvelope(unittest.TestCase):
@@ -302,7 +340,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(argv)
         return code, out, len(sent)
@@ -317,7 +355,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(
                 [
@@ -525,7 +563,7 @@ class AnswersEnvelope(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting_pump(sent)),
+            mock.patch.object(jj, "judge_jobs", counting_pump(sent)),
         ):
             code, out = run_cli(["batch", "--input", src, "--answers-file", fixture])
         self.assertEqual(

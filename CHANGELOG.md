@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.14.4 — 2026-12-28
+
+- Reject separated prerelease suffixes at the sc-decidr floor, keep no-wheel redaction shape intact, and verify migration from a real 0.13.0 database.
+
+## 0.14.3 — 2026-12-27
+
+- Pin live Raptor instructions and examples to 866b1be7787c7d89b2bddfb35e18d481c2ceb17f; the three shipped record templates are unchanged at that revision.
+
+## 0.14.2 — 2026-12-27
+
+- Record that installer dependency errors now use the settings script's shared message.
+
+## 0.14.1 — 2026-12-27
+
+- Send quality and definition-comparison waves with four workers, and batch crosscheck packs and implementation checks while preserving request bodies, ordered results and session references. Up to three requests already in flight may finish after a failure; crosscheck and implements cancel queued work after any failure.
+- Read each Raptor index once per command, reuse prepared requests and implementation preflight, and render report entries in one sc-compose CLI process without adding a wheel dependency.
+
+## 0.14.0 — 2026-12-27
+
+- Move result storage to sc-agent's common result tables and adopt its shared judging, JSON and redaction helpers. Existing 0.13.0 installs do not see runs written by this version.
+- Require sc-decidr >=0.6.4 for common-table writes; the new run records are not readable by older installs.
+
+## 0.13.3 — 2026-12-27
+
+- Retire the unused Transport/GraphStore adapters, run-triple projection/rebuild modules and their exclusive graph helpers. Keep stored rule ranks, record IRIs and definition/session references unchanged.
+- Remove the run vocabulary from the ontology while preserving tree, question and attachment domains; remove the Run triples diagram node. Preserve all shipped tree requests and digests.
+- Keep the unknown-repository record-IRI fallback in its existing caller and remove the obsolete module hint from the invalid-record-IRI message.
+
+## 0.13.2 — 2026-12-27
+
+- Share record selection, replay/live dispatch, crosscheck text and relation names, CLI usage parsing, and model/threshold defaults across judge-jev's scripts. Keep `--anchors` accepted.
+- Share diagram list/condition helpers, pin example/runtime rule-selection equivalence, and drive batch ordering and auth-cancellation tests with explicit completions instead of clocks. Retain boundary checks where injected or legacy error contracts differ.
+- Point the `QUESTIONS.ROLES` and `SCRIPT.INTERNAL` recovery actions to shipped input documentation; retain their error codes, messages and exit codes.
+- Correct the command help to state that every subcommand prints JSON to stdout.
+
+## 0.13.1 — 2026-12-27
+
+- Remove unused installer legacy ownership data and migration history; retain current-render matching for unlocked installs.
+- Load installer settings rules from the packaged settings script and reject reports paths with `..` segments.
+- Bound Git discovery and ignore checks, reject pre-release dependency wheels below the floor, and enforce version bumps for shipped pull-request changes.
+
 ## 0.13.0 — 2026-12-26
 
 - Send through one sc-decidr Run per command, with the client rendered at install time from the template inside the installed wheel (sc-decidr >=0.6.3, <0.7). Every command needs the wheel, except for `--help`.

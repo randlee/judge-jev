@@ -284,9 +284,9 @@ class Crosscheck(unittest.TestCase):
             code, out = self.live("--against", B)
             self.assertEqual((code, out["success"]), (2, False), out)
             ((run_id, status, summary),) = live.rows(
-                "SELECT run_id, status, summary_json FROM judge_jev_runs"
+                "SELECT run_id, status, summary_json FROM result_runs"
             )
-            self.assertEqual(live.rows("SELECT * FROM judge_jev_results"), [])
+            self.assertEqual(live.rows("SELECT * FROM results"), [])
             refused = jev_store.crosscheck_result(run_id)
         self.assertEqual(status, "failed")
         self.assertEqual(json.loads(summary)["error"]["code"], out["error"]["code"])
@@ -337,11 +337,13 @@ class Crosscheck(unittest.TestCase):
             with (
                 self.subTest(translated=translated),
                 Loopback(lambda body: answer_maps(body["questions"])) as live,
-                mock.patch.object(jj.decidr_client, "call_result", **options) as call,
+                mock.patch.object(
+                    jj.decidr_client, "call_batch_results", **options
+                ) as call,
             ):
                 live.release_mock_calls(call)
                 code, out = self.live("--against-all", "--per-request", "1")
-                runs = live.rows("SELECT status FROM judge_jev_runs")
+                runs = live.rows("SELECT status FROM result_runs")
                 call.assert_called_once()
             self.assertEqual([tuple(row) for row in runs], [("canceled",)])
             self.assertEqual(code, 130, out)
@@ -363,7 +365,7 @@ class Crosscheck(unittest.TestCase):
             code, out = self.live(
                 "--against", B, "--questions", path, "--project", "chosen"
             )
-            projects = live.rows("SELECT project FROM judge_jev_runs")
+            projects = live.rows("SELECT project FROM result_runs")
         self.assertEqual(code, 0, out)
         self.assertEqual([tuple(row) for row in projects], [("chosen",)])
         (body,) = live.bodies

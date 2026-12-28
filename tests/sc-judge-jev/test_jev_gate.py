@@ -4,9 +4,11 @@
 import contextlib
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from jev_support import Loopback, answering, served
@@ -456,16 +458,16 @@ class ErrorTests(GateCase):
 
     def test_a_run_whose_rows_and_sessions_disagree_is_a_mismatch(self):
         extra = (
-            "INSERT INTO judge_jev_result_sessions SELECT run_id, seq, 9, session_id, "
-            "role FROM judge_jev_result_sessions WHERE run_id = ?"
+            "INSERT INTO result_sessions SELECT run_id, seq, 9, session_id, "
+            "role FROM result_sessions WHERE run_id = ?"
         )
-        missing = "DELETE FROM judge_jev_result_sessions WHERE run_id = ?"
+        missing = "DELETE FROM result_sessions WHERE run_id = ?"
         for change in (
             extra,
             missing,
-            "UPDATE judge_jev_results SET detail_json = '{' WHERE run_id = ?",
-            "UPDATE judge_jev_runs SET summary_json = '{' WHERE run_id = ?",
-            "UPDATE judge_jev_runs SET status = 'failed', summary_json = '[1]' WHERE run_id = ?",
+            "UPDATE results SET detail_json = '{' WHERE run_id = ?",
+            "UPDATE result_runs SET summary_json = '{' WHERE run_id = ?",
+            "UPDATE result_runs SET status = 'failed', summary_json = '[1]' WHERE run_id = ?",
         ):
             with (
                 self.subTest(change=change),
@@ -487,7 +489,7 @@ class ErrorTests(GateCase):
             self.assertEqual(self.quality()[0], 0)
             reply = lambda _body: (401, {"error": "no"})  # noqa: E731
             self.assertEqual(self.quality("--no-cache")[0], 2)
-            ids = dict(live.rows("SELECT status, run_id FROM judge_jev_runs"))
+            ids = dict(live.rows("SELECT status, run_id FROM result_runs"))
             data = self.gate(ids["complete"])
             self.assertEqual((data["runs"], data["passed"]), (1, 1))
             error = self.failed("INPUT.RUN_FAILED", ids["complete"], ids["failed"])
@@ -500,6 +502,65 @@ class ErrorTests(GateCase):
                 code, out = run_cli(["batch", "--input", source])
             self.assertEqual(code, 0)
             self.failed("INPUT.RUN_COMMAND", out["run_id"])
+
+    def test_another_tools_run_is_read_as_incomplete_and_checked_by_command(self):
+        run_id = "plan-anchor-run"
+        with Loopback(served({"*": tree_answers("quality-adr.json")})):
+            store = jev_gate.jev_store
+            database = store.open_tables().value
+            inserted = database.execute(
+                "INSERT INTO runs (run_id, tool, mode) VALUES (?, ?, ?)",
+                [run_id, "plan-anchor", "quality"],
+            )
+            self.assertTrue(inserted["ok"], inserted)
+            del database
+
+            read = store.read_run(run_id)
+            self.assertIsInstance(read, store.Ok)
+            self.assertEqual(
+                read.value,
+                {"command": "quality", "status": None, "summary": None, "results": []},
+            )
+            same_command = store.complete_run(run_id, "quality")
+            different_command = store.complete_run(run_id, "batch")
+
+        self.assertIsInstance(same_command, store.Err)
+        self.assertEqual(same_command.error.code, "INPUT.RUN_FAILED")
+        self.assertIsInstance(different_command, store.Err)
+        self.assertEqual(different_command.error.code, "INPUT.RUN_COMMAND")
+
+    def test_013_jev_rows_migrate_to_common_tables_and_read_back_unchanged(self):
+        """Generated data: release 0.13.0 at 88a96d3, sc-decidr 0.6.3, two loopback quality --no-cache runs with fake answers; no provider or keychain calls."""
+        fixture = Path(__file__).parent / "fixtures" / "jev-0.13.0"
+        expected = json.loads(
+            (fixture / "read-runs-0.13.0.json").read_text(encoding="utf-8")
+        )
+        with Loopback(served({"*": tree_answers("quality-adr.json")})) as loopback:
+            shutil.copyfile(
+                fixture / "sessions.sqlite3", loopback.home / "sessions.sqlite3"
+            )
+            store = jev_gate.jev_store
+            for run_id in expected["ids"]:
+                with self.subTest(run_id=run_id):
+                    after = store.read_run(run_id)
+                    self.assertIsInstance(after, store.Ok)
+                    old = expected["old"][run_id]
+                    self.assertEqual(
+                        (
+                            after.value["command"],
+                            after.value["status"],
+                            after.value["summary"],
+                        ),
+                        (old["command"], old["status"], old["summary"]),
+                    )
+                    self.assertEqual(len(after.value["results"]), len(old["results"]))
+                    for current, original in zip(
+                        after.value["results"], old["results"], strict=True
+                    ):
+                        reported = {key: current[key] for key in original}
+                        self.assertEqual(
+                            json.loads(json.dumps(reported, default=str)), original
+                        )
 
     def test_usage_errors_are_validation_input(self):
         for argv in ([], ["--threshold", "2", "x.json"], ["--no-such-flag"]):

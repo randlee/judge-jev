@@ -201,8 +201,8 @@ judges every named record under one run name.
 - `--dry-run` reports each record's tree and composed wave-1 request, one
   per statement for a per-statement wave; later waves depend on live
   answers.
-- A live run stores one row per record in judge-jev's tables of the session
-  database, `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`):
+- A live run stores one row per record in the common result tables of the
+  session database, `sessions.sqlite3` in `$SC_AGENT_HOME` (default `~/.sc-agent`):
   verdict, path, every wave's choices and the `session_id` of each request,
   whose request and answers sc-agent holds. `data.run_id` names the run;
   `--no-cache` asks Jev again for an identical request. In the result, each answer carries
@@ -366,8 +366,7 @@ a:fast-2 a jj:Attachment ; jj:record <urn:raptor:repo:atm-core#REQ-ATM-0043> ;
   blank-node attachment identities stay local to each file.
 - Definitions are never truncated.
 - Each record's result, printed and stored, carries `definitions: [{iri, term, digest}]` (the digest is the
-  SHA-256 of term, text and source); the run's triples link the run to each
-  definition IRI with `jj:carriedDefinition`.
+  SHA-256 of term, text and source).
 - A bad file is a typed error before the first request, never a traceback:
   `INPUT.MISSING`, `INPUT.MALFORMED` (not Turtle, not UTF-8), or
   `DEFINITIONS.INVALID` (oversize, a blank-node definition, a literal

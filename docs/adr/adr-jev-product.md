@@ -273,7 +273,7 @@ validation still handles untyped dictionaries.
 
 ---
 
-## ADR-JEV-0006: Quality trees and their answers are an RDF graph
+## ADR-JEV-0006: Quality trees are an RDF graph
 
 **Status:** Draft  
 
@@ -298,11 +298,12 @@ rank; questions within a wave are otherwise unordered. SHACL shapes over the
 ontology validate the graph and its edges (each rule's choices are options
 of its question, each `goto` names a node, no cycle, a final rule without
 conditions). Pydantic models (ADR-JEV-0005) validate each node's body,
-including the per-wave JSON compiled from the graph and sent to Jev. Runs,
-answers, fired rules and verdicts are recorded as triples linked to the
-questions, options and Raptor records they concern, in an Oxigraph store
-(`pyoxigraph` in judge-jev). A tree's digest is the SHA-256 of its
-canonical form (RDFC-1.0).
+including the per-wave JSON compiled from the graph and sent to Jev. The
+Oxigraph store contains the static tree graph used for validation and
+compilation. A live run is recorded by its sc-agent session rows and
+judge-jev result rows in SQLite, linked by session IDs; no run, answer,
+fired-rule or verdict triples are written. A tree's digest is the SHA-256
+of its canonical form (RDFC-1.0).
 
 The vocabulary, prefix `jj: <urn:judge-jev:ontology#>`:
 
@@ -314,26 +315,21 @@ The vocabulary, prefix `jj: <urn:judge-jev:ontology#>`:
 - Rule: `jj:BranchRule` (`jj:goto`) and `jj:VerdictRule` (`jj:verdict`),
   each with `jj:rank` and `jj:whenAll` / `jj:whenAny` a `jj:Condition`
   (`jj:question`, `jj:choice` an `jj:Option`).
-- Run: `jj:Run` (`jj:tree`, `jj:treeDigest`, `jj:record` the Raptor
-  record's IRI), `jj:WaveRun` (`jj:inRun`, `jj:node`, `jj:requestId`,
-  `jj:statement`, `jj:fired` a rule), `jj:Answer` (`jj:ofWaveRun`,
-  `jj:toQuestion`, `jj:chose` an `jj:Option`, `jj:confidence`,
-  `jj:probability` a `jj:OptionProbability` with `jj:option` and `jj:p`),
-  `jj:verdictValue` on a run.
 
 ### Rationale
 
 Validation of the graph moves to SHACL and of node bodies to pydantic, so
-judge-jev's own checking code shrinks to the compile step. One graph of
-records, questions and answers makes any verdict traceable and any two
-question variations comparable with one query.
+judge-jev's own checking code shrinks to the compile step. The tree graph
+shares questions and rules by IRI; session rows and result rows make each
+verdict traceable to its answers.
 
 ### Consequences
 
 **Positive:**
 
 - A question is written once and used by IRI.
-- A query over the graph compares question variations across runs.
+- A query over result and session rows compares question variations across
+  runs.
 - The graph renders in a graph viewer for authoring and diagnosis.
 - The Rust Jev tool in sc-agent can process the same ontology with
   Oxigraph.
@@ -370,14 +366,14 @@ answers cannot be joined to questions without scraping logs.
 
 sc-agent's Rust Jev tool will replace judge-jev's Python Jev core
 (ADR-JEV-0001). Its first version will not include Oxigraph, though a later
-one may. Quality trees and their answers become an RDF graph
-(ADR-JEV-0006). The problem is where the boundary lies, so that judge-jev
-works with a Jev tool that has no graph store today, and one with Oxigraph
-later takes over graph work without judge-jev changing its callers.
+one may. Quality trees are a static RDF graph (ADR-JEV-0006); run/session
+data is stored in SQLite. The problem is where the boundary lies, so
+judge-jev keeps the local tree pipeline while sc-agent owns live request
+transport and session rows.
 
 ### Decision
 
-judge-jev has two ports:
+The live request transport and local tree processing are:
 
 - **Transport:** sends the request lines of one wave and returns their
   result lines. Its contract is the batch request schema
@@ -385,51 +381,42 @@ judge-jev has two ports:
   `jev-batch-result/2` result line, which
   holds generic fields only: `schema`, `tool`, `tool_version`, `run_id`,
   `session_id`, `request_id`, `project`, `agent_role`, `threshold`,
-  `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's
-  record id lives in judge-jev's own record of the line, its `result` log
-  event, which references the `session_id`. The Python core implements the port now; sc-agent's Jev
-  tool implements it later. The canonical `jev-batch-result/2` schema is
+  `verdict`, `min_confidence`, `leaning`, `ok` and `error`. judge-jev's record id lives in its row in the common `results` table, defined in `sc-agent-schema`, with its `session_id` references in `result_sessions`. The canonical
+  `jev-batch-result/2` schema is
   the one the sc-decidr wheel ships as package data
   (`sc_agent/templates/jev-batch-result.schema.json`); judge-jev keeps no copy, so
   `assets/schemas/jev-batch-result.schema.json` is removed and judge-jev
   checks its `/2` lines against the wheel's schema.
-- **Graph store:** loads a tree, validates it with SHACL, compiles a wave
-  to its JSON questions, records a run's triples and answers queries.
-  judge-jev implements it now with `pyoxigraph` and a SHACL validator; a
-  Jev tool with Oxigraph may implement it later.
+- **Tree processing:** loads a tree, validates it with SHACL, and compiles
+  a wave to its JSON questions. judge-jev implements it now with
+  `pyoxigraph` and a SHACL validator.
 
 Only JSON crosses the transport. sc-agent's session log is the record of
 a run's queries: one row per Jev query, keyed by `session_id`, holding the
-request and Jev's answers. The result lines and judge-jev's own records
+request and Jev's answers. The result lines and judge-jev's rows in the common result tables
 hold only what judge-jev derived and reference those rows by `session_id`;
 they are not the record of a run's queries. A rebuild reads answers
-through the adopted client's `answers_for`: `/2` lines give answers from the session
-rows by `session_id`; judge-jev reads no session-log file. A run's triples are a
-projection of the session rows, judge-jev's records and the tree, so they
-can be rebuilt from them at any time. The tree walk (which wave next, which
-verdict) uses only the compiled waves and the answers, so it runs on either
-side of the seam.
+through the adopted client's `sessions_for`: `/2` lines give answers from
+the session rows by `session_id`; judge-jev reads no session-log file. The
+tree walk (which wave next, which verdict) uses only the compiled waves
+and the answers, so it runs on either side of the seam.
 
 ### Rationale
 
 A Jev tool without a graph store needs only the JSON contract it already
-has. Because the triples are rebuilt from the session log and judge-jev's
-records, no run is lost when the store moves to the other side of the
-seam.
+has. The run's session rows and judge-jev result rows in SQLite are its
+persisted record.
 
 ### Consequences
 
 **Positive:**
 
 - sc-agent's first Jev tool replaces the Python core with no graph work.
-- Moving the graph store into sc-agent changes the port's implementation,
-  not its callers.
 
 **Negative:**
 
-- Until sc-agent hosts the store, judge-jev carries the graph dependencies.
-- The projection from session rows and judge-jev's records to triples
-  must stay in step with the ontology.
+- While tree processing stays local, judge-jev carries the graph
+  dependencies.
 
 ### Alternatives Considered
 
@@ -440,13 +427,6 @@ and stores the triples.
 
 **Why Rejected:** Its first version has no graph store, so judge-jev would
 wait for it.
-
-#### Alternative 2: Triples as the only record of a run
-
-**Description:** Write runs to the graph store instead of the log.
-
-**Why Rejected:** A tool without a store could not record a run, and a lost
-store loses the runs.
 
 ---
 
@@ -501,9 +481,8 @@ A definition is a node in the judge-jev graph (ADR-JEV-0006):
   record-only definitions plus those attached to this record and this
   location. A request with no matching definition is the same as before.
   `quality` evaluates the record alone, so it uses record-only definitions.
- Every request and its log event record the
-  digest of each definition carried, and a run's triples link the run to
-  them.
+The result record of every request holds the
+  digest of each definition carried.
 
 - **Tuning:** definitions are added in tuning, and only when they make a
   material change. The steps are:
@@ -557,7 +536,7 @@ the repository's own material and checked by A/B carry low risk.
 **Positive:**
 
 - Changing or removing a definition affects only the runs it reached, and
-  a graph query lists exactly those runs.
+  a query over the result rows lists exactly those runs.
 - The A/B run spends Jev calls only on the records involved.
 - Orphaned definitions and dead links are found by `doctor` rather than
   accumulating.

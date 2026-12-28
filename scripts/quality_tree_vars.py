@@ -9,8 +9,7 @@ import hashlib, json, re, sys
 from pathlib import Path
 
 
-def _list(v):
-    return v if isinstance(v, list) else [v]
+from tree_rules import choices as _list
 
 
 def _asked(instructions: str) -> str:

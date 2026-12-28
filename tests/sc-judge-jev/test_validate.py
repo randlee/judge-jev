@@ -117,7 +117,13 @@ class ValidateKinds(unittest.TestCase):
         self.refused("--tree", write(self.d, "t.json", tree), "QUALITY.TREE")
         plan = json.loads((tq.QUESTIONS / "plan.json").read_text(encoding="utf-8"))
         plan["roles"]["conflict"] = "nope"
-        self.refused("--questions", write(self.d, "q.json", plan), "QUESTIONS.ROLES")
+        path = write(self.d, "q.json", plan)
+        self.refused("--questions", path, "QUESTIONS.ROLES")
+        code, out = validate("--questions", path)
+        self.assertEqual(
+            (code, out["error"]["code"], out["error"]["suggested_action"]),
+            (2, "QUESTIONS.ROLES", "See assets/questions/plan.json for the shape."),
+        )
         self.refused(
             "--index", write(self.d, "i.json", {"requirements": []}), "INPUT.MALFORMED"
         )
@@ -134,6 +140,16 @@ class ValidateKinds(unittest.TestCase):
             "--requests", write(self.d, "bad.jsonl", "{nope\n"), "INPUT.MALFORMED"
         )
         self.refused("--tree", str(self.d / "missing.json"), "INPUT.MISSING")
+
+    def test_malformed_json_names_its_path_and_recovery_action(self):
+        path = write(self.d, "broken.json", "{not json")
+        code, out = validate("--tree", path)
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MALFORMED"))
+        self.assertEqual(
+            out["error"]["message"],
+            f"quality tree {path} is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        )
+        self.assertEqual(out["error"]["suggested_action"], f"Fix the JSON in {path}.")
 
     def test_exactly_one_input_kind(self):
         for argv in ([], ["--tree", "a", "--index", "b"]):
@@ -397,6 +413,16 @@ class StdinIsNeverACrash(unittest.TestCase):
                 self.assertEqual(
                     (code, out["error"]["code"]), (2, "INPUT.MALFORMED"), out
                 )
+
+    def test_malformed_json_on_stdin_keeps_context_and_recovery_action(self):
+        with mock.patch.object(sys, "stdin", io.StringIO("{not json")):
+            code, out = validate("--tree", "-")
+        self.assertEqual((code, out["error"]["code"]), (2, "INPUT.MALFORMED"))
+        self.assertEqual(
+            out["error"]["message"],
+            "quality tree - on stdin is not valid JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        )
+        self.assertEqual(out["error"]["suggested_action"], "Fix the JSON in the input.")
 
     def test_batch_input_on_stdin(self):
         with tempfile.TemporaryDirectory() as td:
