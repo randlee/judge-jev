@@ -245,3 +245,16 @@ def served(answers):
         raise AssertionError(f"no fixture answer for {item}{list(body['questions'])}")
 
     return reply
+
+
+def compose_jobs(lines, settings):
+    """Build controlled dispatch inputs through the production request boundary."""
+    import jev_judge as jj
+
+    base = jj.load_question_set(settings.gate)
+    assert base.ok, base
+    return [
+        job
+        for number, line in enumerate(lines, 1)
+        for job in jj.batch_jobs(line, number, settings, base.value.roles).value
+    ]

@@ -331,7 +331,7 @@ class RedactionTests(unittest.TestCase):
             src = write(d, "in.jsonl", jsonl([request_line(item_id=key)]))
             code, out = run_cli(["batch", "--input", src])
             ((stored, error),) = live.rows(
-                "SELECT detail_json, error_json FROM judge_jev_results"
+                "SELECT detail_json, error_json FROM results"
             )
         self.assertEqual((code, out["ok"]), (2, False), out)
         self.assertIn("<redacted>", out["request_id"])
@@ -397,6 +397,10 @@ class ErrorHandlingTests(unittest.TestCase):
         self.assertEqual(
             (code, out["error"]["code"], out["error"]["message"]),
             (2, "SCRIPT.INTERNAL", "RuntimeError: boom"),
+        )
+        self.assertEqual(
+            out["error"]["suggested_action"],
+            "Report this with the command line; check the JSON inputs against references/jev-api.md.",
         )
         with mock.patch.object(jj, "cmd_batch", side_effect=KeyboardInterrupt):
             code, out = run_cli(["batch", "--input", "x"])

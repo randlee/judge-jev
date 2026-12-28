@@ -14,22 +14,7 @@ from pathlib import Path
 import textwrap
 
 
-def _choices(value):
-    return value if isinstance(value, list) else [value]
-
-
-def _cond(rule):
-    if "condition" in rule:
-        return rule["condition"]
-    parts = []
-    for key, joiner in (("when", " and "), ("all", " and "), ("any", " or ")):
-        if rule.get(key):
-            parts.append(
-                joiner.join(
-                    f"{q} = {' / '.join(_choices(c))}" for q, c in rule[key].items()
-                )
-            )
-    return " and ".join(parts) or "otherwise"
+from tree_rules import choices as _choices, condition as _cond
 
 
 def graph(tree, result=None):

@@ -1,6 +1,6 @@
 ---
 name: sc-judge-jev-SKILL
-version: 0.13.0
+version: 0.14.4
 format: markdown
 description: sc-judge-jev install-time text, rendered by install.py.
 required_variables:
@@ -53,7 +53,7 @@ Raptor, once per machine (needs a Rust toolchain; it builds the `raptor_schema` 
 
 ```bash
 git clone https://github.com/randlee/raptor "$RAPTOR"
-git -C "$RAPTOR" checkout 8ce2be8363318be2f7c2e2b79d1f646399cab2fd
+git -C "$RAPTOR" checkout 866b1be7787c7d89b2bddfb35e18d481c2ceb17f
 uv venv "$RAPTOR/.venv" -p 3.11 && uv pip install -p "$RAPTOR/.venv/bin/python" "./$RAPTOR" markdown
 ```
 

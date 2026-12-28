@@ -516,8 +516,8 @@ class WaveReasons(QualityCase):
             code, out = run_cli(
                 ["quality", "--req", "REQ-T-0001", "--index", self.index]
             )
-            ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
-            verdicts = live.rows("SELECT count(*) FROM judge_jev_results")
+            ended = live.rows("SELECT status, summary_json FROM result_runs")
+            verdicts = live.rows("SELECT count(*) FROM results")
         self.assertEqual((code, out["error"]["code"]), (2, "AUTH.CREDENTIALS"))
         self.assertTrue(out["error"]["suggested_action"])
         ((status, summary),) = ended
@@ -1321,8 +1321,8 @@ class ShippedTrees(unittest.TestCase):
         )  # a per-statement line is a plain anchorless batch line
         settings = jj.quality_settings(False)
         job = jj.batch_jobs(line, 1, settings, {}).value[0]
-        (outcome,) = jj.judge_batch(
-            [line], settings, {"*": tree_answers("quality-req.json")}, None
+        (outcome,) = jj.judge_jobs(
+            [job], settings, {"*": tree_answers("quality-req.json")}, None
         ).value
         self.assertEqual((outcome.job.anchor_id, outcome.line["verdict"]), (None, None))
         self.assertEqual(outcome.line["request_id"], "quality/REQ-T-0001.s3/wave-1/r1")

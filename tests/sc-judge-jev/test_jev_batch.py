@@ -9,7 +9,6 @@ import io
 import json
 import os
 import sys
-import threading
 import unittest
 from unittest import mock
 import tempfile
@@ -69,7 +68,7 @@ def jsonl(lines):
 
 ROWS = (
     "SELECT seq, item_id, anchor_id, candidate_id, repeat, verdict, min_confidence, leaning, threshold, attempts, "
-    "error_json, session_id, role FROM judge_jev_results LEFT JOIN judge_jev_result_sessions USING (run_id, seq) ORDER BY seq"
+    "error_json, session_id, role FROM results LEFT JOIN result_sessions USING (run_id, seq) ORDER BY seq"
 )
 
 
@@ -98,7 +97,7 @@ class BatchCase(unittest.TestCase):
         ):
             code = jj.main(["batch", "--input", source, *extra])
             self.rows = live.rows(ROWS)
-            self.ended = live.rows("SELECT status, summary_json FROM judge_jev_runs")
+            self.ended = live.rows("SELECT status, summary_json FROM result_runs")
         lines = [json.loads(raw) for raw in stdout.getvalue().splitlines()]
         summary = json.loads(stderr.getvalue()) if stderr.getvalue() else None
         return code, lines, summary, live
@@ -327,24 +326,39 @@ class BatchTests(BatchCase):
         self,
     ):
         """The first request is answered only after the last one's result line is out."""
-        last_is_out = threading.Event()
-        write_line = jj.decidr_client.write_stdout_line
+        completed = []
 
-        def written(text):
-            write_line(text)
-            if "/s2/" in text:
-                last_is_out.set()
-
-        def reply(body):
-            if body["state"]["item"]["id"] == "s1":
-                self.assertTrue(last_is_out.wait(60), "s2 never finished")
-            return plan_answers()
+        def send(run, requests, *, on_result, **_options):
+            records = []
+            for position, request in enumerate(requests):
+                checked = jj.decidr_client.check_answers(
+                    request["questions"], plan_answers()
+                )
+                self.assertTrue(checked["ok"], checked)
+                records.append(
+                    {
+                        "ok": True,
+                        "position": position,
+                        "value": checked["value"],
+                        "run_id": run.run_id["value"],
+                        "session_id": f"session-{position}",
+                        "model_answered": "controlled",
+                        "attempts": 1,
+                    }
+                )
+            for position in (1, 0):
+                on_result(records[position])
+                completed.append(position)
+            return {"ok": True, "value": records}
 
         two = [
             request_line(f"s{n}", "text", ("cur", PLAN_QS["questions"])) for n in (1, 2)
         ]
-        with mock.patch.object(jj.decidr_client, "write_stdout_line", written):
-            code, lines, _summary, _live = self.batch(reply, two, "--max-workers", "2")
+        with mock.patch.object(jj.decidr_client, "call_batch_results", send):
+            code, lines, _summary, live = self.batch(
+                answering(plan_answers()), two, "--max-workers", "2"
+            )
+        self.assertEqual((completed, live.bodies), ([1, 0], []))
         self.assertEqual(code, 0)
         self.assertEqual([x["request_id"].split("/")[1] for x in lines], ["s2", "s1"])
         self.assertEqual([row[:2] for row in self.rows], [[0, "s1"], [1, "s2"]])
@@ -380,9 +394,7 @@ class BatchTests(BatchCase):
 
         def written(text):
             write_line(text)
-            stored.append(
-                Loopback.active.rows("SELECT count(*) FROM judge_jev_results")[0][0]
-            )
+            stored.append(Loopback.active.rows("SELECT count(*) FROM results")[0][0])
 
         def reply(body):
             first = "(1)" not in json.dumps(body)
@@ -419,7 +431,7 @@ class BatchTests(BatchCase):
         ):
             code, envelope = run_cli(["batch", "--input", source, "--max-workers", "1"])
             rows = live.rows(ROWS)
-            ended = live.rows("SELECT status FROM judge_jev_runs")
+            ended = live.rows("SELECT status FROM result_runs")
         self.assertEqual((code, ended, len(live.bodies)), (130, [["canceled"]], 1))
         self.assertEqual(envelope["error"]["code"], "CANCELED")
         self.assertEqual(rows, [])
@@ -440,6 +452,22 @@ class BatchTests(BatchCase):
 
         good = jsonl(self.LINES)
         self.assertEqual(refused(good + "{not json\n"), "INPUT.MALFORMED")
+        code, malformed = run_cli(
+            [
+                "batch",
+                "--input",
+                self.put("bad-jsonl.jsonl", good + "{not json\n"),
+                "--dry-run",
+            ]
+        )
+        self.assertEqual((code, malformed["error"]["code"]), (2, "INPUT.MALFORMED"))
+        self.assertEqual(
+            malformed["error"]["message"],
+            "request line 3 is not JSON: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+        )
+        self.assertEqual(
+            malformed["error"]["suggested_action"], "Write one JSON object per line."
+        )
         self.assertEqual(
             refused(
                 jsonl(
@@ -478,26 +506,47 @@ class BatchTests(BatchCase):
         self.assertIsNone(summary["data"])
 
     def test_batch_summary_keeps_auth_cause_after_other_requests_are_canceled(self):
-        """An authentication failure cancels the request in flight and the one still queued; it is the cause, not a
-        user's cancel. s2 is refused only once s1 has arrived, so both are always sent."""
-        first_arrived, released = threading.Event(), threading.Event()
+        """Deliver the auth refusal, in-flight cancel and queued cancel by hand."""
+        dispatched = []
 
-        def reply(body):
-            if body["state"]["item"]["id"] == "s1":
-                first_arrived.set()
-                released.wait(60)
-            else:
-                self.assertTrue(first_arrived.wait(60), "s1 never arrived")
-            return (401, {"error": "no"})
+        def send(run, requests, *, on_result, abort_on):
+            self.assertEqual(abort_on, frozenset({"auth"}))
+            self.assertEqual(len(requests), 3)
+            dispatched.extend(requests[:2])
+            records = []
+            for position in range(3):
+                category = "auth" if position == 1 else "cancelled"
+                error = jj.ClientError(
+                    "AUTH.CREDENTIALS" if position == 1 else "CANCELED",
+                    "refused key" if position == 1 else "canceled",
+                    action="Supply a key." if position == 1 else "Rerun.",
+                    data={"category": category},
+                )
+                records.append(
+                    {
+                        "ok": False,
+                        "position": position,
+                        "error": error,
+                        "run_id": run.run_id["value"],
+                        "attempts": 1 if position < 2 else 0,
+                    }
+                )
+            run.cancel()
+            for position in (1, 0, 2):
+                on_result(records[position])
+            return {"ok": True, "value": records}
 
         three = [
             request_line(f"s{n}", "text", ("cur", PLAN_QS["questions"]))
             for n in (1, 2, 3)
         ]
-        code, lines, summary, live = self.batch(reply, three, "--max-workers", "2")
-        released.set()
+        with mock.patch.object(jj.decidr_client, "call_batch_results", send):
+            code, lines, summary, live = self.batch(
+                answering(plan_answers()), three, "--max-workers", "2"
+            )
+        self.assertEqual(live.bodies, [])
         by_item = {x["request_id"].split("/")[1]: x for x in lines}
-        self.assertEqual((code, len(live.bodies), summary["unanswered"]), (2, 2, 3))
+        self.assertEqual((code, len(dispatched), summary["unanswered"]), (2, 2, 3))
         self.assertEqual(
             {item: x["error"]["code"] for item, x in by_item.items()},
             {"s1": "CANCELED", "s2": "AUTH.CREDENTIALS", "s3": "CANCELED"},

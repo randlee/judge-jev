@@ -173,7 +173,7 @@ class TreeSweep(unittest.TestCase):
                 outcomes = []
                 for mode in (["--dry-run"], ["--answers-file", answers]):
                     sent = []
-                    real = jj.judge_batch
+                    real = jj.judge_jobs
 
                     def counting(lines, *args, **kwargs):
                         sent.extend(lines)
@@ -186,7 +186,7 @@ class TreeSweep(unittest.TestCase):
                             call_result=tq.never_called,
                             call_batch_results=tq.never_called,
                         ),
-                        mock.patch.object(jj, "judge_batch", counting),
+                        mock.patch.object(jj, "judge_jobs", counting),
                     ):
                         code, out = run_cli(
                             [
@@ -246,7 +246,7 @@ class TreeSweep(unittest.TestCase):
         """``answer_side``: the mutation is in Jev's answers (the answers file stands in for the response), so it can only
         be refused after the request; the check is then only that nothing crashes."""
         sent = []
-        real = jj.judge_batch
+        real = jj.judge_jobs
 
         def counting(lines, *args, **kwargs):
             sent.extend(lines)
@@ -259,7 +259,7 @@ class TreeSweep(unittest.TestCase):
                 call_result=tq.never_called,
                 call_batch_results=tq.never_called,
             ),
-            mock.patch.object(jj, "judge_batch", counting),
+            mock.patch.object(jj, "judge_jobs", counting),
         ):
             code, out = run_cli(argv)
         self.assertIsInstance(out, dict, argv)

@@ -76,8 +76,6 @@ class RenderedTextTests(unittest.TestCase):
                 "jev_graph.py",
                 "jev_implements.py",
                 "jev_judge.py",
-                "jev_ports.py",
-                "jev_runs.py",
                 "jev_store.py",
                 "judge_jev_paths.py",
                 "judge_jev_settings.py",

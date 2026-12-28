@@ -32,8 +32,7 @@ TREES = (
 SOURCE = "plugins/sc-judge-jev/install/templates/skills/judge-jev/assets/questions"
 
 
-def _choices(value) -> list:
-    return value if isinstance(value, list) else [value]
+from tree_rules import choices as _choices, condition as _cond
 
 
 def _esc(text: str) -> str:
@@ -70,18 +69,6 @@ def routed(node: dict, nodes: dict) -> dict:
             for q, c in rule["when"].items():
                 out.setdefault(q, set()).update(_choices(c))
     return out
-
-
-def _cond(rule: dict) -> str:
-    parts = []
-    for key, joiner in (("when", " and "), ("all", " and "), ("any", " or ")):
-        if rule.get(key):
-            parts.append(
-                joiner.join(
-                    f"{q} = {' / '.join(_choices(c))}" for q, c in rule[key].items()
-                )
-            )
-    return " and ".join(parts) or "otherwise"
 
 
 def render(tree: dict) -> str:
